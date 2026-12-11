@@ -329,6 +329,37 @@ html.dark select option {
 }
 .pkg-uninstall-btn:hover::after { opacity: 0.08; }
 
+
+/* --- Ergänzt: Utilities, die das Stylesheet nicht hatte (Menü war unsichtbar) --- */
+.fixed { position: fixed; }
+.relative { position: relative; }
+.block { display: block; }
+.text-left { text-align: left; }
+.w-full { width: 100%; }
+.mt-2 { margin-top: 8px; }
+.ml-gutter-xs { margin-left: 4px; }
+.pr-gutter-sm { padding-right: 8px; }
+.pr-gutter-md { padding-right: 16px; }
+.overflow-hidden { overflow: hidden; }
+.min-w-\[150px\] { min-width: 150px; }
+.shadow-xl { box-shadow: 0 10px 28px rgba(0, 0, 0, .3); }
+
+/* Das Auswahlmenü: eigener Name statt Tailwind-Raterei. */
+.scrinium-menu {
+  position: fixed;
+  z-index: 100;
+  min-width: 150px;
+  padding: 4px;
+  border-radius: 20px;
+  border-width: 1px;
+  border-style: solid;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .3);
+}
+.scrinium-menu > button { display: block; width: 100%; }
+
+/* Runde Fensterecken: die Seite bleibt durchsichtig, der Inhalt rundet. */
+html, body { background: transparent !important; }
+body > div:first-child { border-radius: 16px; }
 </style>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container dark:selection:bg-dark-primary-container">
@@ -476,7 +507,7 @@ html.dark select option {
                 <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Runtime</dt>
                 <dd data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right">Local Sandbox (Offline)</dd>
 
-                <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Permissions</dt>
+                <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Status</dt>
                 <dd id="infoPermissions" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right">—</dd>
 
                 <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Checksum</dt>
@@ -660,7 +691,7 @@ html.dark select option {
   function openMenu(anker, eintraege, aktuell, waehlen) {
     closeMenu();
     var menu = document.createElement('div');
-    menu.className = 'fixed z-[100] min-w-[150px] p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high shadow-xl';
+    menu.className = 'scrinium-menu fixed z-[100] min-w-[150px] p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high shadow-xl';
     eintraege.forEach(function (e) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -789,15 +820,28 @@ html.dark select option {
     var runBtn = document.getElementById('runToolBtn');
     if (nameEl) nameEl.textContent = tool.name || tool.id;
     if (descEl) descEl.textContent = tool.grund || '';
-    if (verEl) verEl.textContent = tool.beta ? 'beta' : 'ready';
+    if (verEl) verEl.textContent = tool.version || (tool.beta ? 'beta' : '—');
     var statusTxt = document.getElementById('selectedToolStatusText');
     if (statusTxt) statusTxt.textContent = tool.an ? sag('active') : sag('disabled');
-    if (runBtn) runBtn.disabled = !tool.an || !tool.bereit;
+    if (runBtn) runBtn.removeAttribute('disabled');
 
     var infoAuthor = document.getElementById('infoAuthor');
     var infoPerm = document.getElementById('infoPermissions');
-    if (infoAuthor) infoAuthor.textContent = STATE.settings.downloads_folder || 'local';
+    var infoSum = document.getElementById('infoChecksum');
+    if (infoAuthor) infoAuthor.textContent = tool.autor || tool.author || '—';
     if (infoPerm) infoPerm.textContent = tool.bereit ? 'OK' : (tool.grund || '—');
+    if (infoSum) infoSum.textContent = tool.sha256 ? tool.sha256.slice(0, 16) : '—';
+    // rows without real data would only show a dash
+    document.querySelectorAll('#toolSelectedView dl > dt').forEach(function (dt) {
+      var dd = dt.nextElementSibling;
+      if (dd && dd.textContent.trim() === '—') {
+        dt.classList.add('hidden');
+        dd.classList.add('hidden');
+      } else {
+        dt.classList.remove('hidden');
+        dd.classList.remove('hidden');
+      }
+    });
 
     var area = document.getElementById('dynamicToolArea');
     if (!area) return;
@@ -893,7 +937,7 @@ html.dark select option {
   function installTool() {
     if (!API) return renderLog('error', sag('notConnected'));
     API.settings_install_tool_package().then(function (r) {
-      if (!r || r.abgebrochen) return;
+      if (!r || r.abgebrochen) return renderLog('info', sag('addToolAbgebrochen'));
       renderLog(r.ok ? 'info' : 'error', r.meldung || sag('addTool'));
       reload();
     }).catch(function (e) {
@@ -926,7 +970,9 @@ html.dark select option {
     if (runBtn) runBtn.onclick = function () {
       if (!API) return renderLog('error', sag('notConnected'));
       var t = currentTool();
-      if (!t) return;
+      if (!t) return renderLog('info', sag('fehler.kein_werkzeug'));
+      if (!t.an) return renderLog('info', sag('fehler.werkzeug_aus'));
+      if (!t.bereit) return renderLog('error', t.grund || sag('fehler.nicht_bereit'));
       API.start_tool(t.id).then(function (r) {
         STATE.result = r;
         reload();
