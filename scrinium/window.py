@@ -1,19 +1,3 @@
-"""Scriniums Fenster.
-
-Startet ein echtes Fenster (kein Browser) mit der HTML-Oberflaeche aus
-`window.html` und verbindet sie mit dem Python-Kern ueber `bridge.py`.
-
-Ablauf beim Start:
-
-    Fenster oeffnet
-      -> bridge.state()   holt Tools + Settings
-      -> HTML baut sich auf  (Werkzeugleiste, Kopfzeile, Inhalt)
-      -> Knopf "Sortieren"   ruft bridge.start_tool()
-      -> Ergebnis erscheint  mit Undo-Knopf
-
-Der Kern kennt das Fenster nicht, und das Fenster kennt den Kern nicht -
-sie treffen sich nur in der Bruecke.
-"""
 
 from __future__ import annotations
 
@@ -47,11 +31,6 @@ ERROR_HTML = """<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
 
 
 def _html_path() -> str:
-    """Wo liegt window.html?
-
-    Im fertigen Programm neben den Modulen, im Quellcode eine Ebene
-    hoeher - beides darf nicht hart verdrahtet sein.
-    """
     kandidaten = [
         os.path.join(os.path.dirname(os.path.abspath(__file__)), "window.html"),
         os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -67,7 +46,6 @@ def _html_path() -> str:
 
 
 def webview2_present():
-    """Ist die Windows-Webansicht installiert?"""
     import glob
     muster = [
         r"C:\Program Files (x86)\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe",
@@ -80,11 +58,6 @@ def webview2_present():
 
 
 def _mittig(breite: int, hoehe: int) -> tuple:
-    """Fenster mittig auf dem primaeren Monitor.
-
-    Fragt Windows nach der Bildschirmaufloesung des primaeren Monitors.
-    Ohne Antwort (z.B. unter Linux) faellt es auf 100,100 zurueck.
-    """
     try:
         import ctypes
 
@@ -101,16 +74,7 @@ def _mittig(breite: int, hoehe: int) -> tuple:
 def starten(x: int | None = None, y: int | None = None,
             breite: int = 1280, hoehe: int = 820,
             fokus: bool = True) -> int:
-    """Oeffnet das Fenster. Gibt einen Exitcode zurueck.
-
-    `x`/`y` setzen die Position; negative Werte sind erlaubt, weil
-    Monitore auch links oder oberhalb liegen koennen. Ohne Position
-    startet das Fenster mittig auf dem primaeren Monitor.
-
-    `fokus=False` startet ohne den Eingabefokus zu nehmen - noetig,
-    wenn der Nutzer gerade an einem anderen Bildschirm arbeitet.
-    """
-    if not webview2_present():
+    if sys.platform == "win32" and not webview2_present():
         print("Scrinium: Windows-Webansicht fehlt.")
         print("  Oberflaeche: nicht verfuegbar.")
         print("  Sortieren:    'Scrinium.exe --sortieren' funktioniert trotzdem.")
@@ -156,11 +120,6 @@ def starten(x: int | None = None, y: int | None = None,
 
 
 def bridge_api():
-    """Macht die Bruecke fuer JavaScript aufrufbar.
-
-    pywebview ruft alles auf, was hier oeffentlich ist (kein _ vor dem
-    Namen) - deshalb die kurze Liste statt `__all__`.
-    """
     class Api:
         def state(self):
             return bridge.state()
@@ -211,24 +170,28 @@ def bridge_api():
             return bridge.settings_werkzeug_entfernen(pfad)
 
         def settings_pick_folder(self):
-            """Ordnerdialog fuer Download- oder Werkzeugordner."""
             return bridge.choose_folder(auswahl=True)
 
         def settings_pick_tool_folder(self):
             return bridge.choose_tool_folder()
 
+        def settings_install_tool_package(self):
+            pfad = bridge.choose_tool_package()
+            if not pfad:
+                return {'ok': False, 'meldung': '', 'abgebrochen': True}
+            return bridge.werkzeug_paket_installieren(pfad)
+
+        def settings_set_auto(self, an):
+            return bridge.settings_auto_setzen(bool(an))
+
+        def close_settings(self):
+            return bridge.fenster_schliessen()
+
         def preview(self, wid):
             return bridge.preview(wid)
 
-        def _action(self, kennung):
-            """Wird von der Oberflaeche ueber API['_action'] aufgerufen.
-
-            Der fuehrende Unterstrich ist Absicht: pywebview blendet
-            Attribute mit Unterstrich aus dem normalen Zugriff aus, damit
-            nur die beabsichtigten Funktionen sichtbar sind. Die
-            Oberflaeche umgeht das bewusst - es ist eine interne Route.
-            """
-            return bridge.action(kennung)
+        def action(self, wid, kennung):
+            return bridge.action(wid, kennung)
 
     return Api()
 

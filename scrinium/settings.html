@@ -1,501 +1,622 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="dark">
 <head>
 <meta charset="utf-8">
 <title>Einstellungen</title>
 <style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; padding: 0; }
+body { font-family: 'Roboto', system-ui, -apple-system, sans-serif; }
+button, input, select { font-family: inherit; }
+.ico { width: 1em; height: 1em; display: inline-block; vertical-align: middle; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.divide-y > :not([hidden]) ~ :not([hidden]) { border-top-width: 1px; border-top-style: solid; }
+.divide-light-outline-variant > :not([hidden]) ~ :not([hidden]) { border-top-color: #B4B0BA; }
+html.dark .dark\:divide-dark-outline-variant > :not([hidden]) ~ :not([hidden]) { border-top-color: #49454F; }
+.wahl-wrap { position: relative; }
+.wahl-wrap::after { content: ''; position: absolute; right: 14px; top: 50%; width: 8px; height: 8px; pointer-events: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-65%) rotate(45deg); opacity: .7; }
+.antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+.bg-light-error-container { background-color: #FFDAD5; }
+.bg-light-primary { background-color: #44608A; }
+.bg-light-primary-container { background-color: #D5E3FF; }
+.bg-light-success { background-color: #096D36; }
+.bg-light-success-container { background-color: #C4FFCC; }
+.bg-light-surface { background-color: #FDF8FD; }
+.bg-light-surface-container { background-color: #F1ECF5; }
+.bg-light-surface-container-high { background-color: #EBE6F0; }
+.bg-light-surface-container-low { background-color: #F7F2F9; }
+.border { border-width: 1px; border-style: solid; }
+.border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+.border-light-outline-variant { border-color: #B4B0BA; }
+.border-r { border-right-width: 1px; border-right-style: solid; }
+.border-t { border-top-width: 1px; border-top-style: solid; }
+.border-y { border-top-width: 1px; border-bottom-width: 1px; border-top-style: solid; border-bottom-style: solid; }
+.break-all { word-break: break-all; }
+.cursor-pointer { cursor: pointer; }
+html.dark .dark\:bg-dark-error-container { background-color: #6C3832; }
+html.dark .dark\:bg-dark-primary { background-color: #A8C7FA; }
+html.dark .dark\:bg-dark-primary-container { background-color: #2A4870; }
+html.dark .dark\:bg-dark-success { background-color: #A6F0B4; }
+html.dark .dark\:bg-dark-success-container { background-color: #005226; }
+html.dark .dark\:bg-dark-surface { background-color: #141218; }
+html.dark .dark\:bg-dark-surface-container { background-color: #1C1B1F; }
+html.dark .dark\:bg-dark-surface-container-high { background-color: #2B2930; }
+html.dark .dark\:bg-dark-surface-container-highest { background-color: #36343B; }
+html.dark .dark\:bg-dark-surface-container-low { background-color: #18161D; }
+html.dark .dark\:border-dark-outline-variant { border-color: #49454F; }
+html.dark .dark\:focus-visible\:outline-dark-primary:focus-visible { outline-color: #A8C7FA; }
+html.dark .dark\:focus\:border-dark-primary:focus { border-color: #A8C7FA; }
+html.dark .dark\:hover\:bg-dark-surface-container-high:hover { background-color: #2B2930; }
+html.dark .dark\:hover\:bg-dark-surface-container-highest:hover { background-color: #36343B; }
+html.dark .dark\:selection\:bg-dark-primary-container::selection { background-color: #2A4870; }
+html.dark .dark\:text-dark-error { color: #FFB4AB; }
+html.dark .dark\:text-dark-on-error-container { color: #FFDAD5; }
+html.dark .dark\:text-dark-on-primary { color: #103158; }
+html.dark .dark\:text-dark-on-primary-container { color: #D5E3FF; }
+html.dark .dark\:text-dark-on-success-container { color: #C4FFCC; }
+html.dark .dark\:text-dark-on-surface { color: #E6E1E5; }
+html.dark .dark\:text-dark-on-surface-variant { color: #CAC4D0; }
+html.dark .dark\:text-dark-outline { color: #938F99; }
+html.dark .dark\:text-dark-primary { color: #A8C7FA; }
+html.dark .dark\:text-dark-success { color: #A6F0B4; }
+.disabled\:cursor-not-allowed:disabled { cursor: not-allowed; }
+.disabled\:opacity-40:disabled { opacity: 0.4; }
+.duration-state-change { transition-duration: 120ms; }
+.ease-state-change { transition-timing-function: ease-out; }
+.flex { display: flex; }
+.flex-1 { flex: 1 1 0%; }
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.focus-visible\:outline:focus-visible { outline-style: solid; }
+.focus-visible\:outline-2:focus-visible { outline-width: 2px; }
+.focus-visible\:outline-light-primary:focus-visible { outline-color: #44608A; }
+.focus-visible\:outline-offset-2:focus-visible { outline-offset: 2px; }
+.focus\:border-light-primary:focus { border-color: #44608A; }
+.focus\:ring-0:focus { box-shadow: none; }
+.font-body { font-family: "Roboto", system-ui, sans-serif; }
+.font-headline { font-family: "Roboto Flex", "Roboto", system-ui, sans-serif; }
+.font-label { font-family: "Roboto", system-ui, sans-serif; }
+.font-mono { font-family: "Roboto Mono", ui-monospace, monospace; }
+.font-title { font-family: "Roboto", system-ui, sans-serif; }
+.gap-0\.5 { gap: 2px; }
+.gap-1 { gap: 4px; }
+.gap-1\.5 { gap: 6px; }
+.gap-gutter-lg { gap: 24px; }
+.gap-gutter-md { gap: 16px; }
+.gap-gutter-sm { gap: 8px; }
+.gap-gutter-xl { gap: 32px; }
+.gap-gutter-xs { gap: 4px; }
+.gap-x-gutter-md { column-gap: 16px; }
+.gap-y-gutter-sm { row-gap: 8px; }
+.grid { display: grid; }
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.grid-cols-\[auto_1fr\] { grid-template-columns: auto 1fr; }
+.h-1\.5 { height: 6px; }
+.h-10 { height: 40px; }
+.h-11 { height: 44px; }
+.h-12 { height: 48px; }
+.h-16 { height: 64px; }
+.h-8 { height: 32px; }
+.h-9 { height: 36px; }
+.hidden { display: none; }
+.hover\:bg-light-surface-container-high:hover { background-color: #EBE6F0; }
+.hover\:bg-light-surface-container-highest:hover { background-color: #E5E1EB; }
+.hover\:opacity-90:hover { opacity: 0.9; }
+.hover\:underline:hover { text-decoration-line: underline; }
+.inline-flex { display: inline-flex; }
+.items-baseline { align-items: baseline; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.max-w-3xl { max-width: 48rem; }
+.max-w-lg { max-width: 32rem; }
+.max-w-md { max-width: 28rem; }
+.max-w-prose { max-width: 65ch; }
+.min-h-0 { min-height: 0px; }
+.min-h-\[1024px\] { min-height: 1024px; }
+.min-h-\[48px\] { min-height: 48px; }
+.min-w-0 { min-width: 0px; }
+.mt-0\.5 { margin-top: 2px; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+.overflow-y-auto { overflow: hidden; }
+.overflow-y-auto { overflow-y: auto; }
+.p-1 { padding: 4px; }
+.p-gutter-lg { padding: 24px; }
+.p-gutter-md { padding: 16px; }
+.p-gutter-sm { padding: 8px; }
+.p-gutter-xl { padding: 32px; }
+.pl-gutter-md { padding-left: 16px; }
+.pl-gutter-sm { padding-left: 8px; }
+.pr-0\.5 { padding-right: 2px; }
+.pr-gutter-lg { padding-right: 24px; }
+.pr-gutter-xl { padding-right: 32px; }
+.pt-gutter-md { padding-top: 16px; }
+.pt-gutter-sm { padding-top: 8px; }
+.pt-gutter-xs { padding-top: 4px; }
+.px-gutter-lg { padding-inline: 24px; }
+.px-gutter-md { padding-inline: 16px; }
+.px-gutter-sm { padding-inline: 8px; }
+.px-gutter-xl { padding-inline: 32px; }
+.px-gutter-xs { padding-inline: 4px; }
+.py-0\.5 { padding-block: 2px; }
+.py-gutter-sm { padding-block: 8px; }
+.py-gutter-xl { padding-block: 32px; }
+.py-gutter-xs { padding-block: 4px; }
+.rounded { border-radius: 12px; }
+.rounded-full { border-radius: 9999px; }
+.rounded-lg { border-radius: 20px; }
+.rounded-md { border-radius: 16px; }
+.rounded-sm { border-radius: 8px; }
+.selection\:bg-light-primary-container::selection { background-color: #D5E3FF; }
+.shrink-0 { flex-shrink: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border-width: 0; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.text-\[16px\] { font-size: 16px; line-height: 1; }
+.text-\[18px\] { font-size: 18px; line-height: 1; }
+.text-\[20px\] { font-size: 20px; line-height: 1; }
+.text-\[22px\] { font-size: 22px; line-height: 1; }
+.text-\[26px\] { font-size: 26px; line-height: 1; }
+.text-\[28px\] { font-size: 28px; line-height: 1; }
+.text-\[32px\] { font-size: 32px; line-height: 1; }
+.text-body-md { font-size: 14px; line-height: 20px; letter-spacing: 0.25px; font-weight: 400; }
+.text-center { text-align: center; }
+.text-headline-lg { font-size: 28px; line-height: 36px; letter-spacing: -0.25px; font-weight: 600; }
+.text-headline-md { font-size: 22px; line-height: 28px; letter-spacing: 0px; font-weight: 600; }
+.text-label-lg { font-size: 14px; line-height: 20px; letter-spacing: 0.1px; font-weight: 500; }
+.text-label-md { font-size: 12px; line-height: 16px; letter-spacing: 0.4px; font-weight: 500; }
+.text-light-error { color: #894F49; }
+.text-light-on-error-container { color: #360E0A; }
+.text-light-on-primary { color: #F8F8FF; }
+.text-light-on-primary-container { color: #103158; }
+.text-light-on-success-container { color: #00210C; }
+.text-light-on-surface { color: #333139; }
+.text-light-on-surface-variant { color: #605E67; }
+.text-light-outline { color: #7C7983; }
+.text-light-primary { color: #44608A; }
+.text-light-success { color: #096D36; }
+.text-mono-md { font-size: 13px; line-height: 20px; letter-spacing: 0px; font-weight: 400; }
+.text-pretty { text-wrap: pretty; }
+.text-right { text-align: right; }
+.text-title-lg { font-size: 18px; line-height: 24px; letter-spacing: 0px; font-weight: 500; }
+.text-title-md { font-size: 16px; line-height: 24px; letter-spacing: 0.1px; font-weight: 500; }
+.transition-colors { transition-property: color, background-color, border-color; transition-duration: 150ms; }
+.transition-opacity { transition-property: opacity; transition-duration: 150ms; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-1\.5 { width: 6px; }
+.w-10 { width: 40px; }
+.w-12 { width: 48px; }
+.w-16 { width: 64px; }
+.w-9 { width: 36px; }
+.w-\[296px\] { width: 296px; }
+.w-full { width: 100%; }
+@media (min-width: 768px) {
+  .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .lg\:grid-cols-\[1fr_320px\] { grid-template-columns: 1fr 320px; }
+}
+
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
   
-  :root {
-    --bg: #141218;
-    --surface: #1D1B20;
-    --surface-2: #25232A;
-    --outline: #49454F;
-    --outline-2: #938F99;
-    --primary: #D0BCFF;
-    --on: #E6E0E9;
-    --on-dim: #CAC4D0;
-    --ok: #7D5260;
-    --radius: 999px;
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body {
-    font-family: "Segoe UI", system-ui, sans-serif;
-    background: var(--bg);
-    color: var(--on);
-    font-size: 17px;
-    line-height: 1.5;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
 
-  .top {
-    display: flex; align-items: center; gap: 16px;
-    padding: 22px 30px 18px;
-    border-bottom: 1px solid var(--outline);
-    flex: 0 0 auto;
-  }
-  .top h1 { font-size: 30px; font-weight: 600; margin: 0; flex: 1; }
+html { color-scheme: light; }
+html.dark { color-scheme: dark; }
 
-  .body {
-    flex: 1 1 auto; min-height: 0; overflow-y: auto;
-    padding: 26px 30px 40px;
-  }
-  section { margin-bottom: 38px; }
-  h2 {
-    font-size: 21px; font-weight: 600; margin: 0 0 14px;
-    color: var(--primary);
-  }
-  .hint { font-size: 15px; color: var(--on-dim); margin: -6px 0 14px; }
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  position: relative;
+  overflow: hidden;
+}
+button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+  pointer-events: none;
+}
+button:hover::after { opacity: 0.08; }
+button:active::after { opacity: 0.12; }
+button:disabled::after { opacity: 0; }
 
-  .row {
-    display: flex; align-items: center; gap: 16px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--outline);
-  }
-  .row:last-child { border-bottom: none; }
-  .row-label { flex: 1; min-width: 0; }
-  .row-label b { font-weight: 600; display: block; }
+[data-component-variant="primary"],
+[data-component-variant="with-icon"] {
+  box-shadow: 0 1px 3px 1px rgba(0,0,0,.15), 0 1px 2px 0 rgba(0,0,0,.3);
+}
+[data-component-variant="primary"]:hover,
+[data-component-variant="with-icon"]:hover {
+  box-shadow: 0 2px 6px 2px rgba(0,0,0,.15), 0 1px 2px 0 rgba(0,0,0,.3);
+}
+[data-component-variant="primary"]:active,
+[data-component-variant="with-icon"]:active {
+  box-shadow: 0 1px 3px 1px rgba(0,0,0,.15), 0 1px 2px 0 rgba(0,0,0,.3);
+}
 
-  label { font-size: 15px; color: var(--on-dim); display: block; margin-bottom: 5px; }
-  input[type=text], input[type=number], select {
-    font-family: inherit; font-size: 17px; color: var(--on);
-    background: var(--surface-2);
-    border: 2px solid var(--outline);
-    border-radius: 10px;
-    padding: 12px 14px;
-    width: 100%;
-    min-height: 50px;
-  }
-  input:focus, select:focus, button:focus-visible {
-    outline: 3px solid var(--primary); outline-offset: 2px;
-  }
-  select { cursor: pointer; }
+[data-component-variant="secondary"] {
+  border: 1px solid;
+}
 
-  button {
-    font-family: inherit; font-size: 17px; font-weight: 600;
-    color: var(--on); background: var(--surface-2);
-    border: 2px solid var(--outline);
-    border-radius: var(--radius);
-    padding: 12px 26px; min-height: 50px;
-    cursor: pointer;
-  }
-  button:hover { background: #2F2C36; border-color: var(--outline-2); }
-  button.primary {
-    background: var(--primary); color: #381E72; border-color: var(--primary);
-    padding: 14px 34px;
-  }
-  button.primary:hover { background: #EADDFF; }
-  button.small { font-size: 15px; padding: 8px 18px; min-height: 44px; }
+[data-component-variant="icon"] {
+  border-radius: 9999px;
+}
 
-  .pfad {
-    display: flex; gap: 12px; align-items: stretch;
-  }
-  .pfad input { flex: 1; overflow-wrap: anywhere; }
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid;
+  cursor: pointer;
+  position: relative;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+  background-color: #EBE6F0;
+  color: #333139;
+  border-color: #B4B0BA;
+  padding-right: 36px;
+}
+html.dark select {
+  background-color: #2B2930;
+  color: #E6E1E5;
+  border-color: #49454F;
+}
+select:hover {
+  background-color: #E5E1EB;
+}
+html.dark select:hover {
+  background-color: #36343B;
+}
+select:focus {
+  outline: 2px solid #44608A;
+  outline-offset: -2px;
+}
+html.dark select:focus {
+  outline-color: #A8C7FA;
+}
+select option {
+  background-color: #F1ECF5;
+  color: #333139;
+  padding: 8px 12px;
+}
+html.dark select option {
+  background-color: #1C1B1F;
+  color: #E6E1E5;
+}
 
-  .liste { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-  .eintrag {
-    display: flex; align-items: center; gap: 14px;
-    background: var(--surface); border: 2px solid var(--outline);
-    border-radius: 14px; padding: 12px 16px;
-  }
-  .eintrag .was { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .chip {
-    display: inline-block; font-size: 14px; font-weight: 600;
-    background: rgba(208, 188, 255, .16); color: var(--primary);
-    border-radius: var(--radius); padding: 4px 14px; margin-right: 8px;
-  }
-  .leer { color: var(--on-dim); font-size: 16px; padding: 10px 0; }
+.tool-action-select,
+.pkg-status-select {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.4px;
+  font-weight: 500;
+  height: 32px;
+  padding: 0 32px 0 12px;
+  border-radius: 9999px;
+}
 
-  .werkzeug {
-    display: flex; align-items: center; gap: 16px;
-    background: var(--surface); border: 2px solid var(--outline);
-    border-radius: 16px; padding: 16px 18px; margin-bottom: 12px;
-  }
-  .werkzeug .sym {
-    font-size: 26px; color: var(--primary);
-    min-width: 40px; text-align: center;
-  }
-  .werkzeug .was { flex: 1; min-width: 0; }
-  .werkzeug .was b { font-size: 18px; display: block; }
-  .werkzeug .was span {
-    font-size: 14px; color: var(--on-dim);
-    overflow-wrap: anywhere;
-  }
-  .werkzeug button { flex: 0 0 auto; }
+.pkg-uninstall-btn {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.4px;
+  font-weight: 500;
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  border: 1px solid;
+  position: relative;
+  overflow: hidden;
+}
+.pkg-uninstall-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+  pointer-events: none;
+}
+.pkg-uninstall-btn:hover::after { opacity: 0.08; }
 
-  .fuss {
-    flex: 0 0 auto; display: flex; gap: 14px; align-items: center;
-    padding: 18px 30px; border-top: 1px solid var(--outline);
-    background: var(--surface);
-  }
-  .meldung { flex: 1; font-size: 16px; color: var(--on-dim); min-width: 0; }
-
-  .banner {
-    padding: 12px 30px; font-size: 16px;
-    background: rgba(208, 188, 255, .14); color: var(--primary);
-    border-bottom: 1px solid var(--outline);
-    display: none;
-  }
-  .banner.an { display: block; }
-
-  ::-webkit-scrollbar { width: 14px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb {
-    background: var(--outline); border-radius: 7px;
-    border: 3px solid var(--bg);
-  }
-  ::-webkit-scrollbar-thumb:hover { background: var(--outline-2); }
-  * { scrollbar-width: thin; scrollbar-color: var(--outline) transparent; }
 </style>
 </head>
-<body>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container dark:selection:bg-dark-primary-container">
 
-<div class="banner" id="banner"></div>
-
-<div class="top">
-  <h1 id="titel">Einstellungen</h1>
-</div>
-
-<div class="body">
-
-  <section>
-    <h2 id="l-sprache">Sprache</h2>
-    <div class="row">
-      <div class="row-label"><b>Deutsch / English</b></div>
-      <select id="sprache" style="max-width: 260px">
-        <option value="de">Deutsch</option>
-        <option value="en">English</option>
-      </select>
-    </div>
-  </section>
-
-  <section>
-    <h2 id="l-downloads">Download-Ordner</h2>
-    <div class="row">
-      <div class="row-label">
-        <b id="l-min_age">Wartezeit für neue Dateien (Sekunden)</b>
-        <span class="hint">Dateien, die gerade geschrieben werden, bleiben liegen.</span>
+  <div style="height:100vh;min-height:0;" class="flex flex-col overflow-hidden bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Bar -->
+    <header class="h-16 px-gutter-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-md shrink-0">
+      <div class="flex items-center gap-gutter-sm">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Back to Main Window" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+          <svg class="ico text-[22px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </button>
+        <h1 data-design-text-token="headline-md" data-i18n="settingsTitle" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Settings</h1>
       </div>
-      <input type="number" id="min-age" min="0" max="3600"
-             style="max-width: 150px" aria-label="Wartezeit">
-    </div>
-    <div class="row">
-      <div class="row-label"><b id="l-pfad-hinweis">Ordner</b></div>
-    </div>
-    <div class="pfad">
-      <input type="text" id="downloads" readonly aria-label="Download-Ordner">
-      <button id="btn-ordner" class="small">…</button>
-    </div>
-  </section>
 
-  <section>
-    <h2 id="l-regeln">Eigene Regeln</h2>
-    <p class="hint" id="l-hinweis-regeln"></p>
-
-    <div class="row">
-      <div style="min-width: 150px">
-        <label id="l-art">Art</label>
-        <select id="art">
-          <option value="endung">Dateiendung</option>
-          <option value="muster">Dateiname</option>
-        </select>
-      </div>
-      <div style="flex: 1; min-width: 180px">
-        <label id="l-wert">Wert</label>
-        <input type="text" id="wert" placeholder=".xyz">
-      </div>
-      <div style="min-width: 170px">
-        <label id="l-ziel">Zielordner</label>
-        <select id="ziel"></select>
-      </div>
-      <button id="btn-regel" class="primary small" style="align-self: flex-end">
-        <span id="l-hinzu">Hinzufügen</span>
+      <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest">
+        <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        <span data-design-text-token="label-lg" data-i18n="backClose">Back / Close</span>
       </button>
-    </div>
+    </header>
 
-    <div class="liste" id="regeln"></div>
-  </section>
+    <!-- Single-Column Focused Settings Content -->
+    <main class="flex-1 px-gutter-lg py-gutter-xl">
+      <div class="max-w-3xl mx-auto flex flex-col gap-gutter-xl">
 
-  <section>
-    <h2 id="l-werkzeuge">Werkzeuge</h2>
-    <p class="hint" id="l-werkzeug-hinweis">
-      Ein Werkzeug ist ein Ordner mit einer __init__.py.
-    </p>
-    <div id="werkzeuge"></div>
-    <button id="btn-werkzeug" class="small">
-      <span id="l-werkzeug-hinzu">Werkzeug hinzufügen</span>
-    </button>
-  </section>
+        <!-- Section 1: General -->
+        <section aria-labelledby="generalHeading" class="flex flex-col gap-gutter-md">
+          <h2 id="generalHeading" data-design-text-token="title-lg" data-i18n="generalSection" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">General</h2>
 
-</div>
+          <div class="rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            <!-- Language Selector Row -->
+            <div class="p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md">
+                <div class="w-10 h-10 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+                  <svg class="ico text-[22px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <span data-design-text-token="title-md" data-i18n="languageLabel" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Language</span>
+                  <span data-design-text-token="body-md" data-i18n="languageDesc" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Display language for Scrinium menus and system messages</span>
+                </div>
+              </div>
 
-<div class="fuss">
-  <div class="meldung" id="meldung"></div>
-  <button id="btn-zurueck" class="small"><span id="l-zurueck">Zurück</span></button>
-  <button id="btn-speichern" class="primary">
-    <span id="l-speichern">Speichern und schließen</span>
-  </button>
-</div>
+              <label data-component-id="select-native" class="wahl-wrap inline-flex items-center" data-component-type="select" data-component-variant="native" >
+                <span class="sr-only">Language</span>
+                <select id="settingsLanguageSelect" class="h-11 pl-gutter-md pr-gutter-xl rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:border-light-primary dark:focus:border-dark-primary focus:ring-0 cursor-pointer">
+                  <option value="en" selected>English</option>
+                  <option value="de">Deutsch</option>
+                </select>
+              </label>
+            </div>
 
-<script>
-window.addEventListener('unhandledrejection', function (ev) {
-  var grund = ev.reason && (ev.reason.message || ev.reason) || 'unbekannt';
-  console.error('Scrinium: Promise abgelehnt -', grund);
-  try {
-    var box = document.getElementById('fehler-box');
-    if (!box) {
-      box = document.createElement('div');
-      box.id = 'fehler-box';
-      box.setAttribute('role', 'alert');
-      box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;'
-        + 'padding:10px 14px;border-radius:8px;background:#5a1f1f;'
-        + 'color:#ffd9d9;font:13px/1.4 system-ui,sans-serif;z-index:9999;'
-        + 'border:1px solid #ff6b6b';
-      document.body.appendChild(box);
+            <!-- Theme Selector Row (System / Dark / Light) -->
+            <div class="p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md">
+                <div class="w-10 h-10 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+                  <svg class="ico text-[22px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <span data-design-text-token="title-md" data-i18n="themeLabel" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Theme</span>
+                  <span data-design-text-token="body-md" data-i18n="themeDesc" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Choose dark mode default, light mode, or follow your OS</span>
+                </div>
+              </div>
+
+              <div role="radiogroup" aria-label="Theme" class="inline-flex items-center p-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant gap-1">
+                <button type="button" data-theme-choice="system" class="theme-pill inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors duration-state-change">
+                  <svg class="ico text-[18px]" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                  <span data-design-text-token="label-lg" data-i18n="themeSystem">System</span>
+                </button>
+                <button type="button" data-theme-choice="dark" class="theme-pill inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full font-label text-label-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change">
+                  <svg class="ico text-[18px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                  <span data-design-text-token="label-lg" data-i18n="themeDark">Dark</span>
+                </button>
+                <button type="button" data-theme-choice="light" class="theme-pill inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors duration-state-change">
+                  <svg class="ico text-[18px]" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                  <span data-design-text-token="label-lg" data-i18n="themeLight">Light</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 1b: Automatik -->
+        <section aria-labelledby="autoHeading" class="flex flex-col gap-gutter-md">
+          <h2 id="autoHeading" data-design-text-token="title-lg" data-i18n="autoSection" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Automatik</h2>
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant" style="padding: 12px 16px;">
+            <div class="flex flex-col gap-1">
+              <span data-i18n="autoApplyLabel" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Neue Downloads selbst einsortieren</span>
+              <span data-i18n="autoApplyHint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Sortiert erst, wenn eine Datei fertig geladen ist und die Wartezeit verstrichen ist.</span>
+            </div>
+            <label class="inline-flex items-center gap-gutter-sm cursor-pointer font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+              <input id="settingsAutoApply" type="checkbox" style="width:18px;height:18px;cursor:pointer;">
+              <span data-i18n="autoApplyOn">An</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Section 2: Tool Management -->
+        <section aria-labelledby="toolMgmtHeading" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <h2 id="toolMgmtHeading" data-design-text-token="title-lg" data-i18n="toolMgmtSection" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Tool Management</h2>
+
+            <button id="settingsAddToolBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+              <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span data-design-text-token="label-lg" data-i18n="addTool">+ Add Tool (.tool)</span>
+            </button>
+          </div>
+
+          <!-- Installed .tool Packages List -->
+          <div id="settingsToolList" class="rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            <!-- Populated by inline script -->
+          </div>
+
+          <!-- Subtle Trust & Offline Note -->
+          <div class="flex items-center gap-gutter-sm px-gutter-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <svg class="ico text-[18px] text-light-primary dark:text-dark-primary shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <p data-design-text-token="body-md" data-i18n="trustNote" class="font-body text-body-md">
+              Tools run locally and offline. Only install .tool packages you trust.
+            </p>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+(function () {
+  'use strict';
+
+  function applyTheme(mode) {
+    var m = mode || localStorage.getItem('scrinium_theme') || 'dark';
+    localStorage.setItem('scrinium_theme', m);
+    var isDark = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', isDark);
+    document.querySelectorAll('.theme-pill').forEach(function (btn) {
+      var on = btn.getAttribute('data-theme-choice') === m;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.classList.toggle('bg-light-primary', on);
+      btn.classList.toggle('dark:bg-dark-primary', on);
+      btn.classList.toggle('text-light-on-primary', on);
+      btn.classList.toggle('dark:text-dark-on-primary', on);
+    });
+  }
+  applyTheme();
+
+  window.addEventListener('unhandledrejection', function (ev) {
+    console.error(ev ? ev.reason : 'Promise rejected');
+  });
+
+  var API = null;
+  var DATA = null;
+
+  function bereit() {
+    // pywebview sets empty api object first, then methods
+    function fertig() {
+      return !!(window.pywebview && window.pywebview.api && typeof window.pywebview.api.settings_read === 'function');
     }
-    box.textContent = 'Fehler: ' + grund;
-  } catch (e) {  }
-});
+    return new Promise(function (resolve) {
+      if (fertig()) return resolve(window.pywebview.api);
+      var n = 0;
+      var t = setInterval(function () {
+        n += 1;
+        if (fertig() || n > 100) {
+          clearInterval(t);
+          resolve(fertig() ? window.pywebview.api : null);
+        }
+      }, 40);
+    });
+  }
 
-var D = { sprache: 'de', t: {} };
-var API = null;
+  function sag(k) {
+    return (DATA && DATA.texte && DATA.texte[k]) ? DATA.texte[k] : k;
+  }
 
-function sag(key, fallback) {
-  return (D.t && D.t[key]) || fallback || key;
-}
+  function renderPackages(dat) {
+    DATA = dat || {};
+    var h1 = document.querySelector('h1');
+    if (h1) h1.textContent = sag('einstellungen.titel');
+    var genH = document.getElementById('generalHeading');
+    if (genH) genH.textContent = sag('einstellungen.sprache');
+    var toolH = document.getElementById('toolMgmtHeading');
+    if (toolH) toolH.textContent = sag('einstellungen.werkzeuge');
 
-function el(tag, klasse, inhalt) {
-  var e = document.createElement(tag);
-  if (klasse) { e.className = klasse; }
-  if (inhalt !== undefined && inhalt !== null) { e.textContent = inhalt; }
-  return e;
-}
+    var langSel = document.getElementById('settingsLanguageSelect');
+    if (langSel && dat.language) langSel.value = dat.language;
 
-function setze(id, wert) {
-  var e = document.getElementById(id);
-  if (e) { e.textContent = wert; }
-}
+    var list = document.getElementById('settingsToolList');
+    if (!list) return;
+    list.innerHTML = '';
+    var tools = (dat.tools_mitgeliefert || []).concat(dat.eigene_werkzeuge || []);
+    tools.forEach(function (t) {
+      var row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-gutter-md py-gutter-sm';
+      var left = document.createElement('div');
+      left.className = 'min-w-0';
+      var title = document.createElement('div');
+      title.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface truncate';
+      title.textContent = (typeof t === 'string') ? t : (t.name || t.id || t.pfad || 'Tool');
+      left.appendChild(title);
+      row.appendChild(left);
 
-function sagt(key, elementId) {
-  setze(elementId, sag(key));
-}
+      if (t && t.id) {
+        var sel = document.createElement('select');
+        sel.className = 'pkg-status-select rounded-full px-gutter-md py-gutter-xs border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface cursor-pointer';
+        sel.innerHTML = '<option value="on">Aktiv</option><option value="off">Aus</option>';
+        sel.value = t.an ? 'on' : 'off';
+        sel.onchange = function (ev) {
+          if (!API) return;
+          API.toggle_tool(t.id, ev.target.value === 'on').then(load);
+        };
+        row.appendChild(sel);
+      } else if (t && t.pfad) {
+        var rm = document.createElement('button');
+        rm.className = 'pkg-uninstall-btn rounded-full px-gutter-md py-gutter-xs border border-light-outline-variant dark:border-dark-outline-variant text-light-error dark:text-dark-error cursor-pointer';
+        rm.textContent = sag('einstellungen.entfernen');
+        rm.onclick = function () {
+          if (!API) return;
+          API.settings_remove_tool(t.pfad).then(load);
+        };
+        row.appendChild(rm);
+      }
+      list.appendChild(row);
+    });
+  }
 
-function uebersetze() {
-  document.documentElement.lang = D.sprache;
-  sagt('einstellungen.titel', 'titel');
-  sagt('einstellungen.sprache', 'l-sprache');
-  sagt('einstellungen.downloads', 'l-downloads');
-  sagt('einstellungen.min_age', 'l-min_age');
-  sagt('einstellungen.pfad_hinweis', 'l-pfad-hinweis');
-  sagt('einstellungen.regeln', 'l-regeln');
-  sagt('einstellungen.hinweis_regeln', 'l-hinweis-regeln');
-  sagt('einstellungen.ziel', 'l-ziel');
-  sagt('einstellungen.hinzu', 'l-hinzu');
-  sagt('einstellungen.werkzeuge', 'l-werkzeuge');
-  sagt('einstellungen.werkzeug_hinzu', 'l-werkzeug-hinzu');
-  sagt('einstellungen.speichern', 'l-speichern');
-  sagt('einstellungen.zurueck', 'l-zurueck');
-  document.getElementById('btn-ordner').title = sag('einstellungen.ordner_waehlen');
-  document.getElementById('btn-ordner').setAttribute('aria-label',
-      sag('einstellungen.ordner_waehlen'));
-  document.getElementById('btn-werkzeug').title = sag('einstellungen.werkzeug_ordner');
-}
+  function load() {
+    if (!API) return;
+    API.settings_read().then(function (dat) {
+      renderPackages(dat);
+      var box = document.getElementById('settingsAutoApply');
+      if (box) box.checked = !!(dat && dat.auto_apply);
+    });
+  }
 
-function meldung(text, art) {
-  var b = document.getElementById('banner');
-  var m = document.getElementById('meldung');
-  if (text) {
-    b.textContent = text;
-    b.classList.add('an');
-    m.textContent = text;
+  function paketMeldung(code) {
+    var texte = {
+      'DATEI FEHLT': 'Die Datei gibt es nicht mehr.',
+      'KEIN PAKET': 'Das ist kein Werkzeug-Paket.',
+      'PAKET ZU GROSS': 'Das Paket ist zu groß.',
+      'UNSICHERER PFAD': 'Das Paket enthält unzulässige Pfade.',
+      'UNERLAUBTE DATEI': 'Das Paket enthält Dateien, die nicht erlaubt sind.',
+      'KEIN MANIFEST': 'Es fehlt tool.json.',
+      'KEIN WERKZEUG': 'Es fehlt __init__.py.',
+      'MANIFEST UNVOLLSTAENDIG': 'In tool.json fehlen Angaben (id, name, version).',
+      'SCHON INSTALLIERT': 'Dieses Werkzeug ist schon installiert.',
+      'NICHT LESBAR': 'Das Paket ließ sich nicht lesen.'
+    };
+    return texte[code] || code;
+  }
+
+  function start() {
+    document.querySelectorAll('.theme-pill').forEach(function (btn) {
+      btn.onclick = function () {
+        applyTheme(btn.getAttribute('data-theme-choice'));
+      };
+    });
+    document.querySelectorAll('[data-component-id="button-icon"], [data-component-id="button-secondary"]').forEach(function (b) { b.onclick = function () { if (API) API.close_settings(); }; });
+    var backBtn = null;
+    if (backBtn) backBtn.onclick = function () { if (API) API.close_settings(); };
+
+    bereit().then(function (api) {
+      API = api;
+      if (!api) return;
+      var langSel = document.getElementById('settingsLanguageSelect');
+      if (langSel) langSel.onchange = function (ev) {
+        api.settings_set_language(ev.target.value).then(load);
+      };
+      var addBtn = document.getElementById('settingsAddToolBtn');
+      if (addBtn) addBtn.onclick = function () {
+        api.settings_install_tool_package().then(function (r) {
+          if (r && r.meldung && !r.ok) { window.alert(paketMeldung(r.meldung)); }
+          load();
+        });
+      };
+      var autoBox = document.getElementById('settingsAutoApply');
+      if (autoBox) autoBox.onchange = function (ev) {
+        api.settings_set_auto(ev.target.checked).then(load);
+      };
+      load();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
   } else {
-    b.classList.remove('an');
-    m.textContent = '';
+    start();
   }
-}
-
-function zeichneRegeln(regeln) {
-  var box = document.getElementById('regeln');
-  box.innerHTML = '';
-  if (!regeln || !regeln.length) {
-    box.appendChild(el('div', 'leer', sag('einstellungen.leer')));
-    return;
-  }
-  regeln.forEach(function (r) {
-    var zeile = el('div', 'eintrag');
-
-    var was = el('div', 'was');
-    was.appendChild(el('span', 'chip',
-        r.art === 'muster' ? sag('einstellungen.muster') : sag('einstellungen.endung')));
-    was.appendChild(document.createTextNode(r.wert + '  →  ' + r.ziel));
-    zeile.appendChild(was);
-
-    var weg = el('button', 'small', sag('einstellungen.entfernen'));
-    weg.onclick = function () {
-      API.settings_remove_rule(r.art, r.wert).then(function (res) {
-        meldung(res && res.ok ? sag('einstellungen.regel_gueltig') : '');
-        zeichneRegeln(res ? res.regeln : regeln);
-      });
-    };
-    zeile.appendChild(weg);
-    box.appendChild(zeile);
-  });
-}
-
-function zeichneWerkzeuge(daten) {
-  var box = document.getElementById('werkzeuge');
-  box.innerHTML = '';
-
-  (daten.mitgeliefert || []).forEach(function (w) {
-    box.appendChild(werkzeugKachel(w, false));
-  });
-  (daten.eigene_werkzeuge || []).forEach(function (w) {
-    box.appendChild(werkzeugKachel(w, true));
-  });
-  if (!(daten.mitgeliefert || []).length && !(daten.eigene_werkzeuge || []).length) {
-    box.appendChild(el('div', 'leer', sag('einstellungen.leer')));
-  }
-}
-
-function werkzeugKachel(w, eigen) {
-  var kachel = el('div', 'werkzeug');
-  kachel.appendChild(el('div', 'sym', eigen ? '＋' : '✓'));
-
-  var was = el('div', 'was');
-  was.appendChild(el('b', null, w.name));
-  was.appendChild(el('span', null, eigen ? w.pfad : sag('einstellungen.mitgeliefert')));
-  kachel.appendChild(was);
-
-  if (eigen) {
-    var weg = el('button', 'small', sag('einstellungen.entfernen'));
-    weg.onclick = function () {
-      API.settings_remove_tool(w.pfad).then(function (res) {
-        meldung(res && res.ok ? sag('einstellungen.werkzeug_ok') : '');
-        laden();
-      });
-    };
-    kachel.appendChild(weg);
-  }
-  return kachel;
-}
-
-function fuelleZiele(ordner) {
-  var auswahl = document.getElementById('ziel');
-  var alt = auswahl.value;
-  auswahl.innerHTML = '';
-  (ordner || []).forEach(function (o) {
-    var opt = document.createElement('option');
-    opt.value = o; opt.textContent = o;
-    auswahl.appendChild(opt);
-  });
-  if (alt) { auswahl.value = alt; }
-}
-
-function laden() {
-  return API.settings_read().then(function (d) {
-    D = d;
-    D.t = d.texte || {};
-    uebersetze();
-
-    document.getElementById('sprache').value = d.language;
-    document.getElementById('downloads').value = d.downloads_folder || '';
-    document.getElementById('min-age').value = d.downloads_min_age;
-    fuelleZiele(d.ordner);
-    zeichneRegeln(d.regeln);
-    zeichneWerkzeuge({
-      mitgeliefert: d.tools_mitgeliefert || [],
-      eigene_werkzeuge: d.eigene_werkzeuge || []
-    });
-    return d;
-  });
-}
-
-function verdrahte() {
-  document.getElementById('sprache').onchange = function () {
-    API.settings_set_language(this.value).then(function () { return laden(); });
-  };
-
-  document.getElementById('btn-ordner').onclick = function () {
-    API.settings_pick_folder().then(function (pfad) {
-      if (!pfad) { return; }
-      document.getElementById('downloads').value = pfad;
-      API.settings_set_downloads(pfad).then(function (res) {
-        meldung(res && res.ok ? '' : sag('einstellungen.fehler_ordner'));
-      });
-    });
-  };
-
-  document.getElementById('min-age').onchange = function () {
-    API.settings_set_min_age(this.value);
-  };
-
-  document.getElementById('btn-regel').onclick = function () {
-    var art = document.getElementById('art').value;
-    var wert = document.getElementById('wert').value;
-    var ziel = document.getElementById('ziel').value;
-    API.settings_add_rule(art, wert, ziel).then(function (res) {
-      if (res && res.ok) {
-        document.getElementById('wert').value = '';
-        meldung(sag('einstellungen.regel_gueltig'));
-        zeichneRegeln(res.regeln);
-      } else {
-        meldung(sag('einstellungen.regel_fehlt'));
-      }
-    });
-  };
-
-  document.getElementById('btn-werkzeug').onclick = function () {
-    API.settings_pick_tool_folder().then(function (pfad) {
-      if (!pfad) { return; }
-      API.settings_add_tool(pfad).then(function (res) {
-        meldung(res && res.ok ? sag('einstellungen.werkzeug_ok')
-                              : (res && res.fehler) || '');
-        laden();
-      });
-    });
-  };
-
-  document.getElementById('btn-speichern').onclick = function () {
-    window.close();
-  };
-  document.getElementById('btn-zurueck').onclick = function () {
-    window.close();
-  };
-}
-
-function bereit() {
-  return new Promise(function (resolve) {
-    if (window.pywebview && window.pywebview.api) {
-      return resolve(window.pywebview.api);
-    }
-    var versuche = 0;
-    var t = setInterval(function () {
-      versuche++;
-      if (window.pywebview && window.pywebview.api) {
-        clearInterval(t);
-        resolve(window.pywebview.api);
-      } else if (versuche > 60) {
-        clearInterval(t);
-        resolve(null);
-      }
-    }, 250);
-  });
-}
-
-function starten() {
-  bereit().then(function (api) {
-    API = api;
-    if (!api) {
-      meldung('pywebview nicht verfuegbar');
-      return;
-    }
-    laden().then(verdrahte);
-  });
-}
-
-window.addEventListener('DOMContentLoaded', starten);
+})();
 </script>
-</body>
-</html>
+
+
+</body></html>

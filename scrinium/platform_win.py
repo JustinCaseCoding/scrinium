@@ -1,12 +1,3 @@
-"""Windows integration: single instance, tray icon, autostart, notifications.
-
-Everything here is raw ``ctypes`` on purpose. v1's 32 MB builds were the
-result of pulling in ``pystray`` + ``Pillow`` just to show an icon; the tray
-below costs a few KB and keeps the one-file exe around 13 MB.
-
-Every function degrades gracefully: on a non-Windows platform, or when a call
-fails, they return a harmless default instead of raising.
-"""
 
 from __future__ import annotations
 
@@ -29,7 +20,6 @@ if IS_WINDOWS:
 
 
 class SingleInstance:
-    """Named mutex. `acquire()` is False when another Scrinium is running."""
 
     def __init__(self, name: str = "Global\\Scrinium.SingleInstance"):
         self.name = name
@@ -54,13 +44,6 @@ class SingleInstance:
 
 
 def autostart_command(exe: str | None = None) -> str:
-    """The command Windows should run to start Scrinium.
-
-    `exe` overrides which binary gets registered. That matters because
-    `sys.executable` is the *installer* when installer.py runs - without
-    an override the autostart entry would point at Scrinium-Setup.exe and
-    Windows would run the installer on every logon.
-    """
     if exe:
         return f'"{os.path.abspath(exe)}"'
     if getattr(sys, "frozen", False):
@@ -86,7 +69,6 @@ def is_autostart_enabled() -> bool:
 
 
 def set_autostart(enabled: bool, exe: str | None = None) -> bool:
-    """Enable or disable autostart. `exe` = which binary to register."""
     if not IS_WINDOWS:
         return False
     try:
@@ -108,34 +90,47 @@ def set_autostart(enabled: bool, exe: str | None = None) -> bool:
         return False
 
 
-class WNDCLASS(ctypes.Structure):
-    _fields_ = [
-        ("style", ctypes.c_uint),
-        ("lpfnWndProc", ctypes.WINFUNCTYPE(
-            ctypes.c_long, wintypes.HWND, ctypes.c_uint,
-            ctypes.c_ulong, ctypes.c_long)),
-        ("cbClsExtra", ctypes.c_int),
-        ("cbWndExtra", ctypes.c_int),
-        ("hInstance", wintypes.HINSTANCE),
-        ("hIcon", wintypes.HICON),
-        ("hCursor", wintypes.HANDLE),
-        ("hbrBackground", wintypes.HANDLE),
-        ("lpszMenuName", wintypes.LPCWSTR),
-        ("lpszClassName", wintypes.LPCWSTR),
-    ]
+if IS_WINDOWS:
+    class WNDCLASS(ctypes.Structure):
+        _fields_ = [
+            ("style", ctypes.c_uint),
+            ("lpfnWndProc", ctypes.WINFUNCTYPE(
+                ctypes.c_long, wintypes.HWND, ctypes.c_uint,
+                ctypes.c_ulong, ctypes.c_long)),
+            ("cbClsExtra", ctypes.c_int),
+            ("cbWndExtra", ctypes.c_int),
+            ("hInstance", wintypes.HINSTANCE),
+            ("hIcon", wintypes.HICON),
+            ("hCursor", wintypes.HANDLE),
+            ("hbrBackground", wintypes.HANDLE),
+            ("lpszMenuName", wintypes.LPCWSTR),
+            ("lpszClassName", wintypes.LPCWSTR),
+        ]
 
+    LRESULT = ctypes.WINFUNCTYPE(
+        ctypes.c_long, wintypes.HWND, ctypes.c_uint, ctypes.c_ulong, ctypes.c_long)
 
-LRESULT = ctypes.WINFUNCTYPE(
-    ctypes.c_long, wintypes.HWND, ctypes.c_uint, ctypes.c_ulong, ctypes.c_long)
+    class NOTIFYICONDATAW(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wintypes.DWORD),
+            ("hWnd", wintypes.HWND),
+            ("uID", wintypes.UINT),
+            ("uFlags", wintypes.UINT),
+            ("uCallbackMessage", wintypes.UINT),
+            ("hIcon", wintypes.HICON),
+            ("szTip", wintypes.WCHAR * 128),
+            ("dwState", wintypes.DWORD),
+            ("dwStateMask", wintypes.DWORD),
+            ("szInfo", wintypes.WCHAR * 256),
+            ("uVersion", wintypes.UINT),
+        ]
+else:
+    WNDCLASS = None
+    LRESULT = None
+    NOTIFYICONDATAW = None
 
 
 def _setup_prototypes() -> None:
-    """Declare the real signatures once.
-
-    Without this, ctypes defaults every restype to c_long, which truncates a
-    64-bit HWND/HINSTANCE to 32 bits. Window and icon creation then silently
-    return 0 and the tray never appears.
-    """
     if not IS_WINDOWS:
         return
     u, k = ctypes.windll.user32, ctypes.windll.kernel32
@@ -176,28 +171,7 @@ def _setup_prototypes() -> None:
 _setup_prototypes()
 
 
-class NOTIFYICONDATAW(ctypes.Structure):
-    _fields_ = [
-        ("cbSize", wintypes.DWORD),
-        ("hWnd", wintypes.HWND),
-        ("uID", wintypes.UINT),
-        ("uFlags", wintypes.UINT),
-        ("uCallbackMessage", wintypes.UINT),
-        ("hIcon", wintypes.HICON),
-        ("szTip", wintypes.WCHAR * 128),
-        ("dwState", wintypes.DWORD),
-        ("dwStateMask", wintypes.DWORD),
-        ("szInfo", wintypes.WCHAR * 256),
-        ("uVersion", wintypes.UINT),
-    ]
-
-
 class TrayIcon:
-    """Minimal Win32 shell tray icon with a right-click menu.
-
-    Messages are pumped by ``run()`` on the Tk main thread (Tk already owns the
-    message loop), so this does not need its own thread.
-    """
 
     WM_APP = 0x8000
     WM_TRAY = WM_APP + 1
@@ -253,12 +227,6 @@ class TrayIcon:
         ctypes.windll.shell32.Shell_NotifyIconW(op, ctypes.byref(data))
 
     def build(self) -> bool:
-        """Create the hidden message window and add the icon.
-
-        Returns False (never raises) when there is no interactive desktop -
-        e.g. a headless session or a service. The caller should simply continue
-        without a tray icon.
-        """
         if not IS_WINDOWS:
             return False
         try:
@@ -335,7 +303,6 @@ class TrayIcon:
         return u.DefWindowProcW(hwnd, msg, wparam, lparam)
 
     def pump(self) -> None:
-        """Drain tray messages. Call from the Tk tick - cheap when idle."""
         if not IS_WINDOWS or not self._hwnd:
             return
         msg = wintypes.MSG()
@@ -346,7 +313,6 @@ class TrayIcon:
 
 
 def notify(title: str, message: str, sound: bool = False) -> bool:
-    """Balloon tip via Shell_NotifyIcon. Returns False when unavailable."""
     if not IS_WINDOWS:
         return False
     try:
@@ -390,7 +356,6 @@ def open_in_explorer(path: str) -> bool:
 
 
 def icon_path() -> str | None:
-    """Locate the bundled .ico (frozen one-file build or source tree)."""
     base = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.dirname(
         os.path.abspath(__file__)))
     for cand in (os.path.join(base, "assets", "scrinium.ico"),
