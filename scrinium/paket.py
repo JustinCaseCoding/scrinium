@@ -1,4 +1,4 @@
-"""Installs ``.tol`` packages: a zip with ``tool.json`` and ``__init__.py``.
+"""Installs ``.tool`` packages: a zip with ``tool.json`` and ``__init__.py``.
 
 A package is unpacked into ``%APPDATA%\\Scrinium\\tools\\<id>`` and then
 registered like any hand-added tool folder. Nothing is executed during the
@@ -13,7 +13,8 @@ import shutil
 import tempfile
 import zipfile
 
-ENDUNGEN = (".tol", ".tool")
+# ".tool" is the format; ".tol" stays readable for old packages only.
+ENDUNGEN = (".tool", ".tol")
 
 ERLAUBT = (".py", ".json", ".md", ".txt", ".svg", ".png", ".ico", ".csv")
 
@@ -137,7 +138,7 @@ def installieren(pfad: str, ziel_basis: str) -> dict:
 
 
 def packen(quelle: str, ziel_paket: str, version: str = "1.0.0") -> str:
-    """Packs a tool folder into a ``.tol`` file - used by tests and tooling."""
+    """Packs a tool folder into a ``.tool`` file - used by tests and tooling."""
     quelle = os.path.abspath(quelle)
     name = os.path.basename(quelle.rstrip(os.sep)).lstrip("_")
     manifest = {"id": name, "name": name, "version": version}
