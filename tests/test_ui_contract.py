@@ -76,7 +76,7 @@ def test_settings_window_reads_the_keys_python_sends():
     gelesen = set(re.findall(r"\b(?:d|dat|state)\.(\w+)",
                              js_teil("settings.html")))
     # nur die, die wirklich aus der Antwort kommen
-    bekannt = {"language", "downloads_folder", "downloads_min_age",
+    bekannt = {"language", "downloads_folder", "downloads_min_age", "auto_apply",
                "regeln", "ordner", "eigene_werkzeuge",
                "tools_mitgeliefert", "texte"}
     fehlend = (gelesen & bekannt) - geliefert
@@ -143,6 +143,7 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
     und das erzeugte Datenverzeichnis geprueft.
     """
     monkeypatch.setenv("SCRINIUM_SRC", ROOT)
+    pytest.importorskip("PyInstaller", reason="Spec-Kopf importiert PyInstaller-Hooks")
     spec = lies("Scrinium.spec")
     kopf = spec[:spec.find("a = Analysis(")]
     assert kopf, "Analysis() nicht in der Spec gefunden"
@@ -364,8 +365,8 @@ def test_language_field_has_a_visible_arrow():
     assert ".wahl-wrap::after" in css
     block = css[css.find(".wahl-wrap::after"):]
     block = block[:block.find("}")]
-    assert "border-top" in block, (
-        "der Pfeil ist kein Dreieck - dann braucht er eine Schrift")
+    assert "border-top" in block or "border-right" in block, (
+        "der Pfeil ist kein Dreieck und kein Chevron - dann braucht er eine Schrift")
 
 
 def test_every_settings_label_exists_and_is_delivered():
@@ -450,3 +451,15 @@ def test_tools_dir_does_not_create_folders_in_meipass():
     i_such = block.find("for pfad in kandidaten")
     assert i_such > 0 and i_mkdir > i_such, (
         "makedirs laeuft vor der Suche - das legt Ordner in _MEIPASS an")
+
+
+def test_result_card_reads_the_documented_action_key():
+    """``starte()`` liefert ``actions``; das HTML las ``aktionen``.
+
+    Folge: der Rueckgaengig-Knopf wurde nie gerendert, weil die Liste
+    immer undefined war.
+    """
+    html = lies("scrinium", "window.html")
+    assert "result.actions" in html, "window.html liest nicht result.actions"
+    assert "result.aktionen" not in html
+    assert "API.action(" in html, "Rueckgaengig ruft nicht API.action()"

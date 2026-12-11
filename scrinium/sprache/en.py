@@ -1,8 +1,3 @@
-"""All English text in one place.
-
-Keys match `de.py` exactly - a test checks that. If a key is missing in one
-language, `sag()` falls back to the other and you see it immediately.
-"""
 
 TEXTE = {
     "fenster.titel": "Scrinium",
@@ -38,6 +33,7 @@ TEXTE = {
 
     "fehler.allgemein": "Something went wrong: {grund}",
     "fehler.werkzeug_laeuft_nicht": "The tool is not running.",
+    "fehler.aktion_unbekannt": "This action is no longer available.",
     "aktion.verlassen": "Got it",
 
     "einstellungen.titel": "Settings",
