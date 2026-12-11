@@ -1,8 +1,3 @@
-"""Alle deutschen Texte an einem Ort.
-
-Schluessel = "bereich.ereignis", in Kleingeschreibung, mit Punkt getrennt.
-Werkzeug-Code benutzt NUR diese Schluessel, nie deutsche Texte direkt.
-"""
 
 TEXTE = {
     "fenster.titel": "Scrinium",
@@ -38,6 +33,7 @@ TEXTE = {
 
     "fehler.allgemein": "Etwas ist schiefgelaufen: {grund}",
     "fehler.werkzeug_laeuft_nicht": "Das Werkzeug laeuft gerade nicht.",
+    "fehler.aktion_unbekannt": "Diese Aktion ist nicht mehr verfuegbar.",
     "aktion.verlassen": "Verstanden",
 
     "einstellungen.titel": "Einstellungen",

@@ -1,23 +1,3 @@
-"""Die Bruecke zwischen Scrinium-Kern und der HTML-Oberflaeche.
-
-Die Oberflaeche ist HTML/CSS (siehe `window.html`). Python und HTML
-koennen nicht direkt miteinander reden, also running hier eine Bruecke:
-
-    HTML ruft:   window.pywebview.api.start_tool('downloadsorter')
-    Python erfuellt: def start_tool(wid): ...
-
-Zwei Wege, je nachdem was schneller ist:
-
-1. **API** (pywebview ruft Python) - fuer Aktionen: Knopf gedrueckt,
-   Tool starten, Sprache wechseln.
-2. **Ereignisse** (Python ruft HTML) - fuer Updates: Tool fertig,
-   Liste neu laden, Sprache umstellen.
-
-Warum das extra Datei ist: Das Fenster soll nie direkt den Kern kennen.
-Es fragt hier an und bekommt fertige Daten. Damit bleibt der Kern
-austauschbar, ohne dass sich das Fenster aendert - wichtig, weil
-Tools spaeter dazukommen.
-"""
 from __future__ import annotations
 import json
 import os
@@ -28,16 +8,13 @@ ZUSTAND = {'tools': [], 'settings': {}, 'running': None, 'result': None}
 _FENSTER = None
 
 def _window():
-    """Das offene Fenster, oder None. Nie im JSON-Zustand."""
     return _FENSTER
 
 def set_window(fenster_obj) -> None:
-    """Merkt sich das Fenster. Aufruft `window.py`."""
     global _FENSTER
     _FENSTER = fenster_obj
 
 def _read_state():
-    """Baut den Zustand, den das Fenster braucht."""
     settings = Settings.laden()
     texts.set_language(settings.language)
     gefunden = core.find_tools()
@@ -46,16 +23,9 @@ def _read_state():
     return ZUSTAND
 
 def state() -> dict:
-    """Alles, was das Fenster zum Aufbauen braucht."""
     return _read_state()
 
 def start_tool(wid: str) -> dict:
-    """Startet ein Tool und gibt das Ergebnis zurueck.
-
-    Kommt direkt aus dem Button 'Jetzt sortieren'. Der Kern entscheidet
-    alles selbst - das Fenster gibt nur die Id weiter und zeigt zurueck,
-    was herauskam.
-    """
     if ZUSTAND['running']:
         return {'text': texts.sag('fehler.werkzeug_laeuft_nicht'), 'actions': [], 'data': {}, 'fehler': True}
     for w in core.find_tools():
@@ -74,14 +44,12 @@ def start_tool(wid: str) -> dict:
     return {'text': f'Unbekanntes Tool: {wid}', 'actions': [], 'data': {}, 'fehler': True}
 
 def toggle_tool(wid: str, an: bool) -> dict:
-    """Ein Tool ein- oder ausschalten."""
     e = Settings.laden()
     e.toggle_tool(wid, an)
     e.speichern()
     return _read_state()
 
 def set_language(language: str) -> dict:
-    """Sprache umstellen - der Kern schickt danach alle Texte neu."""
     e = Settings.laden()
     e.language = language
     e.speichern()
@@ -89,24 +57,12 @@ def set_language(language: str) -> dict:
     return _read_state()
 
 def set_downloads_folder(path: str) -> dict:
-    """Neuer Download-Ordner."""
     e = Settings.laden()
     e.downloads_folder = path
     e.speichern()
     return _read_state()
 
 def choose_folder(auswahl: bool = False) -> str:
-    """Ordnerdialog. Gibt den Pfad zurueck oder ''.
-
-    Mit `auswahl=True` wird NICHTS gespeichert - das Fenster will den
-    Pfad erst anzeigen, damit der Nutzer ihn bestaetigen kann. Ohne
-    `auswahl` wird er direkt als Download-Ordner uebernommen.
-
-    `create_file_dialog` gibt SYNCHRON ein Tupel zurueck. Es gibt keinen
-    Callback-Parameter: ein solches Argument wirft TypeError, und weil
-    das JavaScript kein .catch() hat, tat der Knopf danach einfach
-    nichts. Deshalb hier der direkte Rueckgabewert.
-    """
     import webview
 
     fenster = _window()
@@ -125,11 +81,6 @@ def choose_folder(auswahl: bool = False) -> str:
 
 
 def choose_tool_folder() -> str:
-    """Ordnerdialog fuer ein neues Werkzeug. Speichert nichts.
-
-    Gleiche pywebview-Falle wie in `choose_folder`: der Dialog gibt
-    synchron ein Tupel zurueck, einen Callback-Parameter gibt es nicht.
-    """
     import webview
 
     fenster = _window()
@@ -145,14 +96,15 @@ def choose_tool_folder() -> str:
 
 
 def settings_lesen() -> dict:
-    """Alles, was das Einstellungsfenster zum Anzeigen braucht."""
     e = Settings.laden()
 
     ordner = set()
     mitgeliefert = []
     for w in core.find_tools():
         ordner.update(_ordner_von_tool(w))
-        mitgeliefert.append({"id": w.id, "name": w.name, "pfad": w.folder})
+        mitgeliefert.append({"id": w.id, "name": w.name, "pfad": w.folder,
+                             "beta": w.beta,
+                             "an": e.tool_is_enabled(w.id)})
 
     regeln = []
     for r in e.sortier_regeln:
@@ -177,7 +129,6 @@ def settings_lesen() -> dict:
 
 
 def _ordner_von_tool(w) -> list:
-    """Welche Zielordner kann ein Werkzeug? Der Rahmen fragt es nach."""
     ordner = []
     try:
         kategorien = getattr(w.modul, "categories", None)
@@ -192,18 +143,6 @@ def _ordner_von_tool(w) -> list:
 
 
 def settings_texts(sprache: str) -> dict:
-    """Alle Beschriftungen des Einstellungsfensters.
-
-    Frueher stand hier eine fest verdrahtete Liste von Schluesseln. Die
-    war veraltet: `settings.html` fragte nach Texten, die nicht darin
-    standen, und `sag()` gibt dann den Schluessel selbst zurueck. Im
-    Fenster stand deshalb "einstellungen.hinweis_regeln" statt
-    "Eigene Regeln".
-
-    Jetzt wird alles ausgeliefert, was mit `einstellungen.` beginnt.
-    Eine neue Beschriftung braucht damit nur noch einen Eintrag in der
-    Sprachdatei - keine Aenderung hier.
-    """
     texts.set_language(sprache)
     return {k: texts.sag(k) for k in texts.all_keys()
             if k.startswith("einstellungen.")}
@@ -274,23 +213,15 @@ def settings_werkzeug_entfernen(pfad: str) -> dict:
             "tools": _read_state()["tools"]}
 
 def refresh() -> None:
-    """Schickt den neuen Zustand an die Oberflaeche."""
     fenster = _window()
     if fenster is None:
         return
     try:
-        window.evaluate_js('scrinium.state(' + json.dumps(_read_state()).replace('</', '<\\/') + ')')
+        fenster.evaluate_js('scrinium.state(' + json.dumps(_read_state()).replace('</', '<\\/') + ')')
     except Exception:
-        pass
         pass
 
 def preview(wid: str) -> dict:
-    """Was wuerde passieren? Bewegt nichts - nur zum Anzeigen.
-
-    Das Tool muss dafuer eine eigene Funktion anbieten. Hat es
-    keine, bekommt die Oberflaeche eine leere Liste - sie soll nicht
-    raten, was passieren wuerde.
-    """
     for w in core.find_tools():
         if w.id != wid:
             continue
@@ -311,14 +242,10 @@ def preview(wid: str) -> dict:
         return {'dateien': dateien, 'geprueft': int(roh.get('geprueft', len(dateien))), 'moved': int(roh.get('moved', 0)), 'skipped': int(roh.get('skipped', 0))}
     return {'dateien': [], 'geprueft': 0}
 
-def action(kennung: str) -> dict:
-    """Fuehrt eine Aktion aus, die ein Tool angeboten hat.
-
-    `kennung` ist das, was in den 'actions' des Werkzeugs stand - beim
-    Sortierer die run_id fuer "Rueckgaengig". Das Tool weiss, was
-    damit gemeint ist; der Rahmen nicht.
-    """
+def action(wid: str, kennung: str) -> dict:
     for w in core.find_tools():
+        if wid and w.id != wid:
+            continue
         ausfuehren = getattr(w.modul, 'run_action', None)
         if not callable(ausfuehren):
             continue
@@ -328,34 +255,28 @@ def action(kennung: str) -> dict:
             return {'text': str(exc), 'actions': [], 'data': {}, 'fehler': True}
         if isinstance(result, dict):
             return result
-    return {'text': 'Diese Aktion ist zurueckgesetzt worden.', 'actions': [], 'data': {}, 'fehler': True}
+    return {'text': texts.sag('fehler.aktion_unbekannt'), 'actions': [],
+            'data': {}, 'fehler': True}
 
 def open_folder() -> str:
-    """Oeffnet den Download-Ordner im Explorer."""
+    import subprocess
+
     e = Settings.laden()
     folder = e.downloads_folder
     if folder and os.path.isdir(folder):
         try:
-            os.startfile(folder)
+            if os.name == "nt":
+                os.startfile(folder)
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", folder])
+            else:
+                subprocess.Popen(["xdg-open", folder])
             return folder
         except OSError:
             pass
     return ''
 
 def open_settings() -> str:
-    """Oeffnet die Einstellungen als eigenes Fenster.
-
-    Rueckgabewert ist '' (nichts) oder 'offen'.
-
-    Der Titel kommt aus `texts.sag` - das nimmt EIN Argument. Ein
-    zweites ("Einstellungen" als Notnagel) wirft TypeError:
-    `sag() takes 1 positional argument but 2 were given`.
-
-    Dieser TypeError war stumm verschluckt und hat den Knopf "Einstellungen"
-    damit wirkungslos gemacht: hier kam '' heraus, und das JavaScript hat
-    kein .catch(), also gab es keine Meldung. Der fehlende Text ist
-    ohnehin abgedeckt - `sag` gibt den Schluessel selbst zurueck.
-    """
     import webview
 
     from .window import bridge_api
@@ -383,7 +304,6 @@ def open_settings() -> str:
 
 
 def _settings_html() -> str:
-    """Wo liegt settings.html - im Quellcode und in der gepackten EXE."""
     hier = os.path.dirname(os.path.abspath(__file__))
     pfad = os.path.join(hier, "settings.html")
     if os.path.isfile(pfad):
