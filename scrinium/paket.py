@@ -138,10 +138,25 @@ def installieren(pfad: str, ziel_basis: str) -> dict:
 
 
 def packen(quelle: str, ziel_paket: str, version: str = "1.0.0") -> str:
-    """Packs a tool folder into a ``.tool`` file - used by tests and tooling."""
+    """Packs a tool folder into a ``.tool`` file - used by tests and tooling.
+
+    A ``tool.json`` inside the folder wins over the generated one, so a tool
+    can carry its own id, name and source. The version argument still
+    overrides the version in that file.
+    """
     quelle = os.path.abspath(quelle)
     name = os.path.basename(quelle.rstrip(os.sep)).lstrip("_")
     manifest = {"id": name, "name": name, "version": version}
+    eigenes = os.path.join(quelle, "tool.json")
+    if os.path.isfile(eigenes):
+        try:
+            with open(eigenes, encoding="utf-8") as fh:
+                roh = json.load(fh)
+            if isinstance(roh, dict):
+                manifest.update(roh)
+        except (OSError, ValueError):
+            pass
+    manifest["version"] = version
 
     os.makedirs(os.path.dirname(os.path.abspath(ziel_paket)), exist_ok=True)
     with zipfile.ZipFile(ziel_paket, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -153,6 +168,8 @@ def packen(quelle: str, ziel_paket: str, version: str = "1.0.0") -> str:
                     continue
                 voll = os.path.join(wurzel, datei)
                 rel = os.path.relpath(voll, quelle).replace(os.sep, "/")
+                if rel == "tool.json":
+                    continue
                 if os.path.splitext(datei)[1].lower() not in ERLAUBT:
                     continue
                 zf.write(voll, f"{name}/{rel}")
