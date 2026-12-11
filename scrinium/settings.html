@@ -329,6 +329,72 @@ html.dark select option {
 }
 .pkg-uninstall-btn:hover::after { opacity: 0.08; }
 
+
+/* --- Ergänzt: Utilities, die das Stylesheet nicht hatte (Menü war unsichtbar) --- */
+.fixed { position: fixed; }
+.relative { position: relative; }
+.block { display: block; }
+.text-left { text-align: left; }
+.w-full { width: 100%; }
+.mt-2 { margin-top: 8px; }
+.ml-gutter-xs { margin-left: 4px; }
+.pr-gutter-sm { padding-right: 8px; }
+.pr-gutter-md { padding-right: 16px; }
+.overflow-hidden { overflow: hidden; }
+.min-w-\[150px\] { min-width: 150px; }
+.shadow-xl { box-shadow: 0 10px 28px rgba(0, 0, 0, .3); }
+
+/* Das Auswahlmenü: eigener Name statt Tailwind-Raterei. */
+.scrinium-menu {
+  position: fixed;
+  z-index: 100;
+  min-width: 150px;
+  padding: 4px;
+  border-radius: 20px;
+  border-width: 1px;
+  border-style: solid;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .3);
+}
+.scrinium-menu > button { display: block; width: 100%; }
+
+/* Aktive Theme-Pille: im hellen Thema hell, im dunklen hellblau. */
+button.theme-pill[aria-pressed="true"] { background-color: #D5E3FF; color: #103158; }
+html.dark button.theme-pill[aria-pressed="true"] { background-color: #A8C7FA; color: #103158; }
+button.theme-pill[aria-pressed="true"] .ico { color: #103158; }
+
+/* Die Checkbox war abgeschnitten, weil sie nur die rohen Browser-Maße hatte. */
+#settingsAutoApply {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  margin: 0;
+  border: 2px solid #7C7983;
+  border-radius: 4px;
+  background-color: transparent;
+  cursor: pointer;
+  position: relative;
+}
+html.dark #settingsAutoApply { border-color: #938F99; }
+#settingsAutoApply:checked { background-color: #44608A; border-color: #44608A; }
+html.dark #settingsAutoApply:checked { background-color: #A8C7FA; border-color: #A8C7FA; }
+#settingsAutoApply:checked::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0px;
+  width: 5px;
+  height: 9px;
+  border-right: 2px solid #F8F8FF;
+  border-bottom: 2px solid #F8F8FF;
+  transform: rotate(40deg);
+}
+html.dark #settingsAutoApply:checked::after { border-color: #103158; }
+
+/* Runde Fensterecken: die Seite bleibt durchsichtig, der Inhalt rundet. */
+html, body { background: transparent !important; }
+body > div:first-child { border-radius: 16px; }
 </style>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container dark:selection:bg-dark-primary-container">
@@ -370,13 +436,10 @@ html.dark select option {
                 </div>
               </div>
 
-              <label data-component-id="select-native" class="wahl-wrap inline-flex items-center" data-component-type="select" data-component-variant="native" >
-                <span class="sr-only">Language</span>
-                <select id="settingsLanguageSelect" class="h-11 pl-gutter-md pr-gutter-xl rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:border-light-primary dark:focus:border-dark-primary focus:ring-0 cursor-pointer">
-                  <option value="en" selected>English</option>
-                  <option value="de">Deutsch</option>
-                </select>
-              </label>
+              <button id="settingsLanguageBtn" type="button" aria-haspopup="listbox" aria-expanded="false" class="inline-flex items-center gap-gutter-xs h-11 pl-gutter-md pr-gutter-md rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-md cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+                <span id="settingsLanguageLabel">English</span>
+                <svg class="ico text-[18px] ml-gutter-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
             </div>
 
             <!-- Theme Selector Row (System / Dark / Light) -->
@@ -457,18 +520,36 @@ html.dark select option {
 (function () {
   'use strict';
 
+  function storedTheme() {
+    // webkitgtk has no localStorage for file urls, so never let it throw
+    try {
+      return localStorage.getItem('scrinium_theme');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function merkeTheme(m) {
+    try {
+      localStorage.setItem('scrinium_theme', m);
+    } catch (e) {
+      // nothing to persist, the window still themes itself
+    }
+  }
+
   function applyTheme(mode) {
-    var m = mode || localStorage.getItem('scrinium_theme') || 'dark';
-    localStorage.setItem('scrinium_theme', m);
+    var m = mode || storedTheme() || 'dark';
+    merkeTheme(m);
     var isDark = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.classList.toggle('dark', isDark);
     document.querySelectorAll('.theme-pill').forEach(function (btn) {
       var on = btn.getAttribute('data-theme-choice') === m;
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      btn.classList.toggle('bg-light-primary', on);
-      btn.classList.toggle('dark:bg-dark-primary', on);
-      btn.classList.toggle('text-light-on-primary', on);
-      btn.classList.toggle('dark:text-dark-on-primary', on);
+      btn.classList.remove('bg-light-primary', 'dark:bg-dark-primary',
+                           'text-light-on-primary', 'dark:text-dark-on-primary');
+      // Direkt am Element: entkommt jeder Spezifitaets-Falle im Stylesheet.
+      btn.style.backgroundColor = on ? (isDark ? '#A8C7FA' : '#D5E3FF') : '';
+      btn.style.color = on ? '#103158' : '';
     });
   }
   applyTheme();
@@ -511,8 +592,8 @@ html.dark select option {
     var toolH = document.getElementById('toolMgmtHeading');
     if (toolH) toolH.textContent = sag('einstellungen.werkzeuge');
 
-    var langSel = document.getElementById('settingsLanguageSelect');
-    if (langSel && dat.language) langSel.value = dat.language;
+    var langTxt = document.getElementById('settingsLanguageLabel');
+    if (langTxt && dat.language) langTxt.textContent = dat.language === 'de' ? 'Deutsch' : 'English';
 
     var list = document.getElementById('settingsToolList');
     if (!list) return;
@@ -520,7 +601,7 @@ html.dark select option {
     var tools = (dat.tools_mitgeliefert || []).concat(dat.eigene_werkzeuge || []);
     tools.forEach(function (t) {
       var row = document.createElement('div');
-      row.className = 'flex items-center justify-between gap-gutter-md py-gutter-sm';
+      row.className = 'flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-sm';
       var left = document.createElement('div');
       left.className = 'min-w-0';
       var title = document.createElement('div');
@@ -530,13 +611,16 @@ html.dark select option {
       row.appendChild(left);
 
       if (t && t.id) {
-        var sel = document.createElement('select');
-        sel.className = 'pkg-status-select rounded-full px-gutter-md py-gutter-xs border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface cursor-pointer';
-        sel.innerHTML = '<option value="on">Aktiv</option><option value="off">Aus</option>';
-        sel.value = t.an ? 'on' : 'off';
-        sel.onchange = function (ev) {
+        var an = !!t.an;
+        var sel = document.createElement('button');
+        sel.type = 'button';
+        sel.className = 'pkg-status-btn rounded-full px-gutter-md py-gutter-xs border cursor-pointer font-label text-label-lg ' + (an
+          ? 'bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container border-light-outline-variant dark:border-dark-outline-variant'
+          : 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant');
+        sel.textContent = an ? sag('einstellungen.aktiv') : sag('einstellungen.aus');
+        sel.onclick = function () {
           if (!API) return;
-          API.toggle_tool(t.id, ev.target.value === 'on').then(load);
+          API.toggle_tool(t.id, !an).then(load);
         };
         row.appendChild(sel);
       } else if (t && t.pfad) {
@@ -551,12 +635,42 @@ html.dark select option {
       }
       list.appendChild(row);
     });
+    // Ohne Werkzeuge bleibt kein leerer Kasten stehen.
+    list.classList.toggle('hidden', tools.length === 0);
+  }
+
+  var I18N = {
+    settingsTitle: 'einstellungen.titel',
+    backClose: 'einstellungen.zurueck',
+    generalSection: 'einstellungen.allgemein',
+    languageLabel: 'einstellungen.sprache',
+    languageDesc: 'einstellungen.sprache_hinweis',
+    themeLabel: 'einstellungen.darstellung',
+    themeDesc: 'einstellungen.darstellung_hinweis',
+    themeSystem: 'einstellungen.system',
+    themeDark: 'einstellungen.dunkel',
+    themeLight: 'einstellungen.hell',
+    autoSection: 'einstellungen.automatik',
+    autoApplyLabel: 'einstellungen.auto_an',
+    autoApplyHint: 'einstellungen.auto_hinweis',
+    autoApplyOn: 'einstellungen.auto_schalter',
+    toolMgmtSection: 'einstellungen.werkzeuge',
+    addTool: 'einstellungen.werkzeug_hinzu',
+    trustNote: 'einstellungen.vertrauen'
+  };
+
+  function applyI18n() {
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var schluessel = I18N[el.getAttribute('data-i18n')];
+      if (schluessel) el.textContent = sag(schluessel);
+    });
   }
 
   function load() {
     if (!API) return;
     API.settings_read().then(function (dat) {
       renderPackages(dat);
+      applyI18n();
       var box = document.getElementById('settingsAutoApply');
       if (box) box.checked = !!(dat && dat.auto_apply);
     });
@@ -578,6 +692,41 @@ html.dark select option {
     return texte[code] || code;
   }
 
+  var MENU = null;
+
+  function closeMenu() {
+    if (MENU && MENU.parentNode) MENU.parentNode.removeChild(MENU);
+    MENU = null;
+  }
+
+  function openMenu(anker, eintraege, aktuell, waehlen) {
+    closeMenu();
+    var menu = document.createElement('div');
+    menu.className = 'scrinium-menu fixed z-[100] min-w-[150px] p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high shadow-xl';
+    eintraege.forEach(function (e) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'block w-full text-left px-gutter-md py-gutter-xs rounded-md font-label text-label-lg cursor-pointer ' + (e.value === aktuell
+        ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
+        : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest');
+      b.textContent = e.label;
+      b.onclick = function (ev) {
+        ev.stopPropagation();
+        closeMenu();
+        anker.setAttribute('aria-expanded', 'false');
+        waehlen(e.value);
+      };
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+    var r = anker.getBoundingClientRect();
+    var l = Math.min(r.left, window.innerWidth - menu.offsetWidth - 8);
+    menu.style.top = (r.bottom + 6) + 'px';
+    menu.style.left = Math.max(8, l) + 'px';
+    anker.setAttribute('aria-expanded', 'true');
+    MENU = menu;
+  }
+
   function start() {
     document.querySelectorAll('.theme-pill').forEach(function (btn) {
       btn.onclick = function () {
@@ -591,10 +740,17 @@ html.dark select option {
     bereit().then(function (api) {
       API = api;
       if (!api) return;
-      var langSel = document.getElementById('settingsLanguageSelect');
-      if (langSel) langSel.onchange = function (ev) {
-        api.settings_set_language(ev.target.value).then(load);
+      var langBtn = document.getElementById('settingsLanguageBtn');
+      if (langBtn) langBtn.onclick = function (ev) {
+        ev.stopPropagation();
+        openMenu(langBtn, [
+          { value: 'en', label: 'English' },
+          { value: 'de', label: 'Deutsch' }
+        ], (DATA && DATA.language) || 'en', function (v) {
+          api.settings_set_language(v).then(load);
+        });
       };
+      document.addEventListener('click', closeMenu);
       var addBtn = document.getElementById('settingsAddToolBtn');
       if (addBtn) addBtn.onclick = function () {
         api.settings_install_tool_package().then(function (r) {
