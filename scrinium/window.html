@@ -352,15 +352,14 @@ html.dark select option {
       </div>
 
       <div class="flex items-center gap-gutter-sm">
-        <!-- Language Dropdown -->
-        <label data-component-id="select-native" class="wahl-wrap inline-flex items-center gap-gutter-xs" data-component-type="select" data-component-variant="native" >
-          <span class="sr-only">Language</span>
-          <svg class="ico text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
-          <select id="languageSelect" aria-label="Language" class="h-10 pl-gutter-sm pr-gutter-xl rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg focus:border-light-primary dark:focus:border-dark-primary focus:ring-0 cursor-pointer">
-            <option value="en" selected>English</option>
-            <option value="de">Deutsch</option>
-          </select>
-        </label>
+        <!-- Language Dropdown (custom menu: native select popups can not be rounded) -->
+        <div class="relative">
+          <button id="languageBtn" type="button" aria-haspopup="listbox" aria-expanded="false" class="inline-flex items-center gap-gutter-xs h-10 pl-gutter-md pr-gutter-sm rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+            <svg class="ico text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+            <span id="languageLabel">English</span>
+            <svg class="ico text-[18px] ml-gutter-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
 
         <!-- Settings Button -->
         <button id="settingsBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest">
@@ -388,7 +387,6 @@ html.dark select option {
 
         <!-- Bottom Action: + Add Tool (.tool) -->
         <div class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
-          <input id="toolFileInput" type="file" accept=".tool" class="hidden">
           <button id="sidebarAddToolBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
             <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             <span data-design-text-token="label-lg" data-i18n="addTool">+ Add Tool (.tool)</span>
@@ -415,15 +413,12 @@ html.dark select option {
                 <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 <span data-design-text-token="label-lg" data-i18n="addTool">+ Add Tool (.tool)</span>
               </button>
-              <button id="restoreDemoBtn" type="button" class="font-label text-label-md text-light-primary dark:text-dark-primary hover:underline">
-                <span data-design-text-token="label-md" data-i18n="restoreTools">Restore sample tools</span>
-              </button>
             </footer>
           </article>
         </section>
 
         <!-- State B: Tool Selected -->
-        <section id="toolSelectedView" class="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-gutter-lg min-h-0">
+        <section id="toolSelectedView" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-gutter-lg min-h-0">
           <!-- Center Column: Tool Header + Dynamic Action/Preview Area + Primary Run Button -->
           <div class="flex flex-col gap-gutter-md min-w-0">
             <!-- Tool Header -->
@@ -435,15 +430,13 @@ html.dark select option {
                 <div class="flex flex-col gap-gutter-xs min-w-0">
                   <div class="flex flex-wrap items-center gap-gutter-sm">
                     <h1 id="selectedToolName" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">—</h1>
-                    <span id="selectedToolVersion" data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums px-gutter-sm py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant">v1.4.2</span>
+                    <span id="selectedToolVersion" data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums px-gutter-sm py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant"></span>
                     <span id="selectedToolStatusBadge" data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-label text-label-md">
                       <span class="w-1.5 h-1.5 rounded-full bg-light-success dark:bg-dark-success" aria-hidden="true"></span>
-                      <span data-design-text-token="label-md">Active</span>
+                      <span id="selectedToolStatusText" data-design-text-token="label-md">—</span>
                     </span>
                   </div>
-                  <p id="selectedToolDesc" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose text-pretty">
-                    Renames local PDF invoices and statements using extracted document dates and vendor tokens without uploading files.
-                  </p>
+                  <p id="selectedToolDesc" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose text-pretty"></p>
                 </div>
               </div>
             </div>
@@ -579,7 +572,8 @@ html.dark select option {
       permLbl: 'Status',
       logsTitle: 'Status-Protokoll',
       undo: 'Rückgängig',
-      notConnected: 'Keine Verbindung zum Python-Kern.'
+      notConnected: 'Keine Verbindung zum Python-Kern.',
+      settingsFailed: 'Einstellungen liessen sich nicht oeffnen.'
     },
     en: {
       sidebarTitle: 'Installed Tools',
@@ -599,7 +593,8 @@ html.dark select option {
       permLbl: 'Status',
       logsTitle: 'Status Log',
       undo: 'Undo',
-      notConnected: 'Not connected to Python core.'
+      notConnected: 'Not connected to Python core.',
+      settingsFailed: 'Settings could not be opened.'
     }
   };
 
@@ -655,6 +650,39 @@ html.dark select option {
     box.prepend(row);
   }
 
+  var MENU = null;
+
+  function closeMenu() {
+    if (MENU && MENU.parentNode) MENU.parentNode.removeChild(MENU);
+    MENU = null;
+  }
+
+  function openMenu(anker, eintraege, aktuell, waehlen) {
+    closeMenu();
+    var menu = document.createElement('div');
+    menu.className = 'fixed z-[100] min-w-[150px] p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high shadow-xl';
+    eintraege.forEach(function (e) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'block w-full text-left px-gutter-md py-gutter-xs rounded-md font-label text-label-lg cursor-pointer ' + (e.value === aktuell
+        ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
+        : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest');
+      b.textContent = e.label;
+      b.onclick = function (ev) {
+        ev.stopPropagation();
+        closeMenu();
+        waehlen(e.value);
+      };
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+    var r = anker.getBoundingClientRect();
+    var l = Math.min(r.left, window.innerWidth - menu.offsetWidth - 8);
+    menu.style.top = (r.bottom + 6) + 'px';
+    menu.style.left = Math.max(8, l) + 'px';
+    MENU = menu;
+  }
+
   function currentTool() {
     for (var i = 0; i < STATE.tools.length; i++) {
       if (STATE.tools[i].id === SELECTED) return STATE.tools[i];
@@ -677,8 +705,8 @@ html.dark select option {
       var k = el.getAttribute('data-i18n');
       if (i18nMap[k]) el.textContent = sag(i18nMap[k]);
     });
-    var sel = document.getElementById('languageSelect');
-    if (sel) sel.value = lang();
+    var lbl = document.getElementById('languageLabel');
+    if (lbl) lbl.textContent = lang() === 'en' ? 'English' : 'Deutsch';
   }
 
   function renderSidebar() {
@@ -711,17 +739,25 @@ html.dark select option {
       left.appendChild(title);
       top.appendChild(left);
 
-      var sel = document.createElement('select');
-      sel.className = 'tool-action-select text-label-md rounded-full px-gutter-sm py-0.5 border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface cursor-pointer';
-      sel.innerHTML = '<option value="on">' + sag('active') + '</option><option value="off">' + sag('disabled') + '</option>';
-      sel.value = t.an ? 'on' : 'off';
-      sel.onclick = function (e) { e.stopPropagation(); };
-      sel.onchange = function (e) {
+      var schalter = document.createElement('button');
+      schalter.type = 'button';
+      var status = t.an ? sag('active') : sag('disabled');
+      schalter.className = 'inline-flex items-center gap-1 shrink-0 font-label text-label-md rounded-full px-gutter-sm py-0.5 border cursor-pointer ' + (t.an
+        ? 'border-light-success dark:border-dark-success text-light-success dark:text-dark-success bg-light-success-container dark:bg-dark-success-container'
+        : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant bg-light-surface-container dark:bg-dark-surface-container');
+      schalter.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (t.an ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline') + '"></span><span></span>';
+      schalter.lastChild.textContent = status;
+      schalter.onclick = function (e) {
         e.stopPropagation();
         if (!API) return;
-        API.toggle_tool(t.id, e.target.value === 'on').then(reload);
+        openMenu(schalter, [
+          { value: 'on', label: sag('active') },
+          { value: 'off', label: sag('disabled') }
+        ], t.an ? 'on' : 'off', function (v) {
+          API.toggle_tool(t.id, v === 'on').then(reload);
+        });
       };
-      top.appendChild(sel);
+      top.appendChild(schalter);
       card.appendChild(top);
 
       if (t.grund) {
@@ -754,7 +790,8 @@ html.dark select option {
     if (nameEl) nameEl.textContent = tool.name || tool.id;
     if (descEl) descEl.textContent = tool.grund || '';
     if (verEl) verEl.textContent = tool.beta ? 'beta' : 'ready';
-    if (statusEl) statusEl.textContent = tool.an ? sag('active') : sag('disabled');
+    var statusTxt = document.getElementById('selectedToolStatusText');
+    if (statusTxt) statusTxt.textContent = tool.an ? sag('active') : sag('disabled');
     if (runBtn) runBtn.disabled = !tool.an || !tool.bereit;
 
     var infoAuthor = document.getElementById('infoAuthor');
@@ -853,16 +890,37 @@ html.dark select option {
     API.state().then(applyState);
   }
 
+  function installTool() {
+    if (!API) return renderLog('error', sag('notConnected'));
+    API.settings_install_tool_package().then(function (r) {
+      if (!r || r.abgebrochen) return;
+      renderLog(r.ok ? 'info' : 'error', r.meldung || sag('addTool'));
+      reload();
+    }).catch(function (e) {
+      renderLog('error', String(e));
+    });
+  }
+
   function bindUi() {
-    var langSel = document.getElementById('languageSelect');
-    if (langSel) langSel.onchange = function (ev) {
+    var langBtn = document.getElementById('languageBtn');
+    if (langBtn) langBtn.onclick = function (ev) {
+      ev.stopPropagation();
       if (!API) return renderLog('error', sag('notConnected'));
-      API.set_language(ev.target.value).then(applyState);
+      openMenu(langBtn, [
+        { value: 'en', label: 'English' },
+        { value: 'de', label: 'Deutsch' }
+      ], lang(), function (v) {
+        API.set_language(v).then(applyState);
+      });
     };
+    document.addEventListener('click', closeMenu);
     var setBtn = document.getElementById('settingsBtn');
     if (setBtn) setBtn.onclick = function () {
       if (!API) return renderLog('error', sag('notConnected'));
-      API.open_settings();
+      API.open_settings().then(function (r) {
+        if (r === 'offen') return;
+        renderLog('error', sag('settingsFailed'));
+      });
     };
     var runBtn = document.getElementById('runToolBtn');
     if (runBtn) runBtn.onclick = function () {
@@ -876,10 +934,7 @@ html.dark select option {
     };
     ['sidebarAddToolBtn', 'emptyAddToolBtn'].forEach(function (id) {
       var b = document.getElementById(id);
-      if (b) b.onclick = function () {
-        if (!API) return renderLog('error', sag('notConnected'));
-        API.open_settings();
-      };
+      if (b) b.onclick = installTool;
     });
   }
 
