@@ -417,3 +417,62 @@ def settings_auto_setzen(an: bool) -> dict:
     if not e.downloads_auto_apply:
         _AUTO['snap'] = None
     return {'ok': True, 'auto_apply': e.downloads_auto_apply}
+
+
+# --- .tol-Pakete installieren -----------------------------------------
+
+def choose_tool_package() -> str:
+    import webview
+
+    fenster = _window()
+    if fenster is None:
+        return ''
+
+    try:
+        gewaehlt = fenster.create_file_dialog(
+            webview.FileDialog.OPEN, allow_multiple=False,
+            file_types=('Werkzeug-Pakete (*.tol;*.tool)', 'Alle Dateien (*.*)'))
+    except Exception:
+        return ''
+
+    if not gewaehlt:
+        return ''
+    if isinstance(gewaehlt, (list, tuple)):
+        return gewaehlt[0] if gewaehlt else ''
+    return str(gewaehlt)
+
+
+def werkzeug_paket_installieren(pfad: str) -> dict:
+    from . import paket
+    from .settings import config_dir
+
+    ziel_basis = os.path.join(config_dir(), 'tools')
+    ergebnis = paket.installieren(pfad, ziel_basis)
+    if not ergebnis.get('ok'):
+        return ergebnis
+
+    e = Settings.laden()
+    meldung = e.werkzeug_hinzufuegen(ergebnis['pfad'])
+    if meldung not in ('OK', 'SCHON DABEI'):
+        return {'ok': False, 'meldung': meldung, 'pfad': ergebnis['pfad']}
+    e.speichern()
+    core.reload_tools()
+    ergebnis['tools'] = _read_state()['tools']
+    return ergebnis
+
+
+def fenster_schliessen() -> str:
+    """Closes the settings window - JS `window.close()` does not do it."""
+    try:
+        import webview
+    except Exception:
+        return ''
+    fenster = _FENSTER
+    offene = [w for w in getattr(webview, 'windows', []) if w is not fenster]
+    if not offene:
+        return ''
+    try:
+        offene[-1].destroy()
+    except Exception:
+        return ''
+    return 'zu'
