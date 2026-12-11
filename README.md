@@ -148,7 +148,7 @@ Scrinium anywhere, including a USB stick.
 ## Development
 
 ```bash
-.venv\Scripts\python -m pytest tests\ -q     # 288 tests
+.venv\Scripts\python -m pytest tests\ -q     # 371 tests (358 pass, 13 skip on Linux)
 build.bat --test                             # test, then build the exe
 build.bat installer                          # also build Scrinium-Setup.exe
 ```
@@ -162,7 +162,7 @@ itself.
 
 | Test | What it checks |
 |---|---|
-| `tests/` | 288 tests: categories, rules, engine, undo, config, CLI, watcher, core, texts, tool |
+| `tests/` | 371 tests: categories, rules, engine, undo, config, CLI, watcher, core, texts, tool, pakete |
 | `prototypes/ui/test_fenster_dom.py` | reads the real window's DOM (22 checks) |
 | `prototypes/ui/test_ui_integration.py` | core + bridge without a window (19 checks) |
 
