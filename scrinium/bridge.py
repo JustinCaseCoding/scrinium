@@ -16,11 +16,27 @@ def set_window(fenster_obj) -> None:
     global _FENSTER
     _FENSTER = fenster_obj
 
+def _manifest(folder) -> dict:
+    # tool.json is optional, so a missing or broken file is no error
+    try:
+        with open(os.path.join(folder, 'tool.json'), encoding='utf-8') as f:
+            daten = json.load(f)
+    except Exception:
+        return {}
+    if not isinstance(daten, dict):
+        return {}
+    return {k: str(daten[k]) for k in ('version', 'autor', 'author', 'sha256')
+            if daten.get(k)}
+
+
 def _read_state():
     settings = Settings.laden()
     texts.set_language(settings.language)
     gefunden = core.find_tools()
-    ZUSTAND['tools'] = [{'id': w.id, 'name': w.name, 'beta': w.beta, 'fehler': w.fehler, 'an': settings.tool_is_enabled(w.id), 'bereit': w.check()[0], 'grund': w.check()[1]} for w in gefunden]
+    ZUSTAND['tools'] = [dict(_manifest(w.folder),
+                             id=w.id, name=w.name, beta=w.beta, fehler=w.fehler,
+                             an=settings.tool_is_enabled(w.id),
+                             bereit=w.check()[0], grund=w.check()[1]) for w in gefunden]
     ZUSTAND['settings'] = {'language': settings.language, 'downloads_folder': settings.downloads_folder, 'tools_enabled': settings.tools_enabled, 'auto_apply': bool(settings.downloads_auto_apply)}
     return ZUSTAND
 
@@ -283,7 +299,7 @@ def open_folder() -> str:
 def open_settings() -> str:
     import webview
 
-    from .window import bridge_api
+    from .window import _hintergrundfarbe, bridge_api, runde_fenster_spaeter
 
     titel = texts.sag("einstellungen.titel") or "Einstellungen"
 
@@ -300,7 +316,8 @@ def open_settings() -> str:
         webview.create_window(
             titel, html, js_api=bridge_api(),
             width=900, height=820, min_size=(700, 600),
-            background_color="#141218")
+            background_color=_hintergrundfarbe())
+        runde_fenster_spaeter()
     except Exception as e:
         print(f"Scrinium: Einstellungen konnten nicht oeffnen ({e}).")
         return ""
@@ -421,6 +438,37 @@ def settings_auto_setzen(an: bool) -> dict:
 
 # --- .tol-Pakete installieren -----------------------------------------
 
+def im_hauptloop(fn, timeout: float = 900.0):
+    """Fuehrt fn im GTK-Hauptloop aus.
+
+    GTK-Dialoge kehren aus einem Fremd-Thread sofort leer zurueck, deshalb
+    muss der Datei-Dialog ueber den Hauptloop laufen.
+    """
+    try:
+        from gi.repository import GLib
+    except Exception:
+        return fn()
+
+    ergebnis: dict = {}
+    fertig = threading.Event()
+
+    def lauf():
+        try:
+            ergebnis['wert'] = fn()
+        except Exception as fehler:  # noqa: BLE001 - GTK meldet alles per Ausnahme
+            ergebnis['fehler'] = fehler
+        finally:
+            fertig.set()
+        return False
+
+    GLib.idle_add(lauf)
+    if not fertig.wait(timeout):
+        return None
+    if 'fehler' in ergebnis:
+        raise ergebnis['fehler']
+    return ergebnis.get('wert')
+
+
 def choose_tool_package() -> str:
     import webview
 
@@ -428,10 +476,13 @@ def choose_tool_package() -> str:
     if fenster is None:
         return ''
 
-    try:
-        gewaehlt = fenster.create_file_dialog(
+    def waehlen():
+        return fenster.create_file_dialog(
             webview.FileDialog.OPEN, allow_multiple=False,
             file_types=('Werkzeug-Pakete (*.tol;*.tool)', 'Alle Dateien (*.*)'))
+
+    try:
+        gewaehlt = im_hauptloop(waehlen)
     except Exception:
         return ''
 
