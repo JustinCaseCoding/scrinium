@@ -1,9 +1,3 @@
-"""Scrinium-Einstieg.
-
-Aufruf ohne Argumente oeffnet das Fenster. Mit Argumenten running die
-Kommandozeile (`--sortieren`, `--undo`, `--pruefen` usw.) - so bleibt
-alles auch ohne Fenster bedienbar.
-"""
 
 from __future__ import annotations
 
@@ -24,14 +18,13 @@ def main() -> int:
 
 
 def _protokoll_einrichten() -> None:
-    """Schreibt Warnungen und Fehler nach %APPDATA%/Scrinium/scrinium.log."""
     import logging
     import os
 
     try:
-        basis = os.environ.get("APPDATA") or os.path.expanduser("~")
-        ordner = os.path.join(basis, "Scrinium")
-        os.makedirs(ordner, exist_ok=True)
+        from scrinium.settings import config_dir
+
+        ordner = config_dir()
         logging.basicConfig(
             filename=os.path.join(ordner, "scrinium.log"),
             level=logging.INFO,
