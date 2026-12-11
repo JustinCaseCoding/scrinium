@@ -2,6 +2,8 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
+import time
 from . import core, texts
 from .settings import Settings, _standard_downloads
 ZUSTAND = {'tools': [], 'settings': {}, 'running': None, 'result': None}
@@ -19,10 +21,11 @@ def _read_state():
     texts.set_language(settings.language)
     gefunden = core.find_tools()
     ZUSTAND['tools'] = [{'id': w.id, 'name': w.name, 'beta': w.beta, 'fehler': w.fehler, 'an': settings.tool_is_enabled(w.id), 'bereit': w.check()[0], 'grund': w.check()[1]} for w in gefunden]
-    ZUSTAND['settings'] = {'language': settings.language, 'downloads_folder': settings.downloads_folder, 'tools_enabled': settings.tools_enabled}
+    ZUSTAND['settings'] = {'language': settings.language, 'downloads_folder': settings.downloads_folder, 'tools_enabled': settings.tools_enabled, 'auto_apply': bool(settings.downloads_auto_apply)}
     return ZUSTAND
 
 def state() -> dict:
+    auto_wache_starten()
     return _read_state()
 
 def start_tool(wid: str) -> dict:
@@ -119,6 +122,7 @@ def settings_lesen() -> dict:
         "downloads_min_age": e.downloads_min_age,
         "downloads_interval": e.downloads_interval,
         "downloads_on_new_files": bool(e.downloads_on_new_files),
+        "auto_apply": bool(e.downloads_auto_apply),
         "regeln": regeln,
         "ordner": sorted(ordner),
         "tools_mitgeliefert": mitgeliefert,
@@ -314,3 +318,102 @@ def _settings_html() -> str:
         if os.path.isfile(gepackt):
             return gepackt
     return ""
+
+
+# --- automatisch sortieren (Watcher) -----------------------------------
+#
+# Der Watcher ist absichtlich doppelt gesichert: `downloads_on_new_files`
+# schaltet das Hinsehen, `downloads_auto_apply` das Bewegen. Ohne das
+# zweite Feld wuerde die App Dateien verschieben, bevor der Nutzer den
+# Vorschau-Grundsatz je bestaetigt hat - deshalb ist `auto_apply` aus.
+
+_AUTO: dict = {'thread': None, 'snap': None, 'laeuft': False}
+
+# Diese Endungen sind halb geladene Dateien; sie duerfen nie als fertig
+# gelten, auch wenn ein Downloader die Zeitstempel schon gesetzt hat.
+TEIL_ENDUNGEN = ('.crdownload', '.part', '.partial', '.download', '.opdownload',
+                 '.tmp', '.temp', '.filepart')
+
+
+def _halb_geladen(name: str) -> bool:
+    return name.lower().endswith(TEIL_ENDUNGEN)
+
+
+def reife_dateien(jetzt_snap, alt_snap, min_age: float, jetzt_ts: float) -> list:
+    """Namen, die seit dem letzten Blick neu sind und lange genug fertig sind.
+
+    Ohne vorherigen Blick gibt es nichts zu tun: beim Start wird nur
+    gemerkt, was schon da ist, damit ein frisch gestartetes Scrinium nicht
+    den ganzen Downloadordner durchpfluegt.
+    """
+    if alt_snap is None:
+        return []
+    neu = jetzt_snap.names - alt_snap.names
+    reif = []
+    for name in neu:
+        if _halb_geladen(name):
+            continue
+        info = jetzt_snap.sizes.get(name)
+        if not info:
+            continue
+        if jetzt_ts - info[1] >= min_age:
+            reif.append(name)
+    return sorted(reif)
+
+
+def _sortierer():
+    for w in core.find_tools():
+        if os.path.basename(w.folder).lstrip('_') == 'downloadsorter':
+            return w
+    return None
+
+
+def _auto_schleife() -> None:
+    from .watcher import Snapshot
+
+    while True:
+        try:
+            e = Settings.laden()
+            w = _sortierer()
+            ordner = e.downloads_folder
+            aktiv = (bool(e.downloads_on_new_files) and bool(e.downloads_auto_apply)
+                     and w is not None and e.tool_is_enabled(w.id)
+                     and bool(ordner) and os.path.isdir(ordner))
+            if not aktiv:
+                _AUTO['snap'] = None
+                time.sleep(5.0)
+                continue
+
+            jetzt_snap = Snapshot().take(ordner)
+            reif = reife_dateien(jetzt_snap, _AUTO['snap'],
+                                 max(1, int(e.downloads_min_age)), time.time())
+            _AUTO['snap'] = jetzt_snap
+
+            if reif and not _AUTO['laeuft'] and ZUSTAND['running'] is None:
+                _AUTO['laeuft'] = True
+                try:
+                    start_tool(w.id)
+                    _AUTO['snap'] = Snapshot().take(ordner)
+                    refresh()
+                finally:
+                    _AUTO['laeuft'] = False
+        except Exception:
+            pass
+        time.sleep(3.0)
+
+
+def auto_wache_starten() -> None:
+    if _AUTO['thread'] is not None:
+        return
+    t = threading.Thread(target=_auto_schleife, name='scrinium-auto', daemon=True)
+    _AUTO['thread'] = t
+    t.start()
+
+
+def settings_auto_setzen(an: bool) -> dict:
+    e = Settings.laden()
+    e.downloads_auto_apply = bool(an)
+    e.speichern()
+    if not e.downloads_auto_apply:
+        _AUTO['snap'] = None
+    return {'ok': True, 'auto_apply': e.downloads_auto_apply}

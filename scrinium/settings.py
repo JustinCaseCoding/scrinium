@@ -1,20 +1,3 @@
-"""Scrinium-Settings.
-
-Zwei Sorten Dinge, die man trennen muss:
-
-1.  **Was der Nutzer eingestellt hat** (welcher Download-Ordner, welche
-    Sprache, welche Tools sind an) -> `config.json`
-2.  **Wo Scrinium liegt** -> wird nie gespeichert, sondern jedes Mal neu
-    aus dem Programmordner berechnet
-
-Punkt 2 ist wichtig: Scrinium darf keinen festen Pfad speichern. Wenn du
-den Ordner nach `D:\\Programme\\Scrinium` kopierst, muss alles weiter
-funktionieren.
-
-Die config.json liegt in `%APPDATA%\\Scrinium\\`, weil man in
-`C:\\Programme\\` nicht schreiben darf. Das Programm ist umziehbar, die
-Settings bleiben.
-"""
 
 from __future__ import annotations
 
@@ -28,9 +11,17 @@ CONFIG_NAME = "config.json"
 
 
 def config_dir() -> str:
-    """Wo die Settings liegen - nie im Programmordner."""
-    basis = os.environ.get("APPDATA") or os.path.expanduser("~")
-    folder = os.path.join(basis, "Scrinium")
+    import sys
+
+    if os.environ.get("APPDATA"):
+        folder = os.path.join(os.environ["APPDATA"], "Scrinium")
+    elif os.name == "nt":
+        folder = os.path.join(os.path.expanduser("~"), "Scrinium")
+    elif sys.platform == "darwin":
+        folder = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "Scrinium")
+    else:
+        basis = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+        folder = os.path.join(basis, "scrinium")
     os.makedirs(folder, exist_ok=True)
     return folder
 
@@ -41,7 +32,6 @@ def config_path() -> str:
 
 @dataclass
 class Settings:
-    """Alles, was man einstellen kann."""
 
     language: str = "de"
 
@@ -52,31 +42,25 @@ class Settings:
     downloads_on_new_files: bool = True
     downloads_min_age: int = 30
 
+    downloads_auto_apply: bool = False
+
     sortier_regeln: list = field(default_factory=list)
 
     eigene_werkzeuge: list = field(default_factory=list)
 
     @classmethod
     def standard(cls) -> "Settings":
-        """Standardwerte inkl. Default-Download-Ordner."""
         e = cls()
         e.downloads_folder = _standard_downloads()
         return e
 
     def tool_is_enabled(self, wid: str) -> bool:
-        """Standard: an. Man muss nur ausschalten, was man nicht will."""
         return bool(self.tools_enabled.get(wid, True))
 
     def toggle_tool(self, wid: str, an: bool) -> None:
         self.tools_enabled[wid] = an
 
     def regel_hinzufuegen(self, art: str, wert: str, ziel: str) -> dict | None:
-        """Nimmt eine Regel auf. Gibt sie zurueck oder None bei Unsinn.
-
-        `art` ist "endung" oder "muster". Beides wird auf Kleinbuchstaben
-        und ohne fuehrenden Punkt gebracht - sonst findet der Sortierer
-        seine eigene Regel nicht wieder.
-        """
         art = str(art or "").strip().lower()
         wert = str(wert or "").strip().lower()
         ziel = str(ziel or "").strip()
@@ -108,14 +92,6 @@ class Settings:
         return len(self.sortier_regeln) != vorher
 
     def werkzeug_hinzufuegen(self, pfad: str) -> str:
-        """Nimmt einen Werkzeugordner auf. Gibt eine Meldung zurueck.
-
-        Geprueft wird, ob dort wirklich ein Werkzeug liegt: ein Ordner
-        mit `__init__.py`, das eine Startfunktion hat. Die darf `starte`
-        (der Name im Rahmenvertrag) oder `start` heissen - beides kam
-        vor, und nur eines davon zu akzeptieren wuerde echte
-        Werkzeuge abweisen.
-        """
         pfad = str(pfad or "").strip()
         if not pfad:
             return "ORDNER FEHLT"
@@ -157,7 +133,6 @@ class Settings:
         return len(self.eigene_werkzeuge) != vorher
 
     def speichern(self) -> str:
-        """Schreibt die Settings - aber nie halb."""
         data = asdict(self)
         text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
@@ -177,7 +152,6 @@ class Settings:
 
     @classmethod
     def laden(cls) -> "Settings":
-        """Liest die Settings. Fehler sind nie fatal."""
         standard = cls.standard()
         try:
             with open(config_path(), "r", encoding="utf-8") as fh:
@@ -213,11 +187,6 @@ class Settings:
 
 
 def _standard_downloads() -> str:
-    """Wo ist der Download-Ordner?
-
-    Gefragt wird Windows, weil der Ordner bei OneDrive-CONTACTS woanders
-    liegen kann als unter C:\\Users\\...\\Downloads.
-    """
     try:
         import winreg
 
