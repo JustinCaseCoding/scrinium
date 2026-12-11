@@ -337,17 +337,17 @@ def _settings_html() -> str:
     return ""
 
 
-# --- automatisch sortieren (Watcher) -----------------------------------
+# --- automatic sorting (watcher) ---------------------------------------
 #
-# Der Watcher ist absichtlich doppelt gesichert: `downloads_on_new_files`
-# schaltet das Hinsehen, `downloads_auto_apply` das Bewegen. Ohne das
-# zweite Feld wuerde die App Dateien verschieben, bevor der Nutzer den
-# Vorschau-Grundsatz je bestaetigt hat - deshalb ist `auto_apply` aus.
+# The watcher is secured twice on purpose: `downloads_on_new_files` turns
+# watching on, `downloads_auto_apply` turns moving on. Without the second
+# flag the app would move files before the user ever confirmed the preview
+# rule - that is why `auto_apply` is off.
 
 _AUTO: dict = {'thread': None, 'snap': None, 'laeuft': False}
 
-# Diese Endungen sind halb geladene Dateien; sie duerfen nie als fertig
-# gelten, auch wenn ein Downloader die Zeitstempel schon gesetzt hat.
+# These extensions are half loaded files; they must never count as done,
+# even when a downloader already set the timestamps.
 TEIL_ENDUNGEN = ('.crdownload', '.part', '.partial', '.download', '.opdownload',
                  '.tmp', '.temp', '.filepart')
 
@@ -357,11 +357,11 @@ def _halb_geladen(name: str) -> bool:
 
 
 def reife_dateien(jetzt_snap, alt_snap, min_age: float, jetzt_ts: float) -> list:
-    """Namen, die seit dem letzten Blick neu sind und lange genug fertig sind.
+    """Names that are new since the last look and have settled long enough.
 
-    Ohne vorherigen Blick gibt es nichts zu tun: beim Start wird nur
-    gemerkt, was schon da ist, damit ein frisch gestartetes Scrinium nicht
-    den ganzen Downloadordner durchpfluegt.
+    Without a first look there is nothing to do: at start the app only
+    remembers what is already there, so a fresh Scrinium does not walk the
+    whole downloads folder.
     """
     if alt_snap is None:
         return []
@@ -436,15 +436,15 @@ def settings_auto_setzen(an: bool) -> dict:
     return {'ok': True, 'auto_apply': e.downloads_auto_apply}
 
 
-# --- .tol-Pakete installieren -----------------------------------------
+# --- install .tool packages --------------------------------------------
 
 def choose_tool_package() -> str:
-    """Oeffnet den Datei-Dialog und gibt den gewaehlten Pfad zurueck.
+    """Opens the file dialog and returns the chosen path.
 
-    Der Dialog wird hier im Api-Thread aufgerufen, nicht im Hauptloop:
-    pywebview schiebt ihn selbst per idle_add dorthin und wartet auf ein
-    Semaphor. Riefen wir ihn aus dem Hauptloop auf, wartete der Hauptloop
-    auf sich selbst und die App haengt.
+    The dialog is called here on the api thread, not on the main loop:
+    pywebview moves it there itself via idle_add and waits on a semaphore.
+    Calling it from the main loop made that loop wait for itself and the
+    app froze.
     """
     import logging
 
@@ -459,7 +459,7 @@ def choose_tool_package() -> str:
     try:
         gewaehlt = fenster.create_file_dialog(
             webview.FileDialog.OPEN, allow_multiple=False,
-            file_types=('Werkzeugpakete (*.tol;*.tool)', 'Alle Dateien (*.*)'))
+            file_types=('Werkzeugpakete (*.tool;*.tol)', 'Alle Dateien (*.*)'))
     except Exception:
         logging.exception('dialog: Auswahl fehlgeschlagen')
         return ''

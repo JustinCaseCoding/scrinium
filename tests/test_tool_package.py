@@ -1,4 +1,4 @@
-"""The .tol package format: manifest checks, path safety, installation."""
+"""The .tool package format: manifest checks, path safety, installation."""
 
 from __future__ import annotations
 
@@ -159,3 +159,21 @@ def test_packen_roundtrip(tmp_path):
     assert "quellwerkzeug/tool.json" in namen
     assert "quellwerkzeug/__init__.py" in namen
     assert not any(n.endswith(".exe") for n in namen)
+
+
+def test_tool_is_the_canonical_suffix():
+    assert paket.ENDUNGEN[0] == ".tool"
+    # ".tol" stays readable for old packages only.
+    assert ".tol" in paket.ENDUNGEN
+
+
+def test_install_accepts_the_tool_suffix(tmp_path):
+    ziel = tmp_path / "tools"
+    quelle = baue(tmp_path, {
+        "tool.json": json.dumps(MANIFEST),
+        "__init__.py": WERKZEUG,
+    }, name="beispiel.tool")
+
+    ergebnis = paket.installieren(quelle, str(ziel))
+    assert ergebnis["ok"] is True, ergebnis["meldung"]
+    assert ergebnis["id"] == "beispiel"
