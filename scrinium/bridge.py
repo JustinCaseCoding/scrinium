@@ -438,44 +438,14 @@ def settings_auto_setzen(an: bool) -> dict:
 
 # --- .tol-Pakete installieren -----------------------------------------
 
-def im_hauptloop(fn, timeout: float = 900.0):
-    """Fuehrt fn im GTK-Hauptloop aus.
-
-    GTK-Dialoge kehren aus einem Fremd-Thread sofort leer zurueck, deshalb
-    muss der Datei-Dialog ueber den Hauptloop laufen.
-    """
-    import logging
-
-    try:
-        from gi.repository import GLib
-    except Exception:
-        logging.warning('dialog: kein GLib, Dialog laeuft im Api-Thread')
-        return fn()
-
-    ergebnis: dict = {}
-    fertig = threading.Event()
-
-    def lauf():
-        try:
-            ergebnis['wert'] = fn()
-        except Exception as fehler:  # noqa: BLE001 - GTK meldet alles per Ausnahme
-            ergebnis['fehler'] = fehler
-            logging.exception('dialog: Ausnahme im Hauptloop')
-        finally:
-            fertig.set()
-        return False
-
-    eingereiht = GLib.idle_add(lauf)
-    logging.info('dialog: idle_add -> %s', eingereiht)
-    if not fertig.wait(timeout):
-        logging.warning('dialog: Zeitlimit nach %s s', timeout)
-        return None
-    if 'fehler' in ergebnis:
-        raise ergebnis['fehler']
-    return ergebnis.get('wert')
-
-
 def choose_tool_package() -> str:
+    """Oeffnet den Datei-Dialog und gibt den gewaehlten Pfad zurueck.
+
+    Der Dialog wird hier im Api-Thread aufgerufen, nicht im Hauptloop:
+    pywebview schiebt ihn selbst per idle_add dorthin und wartet auf ein
+    Semaphor. Riefen wir ihn aus dem Hauptloop auf, wartete der Hauptloop
+    auf sich selbst und die App haengt.
+    """
     import logging
 
     import webview
@@ -486,13 +456,10 @@ def choose_tool_package() -> str:
     if fenster is None:
         return ''
 
-    def waehlen():
-        return fenster.create_file_dialog(
+    try:
+        gewaehlt = fenster.create_file_dialog(
             webview.FileDialog.OPEN, allow_multiple=False,
             file_types=('Werkzeugpakete (*.tol;*.tool)', 'Alle Dateien (*.*)'))
-
-    try:
-        gewaehlt = im_hauptloop(waehlen)
     except Exception:
         logging.exception('dialog: Auswahl fehlgeschlagen')
         return ''
