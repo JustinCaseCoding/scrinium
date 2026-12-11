@@ -472,7 +472,7 @@ body > div:first-child { border-radius: 16px; }
           </div>
         </section>
 
-        <!-- Section 1b: Automatik -->
+        <!-- Section 1b: Automatic Sorting -->
         <section aria-labelledby="autoHeading" class="flex flex-col gap-gutter-md">
           <h2 id="autoHeading" data-design-text-token="title-lg" data-i18n="autoSection" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Automatik</h2>
           <div class="flex flex-wrap items-center justify-between gap-gutter-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant" style="padding: 12px 16px;">
@@ -547,7 +547,7 @@ body > div:first-child { border-radius: 16px; }
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       btn.classList.remove('bg-light-primary', 'dark:bg-dark-primary',
                            'text-light-on-primary', 'dark:text-dark-on-primary');
-      // Direkt am Element: entkommt jeder Spezifitaets-Falle im Stylesheet.
+      // set on the element itself: escapes every specificity trap in the stylesheet.
       btn.style.backgroundColor = on ? (isDark ? '#A8C7FA' : '#D5E3FF') : '';
       btn.style.color = on ? '#103158' : '';
     });
@@ -635,7 +635,7 @@ body > div:first-child { border-radius: 16px; }
       }
       list.appendChild(row);
     });
-    // Ohne Werkzeuge bleibt kein leerer Kasten stehen.
+    // with no tools the empty box disappears as well.
     list.classList.toggle('hidden', tools.length === 0);
   }
 

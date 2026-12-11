@@ -132,13 +132,13 @@ def test_describe_translations():
 # --- installer -------------------------------------------------------------
 @pytest.fixture
 def payload(tmp_path, monkeypatch):
-    """Fake-EXE plus ein Autostart, der nirgends landet.
+    """Fake EXE plus an autostart entry that lands nowhere.
 
-    `install()` schreibt sonst in HKCU\\...\\Run. Vier Tests taten das
-    ohne Mock, und danach zeigte der Autostart des Nutzers auf
-    `Temp\\pytest-of-Friedrich\\pytest-72\\...` - ein Ordner, den es beim
-    naechsten Anmelden nicht mehr gibt. Der Mock haengt an
-    `monkeypatch` und ist nach jedem Test zurueckgesetzt.
+    `install()` otherwise writes to HKCU\\...\\Run. Four tests did that
+    without a mock, and afterwards the user's autostart pointed at
+    `Temp\\pytest-of-Friedrich\\pytest-72\\...` - a folder that is gone at
+    the next logon. The mock hangs off `monkeypatch` and is reset after
+    every test.
     """
     monkeypatch.setattr(P, "set_autostart", lambda enabled, exe=None: True)
     p = tmp_path / "Scrinium.exe"
@@ -217,15 +217,15 @@ def test_install_never_registers_the_installer(payload, tmp_path, monkeypatch):
 
 
 def test_only_the_payload_fixture_touches_the_registry(tmp_path, monkeypatch):
-    """install() schreibt in HKCU\\...\\Run - das darf kein Test tun.
+    """install() writes to HKCU\\...\\Run - no test may do that.
 
-    Ohne den Mock im `payload`-Fixture zeigte der Autostart des Nutzers
-    nach einem Testlauf auf `Temp\\pytest-of-Friedrich\\pytest-72\\...`,
-    einen Ordner, den es beim naechsten Anmelden nicht mehr gibt.
+    Without the mock in the `payload` fixture, the user's autostart
+    pointed at `Temp\\pytest-of-Friedrich\\pytest-72\\...` after a test
+    run, a folder that is gone at the next logon.
 
-    install() selbst schreibt ganz sicher in die Registry - das ist
-    sein Zweck. Dieser Test haelt nur fest, was registriert wuerde,
-    damit niemand den Mock entfernt, ohne es zu merken.
+    install() itself does write to the registry - that is its purpose.
+    This test only records what would be registered, so nobody removes
+    the mock without noticing.
     """
     exe = tmp_path / "Scrinium.exe"
     exe.write_bytes(b"MZ" + b"\x00" * 500)

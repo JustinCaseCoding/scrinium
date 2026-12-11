@@ -1,23 +1,23 @@
-"""Der Vertrag zwischen Oberflaeche, Python und der EXE.
+"""The contract between the ui, python and the exe.
 
-Diese Fehlerklasse war der Grund fuer "von all diesen Buttons
-funktioniert nur einer" - und KEIN Test hat sie gefangen:
+This class of bugs caused "only one of all these buttons works" - and
+NO test caught it:
 
-1. ``window.html`` las ``settings.sprache``, Python liefert
-   ``settings.language``. Der Sprachknopf konnte nie umschalten, weil
-   der Wert immer undefined war.
-2. ``bridge.choose_folder`` rief
-   ``create_file_dialog(..., func=zurueck)``. Diesen Parameter gibt es
-   in pywebview nicht -> TypeError. Da das JavaScript kein .catch()
-   hatte, war der Fehler stumm: der Knopf tat einfach nichts.
-3. ``Scrinium.spec`` bundelte ``settings.html`` und ``tools/`` nicht.
-   In der EXE war die Datei nicht da, also gab ``open_settings()``
-   still "" zurueck - und die Seitenleiste zeigte "noch nicht da".
-4. ``tools_dir()`` benutzte ``base_dir()``, das bei einer onefile-EXE
-   auf den Ordner neben der EXE zeigt statt auf ``_MEIPASS``.
+1. ``window.html`` read ``settings.sprache``, python delivers
+   ``settings.language``. The language button could never switch,
+   because the value was always undefined.
+2. ``bridge.choose_folder`` called
+   ``create_file_dialog(..., func=zurueck)``. That parameter does not
+   exist in pywebview -> TypeError. Since the javascript had no
+   .catch(), the error was silent: the button simply did nothing.
+3. ``Scrinium.spec`` did not bundle ``settings.html`` and ``tools/``.
+   In the exe the file was missing, so ``open_settings()`` silently
+   returned "" - and the sidebar showed "not there yet".
+4. ``tools_dir()`` used ``base_dir()``, which for a onefile exe
+   points to the folder next to the exe instead of ``_MEIPASS``.
 
-Die Tests hier vergleichen die Schluessel und Dateien direkt
-miteinander, damit derselbe Bruch nicht wieder unbemerkt bleibt.
+The tests here compare keys and files directly against each other,
+so the same breakage cannot slip through unnoticed again.
 """
 
 from __future__ import annotations
@@ -37,17 +37,17 @@ def lies(*teile: str) -> str:
 
 
 def js_teil(datei: str) -> str:
-    """Nur der <script>-Block - Aussagen ueber das Verhalten der Seite."""
+    """Only the <script> block - statements about the behaviour of the page."""
     s = lies("scrinium", datei)
     i = s.rfind("<script>")
     return s[i:] if i >= 0 else ""
 
 
 # --------------------------------------------------------------------------
-# 1. Schluessel: was Python liefert, muss das JS auch lesen
+# 1. keys: what python returns must be read by the js too
 # --------------------------------------------------------------------------
 def test_window_reads_the_keys_python_sends():
-    """window.html darf keine Schluessel erfinden (sprache vs language)."""
+    """window.html must not invent keys (sprache vs language)."""
     bridge = lies("scrinium", "bridge.py")
     m = re.search(r"ZUSTAND\[.settings.\] = \{(.*?)\}", bridge, re.S)
     assert m, "die settings-Struktur wurde nicht gefunden"
@@ -61,21 +61,21 @@ def test_window_reads_the_keys_python_sends():
 
 
 def test_window_does_not_read_sprache():
-    """Der konkrete Fehler, damit er nicht zurueckkommt."""
+    """The concrete bug, so it does not come back."""
     assert "settings.sprache" not in js_teil("window.html")
 
 
 def test_settings_window_reads_the_keys_python_sends():
-    """Dasselbe fuer settings.html gegen settings_lesen()."""
+    """The same for settings.html against settings_lesen()."""
     bridge = lies("scrinium", "bridge.py")
-    # was settings_lesen() laut Rueckgabe enthaelt
+    # what settings_lesen() contains according to its return value
     block = bridge[bridge.find("def settings_lesen"):]
     block = block[:block.find("\ndef ")]
     geliefert = set(re.findall(r'"(\w+)":', block))
 
     gelesen = set(re.findall(r"\b(?:d|dat|state)\.(\w+)",
                              js_teil("settings.html")))
-    # nur die, die wirklich aus der Antwort kommen
+    # only those that really come from the response
     bekannt = {"language", "downloads_folder", "downloads_min_age", "auto_apply",
                "regeln", "ordner", "eigene_werkzeuge",
                "tools_mitgeliefert", "texte"}
@@ -84,11 +84,11 @@ def test_settings_window_reads_the_keys_python_sends():
 
 
 # --------------------------------------------------------------------------
-# 2. API-Aufrufe: jeder muss in Python existieren
+# 2. api calls: every one must exist in python
 # --------------------------------------------------------------------------
 def test_every_api_call_exists_in_python():
     win = lies("scrinium", "window.py")
-    # Die Api-Klasse: alles zwischen "class Api" und "return Api()"
+    # the Api class: everything between "class Api" and "return Api()"
     i = win.find("class Api")
     j = win.find("return Api()")
     assert i > 0 and j > i
@@ -105,10 +105,10 @@ def test_every_api_call_exists_in_python():
 
 
 def test_choose_folder_matches_the_pywebview_signature():
-    """create_file_dialog hat KEINEN func-Parameter.
+    """create_file_dialog has NO func parameter.
 
-    Ein func=-Argument wirft TypeError. Ohne .catch() im JavaScript war
-    der Knopf danach stumm - deshalb der Test hier.
+    A func= argument raises TypeError. Without .catch() in javascript
+    the button was silent afterwards - hence this test.
     """
     webview = pytest.importorskip("webview")
     signatur = inspect.signature(webview.Window.create_file_dialog)
@@ -124,7 +124,7 @@ def test_choose_folder_matches_the_pywebview_signature():
 
 
 def test_html_reacts_to_rejected_promises():
-    """Kein stummer Fehler mehr: beide Seiten haben einen Handler."""
+    """No more silent errors: both sides have a handler."""
     for datei in ("window.html", "settings.html"):
         assert "unhandledrejection" in js_teil(datei), (
             f"{datei} hat keinen unhandledrejection-Handler - ein "
@@ -132,15 +132,15 @@ def test_html_reacts_to_rejected_promises():
 
 
 # --------------------------------------------------------------------------
-# 3. Die EXE: alles Noetige muss in der Spec stehen
+# 3. the exe: everything needed must be in the spec
 # --------------------------------------------------------------------------
 def test_spec_collects_settings_html_and_tools(monkeypatch):
-    """Die Spec muss die Dateien wirklich EINSAMMELN, nicht nur nennen.
+    """The spec must really COLLECT the files, not just name them.
 
-    Ein blosser ``assert "settings.html" in spec`` wuerde auch bei
-    ``if False: html_datas.append(...)`` bestehen - genau das hat ein
-    Mutationstest gezeigt. Deshalb wird der Spec-Kopf hier ausgefuehrt
-    und das erzeugte Datenverzeichnis geprueft.
+    A plain ``assert "settings.html" in spec`` would also pass with
+    ``if False: html_datas.append(...)`` - exactly what a mutation test
+    showed. Therefore the spec head is executed here and the resulting
+    data directory is checked.
     """
     monkeypatch.setenv("SCRINIUM_SRC", ROOT)
     pytest.importorskip("PyInstaller", reason="Spec-Kopf importiert PyInstaller-Hooks")
@@ -161,8 +161,8 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
         "settings.html landet nicht in den Daten - open_settings() gibt "
         "in der EXE still '' zurueck")
 
-    # Die datas=-Zeile muss die Werkzeuge wirklich enthalten - sonst
-    # werden sie gesammelt und dann weggeworfen.
+    # the datas= line must really contain the tools - otherwise they
+    # get collected and then thrown away.
     datas_zeilen = [z.strip() for z in spec.splitlines()
                     if z.strip().startswith("datas=")]
     assert datas_zeilen, "keine datas=-Zeile in der Spec"
@@ -176,15 +176,15 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
 
 
 def test_tools_dir_finds_bundled_tools_in_meipass(tmp_path, monkeypatch):
-    """Onefile-EXE: PyInstaller entpackt nach _MEIPASS.
+    """Onefile exe: PyInstaller unpacks into _MEIPASS.
 
-    ``base_dir()`` zeigt bei einer onefile-EXE auf den Ordner NEBEN der
-    EXE und traf _MEIPASS nicht - deshalb war die Seitenleiste im
-    fertigen Programm leer ("noch nicht da").
+    ``base_dir()`` points to the folder NEXT TO the exe for a onefile
+    exe and never hit _MEIPASS - so the sidebar stayed empty in the
+    finished program ("not there yet").
 
-    Geprueft wird das Verhalten: mit gesetztem _MEIPASS muss dort
-    gesucht werden. Ein blosser Stringvergleich auf "_MEIPASS" wuerde
-    auch bei ``meipass = None`` bestehen.
+    What is checked is the behaviour: with _MEIPASS set, the search must
+    happen there. A plain string comparison on "_MEIPASS" would also
+    pass with ``meipass = None``.
     """
     from scrinium import core
 
@@ -208,7 +208,7 @@ def test_tools_dir_finds_bundled_tools_in_meipass(tmp_path, monkeypatch):
 
 
 def test_tools_dir_prefers_meipass_over_the_exe_folder(tmp_path, monkeypatch):
-    """Beide Ordner da: der gebundelte gewinnt."""
+    """Both folders present: the bundled one wins."""
     from scrinium import core
 
     meipass = tmp_path / "mei"
@@ -226,14 +226,14 @@ def test_tools_dir_prefers_meipass_over_the_exe_folder(tmp_path, monkeypatch):
 
 
 # --------------------------------------------------------------------------
-# 4. Der Einstellungen-Knopf
+# 4. the settings button
 # --------------------------------------------------------------------------
 def test_texts_sag_takes_only_one_argument():
-    """sag(key, **platzhalter) - nur EIN positionales Argument.
+    """sag(key, **platzhalter) - only ONE positional argument.
 
-    ``texts.sag("einstellungen.titel", "Einstellungen")`` wirft
-    TypeError. In open_settings stand das im try-Block, der Fehler wurde
-    verschluckt, und der Knopf "Einstellungen" tat nichts.
+    ``texts.sag("einstellungen.titel", "Einstellungen")`` raises
+    TypeError. In open_settings this sat inside the try block, the error
+    was swallowed, and the "Einstellungen" button did nothing.
     """
     import inspect
 
@@ -248,7 +248,7 @@ def test_texts_sag_takes_only_one_argument():
 
 
 def test_no_sag_call_uses_two_positional_arguments():
-    """Kein Aufruf im Projekt darf zwei positionale Argumente geben."""
+    """No call in the project may pass two positional arguments."""
     treffer = []
     for dp, dn, fn in os.walk(SCRINIUM):
         dn[:] = [d for d in dn if d != "__pycache__"]
@@ -267,11 +267,11 @@ def test_no_sag_call_uses_two_positional_arguments():
 
 
 def test_open_settings_opens_a_window(monkeypatch):
-    """Der Knopf muss wirklich ein Fenster erzeugen.
+    """The button must really create a window.
 
-    Ohne echtes Fenster: ``create_window`` wird ersetzt und muss mit dem
-    richtigen Titel und der settings.html gerufen werden. Vorher kam
-    hier '' heraus, ohne dass etwas passierte.
+    Without a real window: ``create_window`` is replaced and must be
+    called with the right title and settings.html. Before, this returned
+    '' here without anything happening.
     """
     import sys as _sys
     import types
@@ -302,7 +302,7 @@ def test_open_settings_opens_a_window(monkeypatch):
 
 
 def test_open_settings_says_so_when_the_file_is_missing(monkeypatch, capsys):
-    """Fehlt settings.html, muss das im Protokoll stehen - nicht stumm."""
+    """If settings.html is missing, the log must say so - not stay silent."""
     import sys as _sys
     import types
 
@@ -319,17 +319,17 @@ def test_open_settings_says_so_when_the_file_is_missing(monkeypatch, capsys):
 
 
 # --------------------------------------------------------------------------
-# 5. Der Start-Wettlauf mit pywebview
+# 5. the startup race with pywebview
 # --------------------------------------------------------------------------
 def test_bereit_waits_for_a_method_not_just_the_object():
-    """Regression: "API.state is not a function" in der gepackten EXE.
+    """Regression: "API.state is not a function" in the packaged exe.
 
-    pywebview setzt `window.pywebview.api` in ZWEI Schritten: erst ein
-    leeres Objekt, dann - in einem eigenen Thread - die Methoden. Wer
-    nur auf das Objekt wartet, erwischt den leeren Zwischenstand.
+    pywebview sets `window.pywebview.api` in TWO steps: first an empty
+    object, then - in a separate thread - the methods. Whoever waits only
+    for the object catches the empty intermediate state.
 
-    Aus der Quelle gewann man den Wettlauf zufaellig, in der EXE nie.
-    Deshalb muss auf eine bekannte Methode geprueft werden.
+    From source the race was won by chance, in the exe never. Therefore a
+    known method must be checked for.
     """
     js = js_teil("window.html")
     i = js.find("function bereit()")
@@ -343,11 +343,11 @@ def test_bereit_waits_for_a_method_not_just_the_object():
 
 
 def test_no_pseudo_element_uses_the_icon_font():
-    """Ein Icon-Zeichen in ::after wird als TEXT sichtbar.
+    """An icon glyph in ::after becomes visible as TEXT.
 
-    `content: 'expand_more'` mit der Icon-Schrift zeigte im Fenster das
-    Wort "more" ueber "Deutsch" - die Schrift greift in einem
-    Pseudo-Element nicht.
+    `content: 'expand_more'` with the icon font showed the word "more"
+    above "Deutsch" in the window - the font does not apply inside a
+    pseudo element.
     """
     html = lies("scrinium", "window.html")
     css = html[html.find("<style>"):html.find("</style>")]
@@ -359,7 +359,7 @@ def test_no_pseudo_element_uses_the_icon_font():
 
 
 def test_language_field_has_a_visible_arrow():
-    """Das Auswahlfeld muss einen Pfeil haben, sonst sieht es wie Text aus."""
+    """The select field needs an arrow, otherwise it looks like plain text."""
     html = lies("scrinium", "window.html")
     css = html[html.find("<style>"):html.find("</style>")]
     assert ".wahl-wrap::after" in css
@@ -370,22 +370,22 @@ def test_language_field_has_a_visible_arrow():
 
 
 def test_every_settings_label_exists_and_is_delivered():
-    """Regression: im Einstellungsfenster standen rohe Schluessel.
+    """Regression: raw keys appeared in the settings window.
 
-    `settings_texts()` lieferte nur eine fest verdrahtete Liste von 20
-    Schluesseln; `settings.html` fragte nach mehr. `sag()` gibt dann den
-    Schluessel selbst zurueck - im Fenster stand
-    "einstellungen.hinweis_regeln" statt "Eigene Regeln".
+    `settings_texts()` delivered only a hardcoded list of 20 keys;
+    `settings.html` asked for more. `sag()` then returns the key itself -
+    the window showed "einstellungen.hinweis_regeln" instead of the
+    translated label.
 
-    Geprueft wird beides: der Schluessel steht in den Sprachdateien UND
-    `settings_texts()` liefert ihn auch aus.
+    Both are checked: the key exists in the language files AND
+    `settings_texts()` also delivers it.
     """
     from scrinium import bridge, texts
 
-    # `all_keys()` liest die geladenen Texte - ohne geladene Sprache ist
-    # die Liste leer. Deshalb hier ausdruecklich laden, sonst haengt das
-    # Ergebnis davon ab, ob ein anderer Test vorher set_language gerufen
-    # hat. Ein Test, der nur in Gesellschaft laeuft, ist wertlos.
+    # `all_keys()` reads the loaded texts - without a loaded language the
+    # list is empty. So load explicitly here, otherwise the result depends
+    # on whether another test called set_language before. A test that only
+    # passes in company is worthless.
     texts.set_language("de")
 
     js = js_teil("settings.html")
@@ -409,10 +409,10 @@ def test_every_settings_label_exists_and_is_delivered():
 
 
 def test_language_files_have_the_same_keys():
-    """Beide Sprachen muessen dieselben Schluessel haben.
+    """Both languages must have the same keys.
 
-    Fehlt einer, zeigt das Fenster bei dieser Sprache den rohen
-    Schluessel - und nur bei dieser, was leicht uebersehen wird.
+    If one is missing, the window shows the raw key for that language -
+    and only for that one, which is easily overlooked.
     """
     import importlib
 
@@ -432,7 +432,7 @@ def test_language_files_have_the_same_keys():
 
 
 def test_tools_dir_finds_the_bundled_sorter():
-    """Im Quellcode muss das mitgelieferte Werkzeug gefunden werden."""
+    """The bundled tool must be found in the source tree."""
     from scrinium import core
 
     gefunden = core.find_tools()
@@ -442,11 +442,11 @@ def test_tools_dir_finds_the_bundled_sorter():
 
 
 def test_tools_dir_does_not_create_folders_in_meipass():
-    """_MEIPASS ist ein Temp-Ordner - dort darf nichts angelegt werden."""
+    """_MEIPASS is a temp folder - nothing may be created there."""
     quelle = lies("scrinium", "core.py")
     block = quelle[quelle.find("def tools_dir"):]
     block = block[:block.find("\ndef ")]
-    # makedirs darf nur im letzten Zweig stehen, nach der Suche
+    # makedirs may only sit in the last branch, after the search
     i_mkdir = block.find("makedirs")
     i_such = block.find("for pfad in kandidaten")
     assert i_such > 0 and i_mkdir > i_such, (
@@ -454,10 +454,10 @@ def test_tools_dir_does_not_create_folders_in_meipass():
 
 
 def test_result_card_reads_the_documented_action_key():
-    """``starte()`` liefert ``actions``; das HTML las ``aktionen``.
+    """``starte()`` returns ``actions``; the html read ``aktionen``.
 
-    Folge: der Rueckgaengig-Knopf wurde nie gerendert, weil die Liste
-    immer undefined war.
+    Result: the undo button was never rendered because the list was
+    always undefined.
     """
     html = lies("scrinium", "window.html")
     assert "result.actions" in html, "window.html liest nicht result.actions"

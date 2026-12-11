@@ -1,11 +1,11 @@
-"""Der Downloads-Sortierer als Tool.
+"""The downloads sorter as a tool.
 
-Zwei Dinge werden hier geprueft:
+Two things are checked here:
 
-1.  **Der Vertrag** - gibt `check()`/`starte()` das zurueck, was der Kern
-    braucht? Kennt der Test das Tool nur ueber `NAME`/`starte()`?
-2.  **Das Verhalten** - sortiert er richtig, und laesst es sich undo
-    machen? Das sind die Zusicherungen, auf die du dich verlassen kannst.
+1.  **The contract** - do `check()`/`starte()` return what the core
+    needs? Does the test know the tool only via `NAME`/`starte()`?
+2.  **The behavior** - does it sort correctly, and can it be undone?
+    Those are the guarantees you can rely on.
 """
 from __future__ import annotations
 import json
@@ -125,11 +125,11 @@ def test_collision_never_overwrites(tmp_path):
     assert (ziel / 'rep_01.pdf').exists()
 
 def test_subfolders_untouched(tmp_path):
-    """Der Sortierer arbeitet nur auf der obersten Ebene.
+    """The sorter only works on the top level.
 
-    Unterordner zu durchsuchen waere eine bewusste Entscheidung - und
-    wuerde bedeuten, dass die Zielordner beim naechsten Run wieder
-    durchsucht werden. Bis dahin bleiben sie in Ruhe.
+    Scanning subfolders would be a deliberate decision - and it would
+    mean the target folders get scanned again on the next run. Until
+    then they are left alone.
     """
     os.makedirs(tmp_path / 'Reise')
     _datei(tmp_path / 'Reise', 'urlaub.pdf', alter_s=300)
@@ -137,8 +137,8 @@ def test_subfolders_untouched(tmp_path):
     assert (tmp_path / 'Reise' / 'urlaub.pdf').exists()
 
 def test_same_name_gets_own_target(tmp_path):
-    """Der wahrscheinlichste echte Fall: ein Run wird zweimal ausgefuehrt,
-    weil dazwischen eine Datei zurueckkam. Dann darf nichts verloren gehen.
+    """The most likely real case: a run executes twice because a file
+    came back in between. Nothing may be lost then.
     """
     _datei(tmp_path, 'a.pdf', alter_s=300)
     lauf1 = regeln.apply_plan(regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
@@ -263,7 +263,7 @@ def _cfg_schreiben(basis, language='de', path=None):
         json.dump({'language': language, 'downloads_folder': ziel, 'downloads_min_age': 0}, fh)
 
 def _isolierte_verlaufdatei(monkeypatch, tmp_path):
-    """Verlauf in einen temp-Ordner legen, nicht in die echte Config."""
+    """Put the history into a temp folder, not into the real config."""
     import scrinium.settings as rahmen
     monkeypatch.setenv('APPDATA', str(tmp_path / 'appdata'))
     rahmen.config_dir()

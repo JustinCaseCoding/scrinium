@@ -121,7 +121,7 @@ def starten(x: int | None = None, y: int | None = None,
 
 
 def _hintergrundfarbe() -> str:
-    """Fensterfarbe fuer die Ecken: passend zum Systemthema."""
+    """Window colour for the corners: matched to the system theme."""
     try:
         ergebnis = subprocess.run(
             ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
@@ -134,14 +134,14 @@ def _hintergrundfarbe() -> str:
 
 
 def _kinder(widget):
-    """Alle Kind-Widgets, auch durch Container hindurch. Bilder koennen keine haben."""
+    """All child widgets, through containers too. Images cannot have any."""
     for kind in getattr(widget, "get_children", lambda: [])():
         yield kind
         yield from _kinder(kind)
 
 
 def runde_fenster():
-    """Runde Ecken: das Webview wird durchsichtig, das Fenster bekommt den Radius."""
+    """Round corners: the webview turns transparent, the window gets the radius."""
     try:
         import gi
 
@@ -171,13 +171,13 @@ def runde_fenster():
         except Exception:
             continue
         gemacht = True
-    # einmal reicht: True wuerde den Idle-Handler endlos neu einhaengen
-    # und den Hauptloop auf 100 % drehen.
+    # one shot is enough: returning True re-adds the idle handler forever
+    # and spins the main loop at 100 %.
     return False
 
 
 def runde_fenster_spaeter():
-    """Vom Api-Thread aus aufrufen: schiebt das Runden in den Hauptloop."""
+    """Call from the api thread: pushes the rounding into the main loop."""
     try:
         from gi.repository import GLib
     except Exception:

@@ -1,8 +1,8 @@
-"""Der Scrinium-Kern: findet Tools, ohne sie zu kennen.
+"""The Scrinium core: finds tools without knowing them.
 
-Der wichtigste Test hier ist `test_finds_unknown_tool`: der Kern
-laedt ein Tool, das er beim Schreiben nicht kannte. Wenn das klappt,
-kann jedes zukuenftige Tool einfach als Ordner dazukommen.
+The most important test here is `test_finds_unknown_tool`: the core
+loads a tool it did not know when it was written. If that works, every
+future tool can simply arrive as a folder.
 """
 from __future__ import annotations
 import os
@@ -47,7 +47,7 @@ def test_pycache_ignored(tmp_path):
     assert core.find_tools(str(tmp_path)) == []
 
 def test_finds_unknown_tool(tmp_path):
-    """Der Kern laedt etwas, von dem er beim Schreiben nichts wusste."""
+    """The core loads something it knew nothing about when it was written."""
     _werkzeug(str(tmp_path / '_erfunden'), GOOD_TOOL)
     ws = core.find_tools(str(tmp_path))
     assert len(ws) == 1
