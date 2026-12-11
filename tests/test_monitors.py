@@ -22,10 +22,19 @@ Deshalb wird hier bewusst der zweite Weg benutzt.
 from __future__ import annotations
 
 import ctypes
+import sys
 
 import pytest
 
 from scrinium import monitors as M
+
+# MonitorFromPoint/EnumDisplayMonitors sind Windows-ctypes. Unter Linux
+# liefert alle_monitore() eine leere Liste - das ist kein Produktfehler,
+# sondern eine fehlende Plattform, also hier auch kein Testthema.
+pytestmark = pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="Monitor-API ist Windows-ctypes (MonitorFromPoint)",
+)
 
 
 def test_monitor_count_is_at_least_one():

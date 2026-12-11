@@ -158,11 +158,19 @@ def test_install_copies_exe(payload, tmp_path, monkeypatch):
 # Scrinium-Setup.exe while the installer runs. Windows would then start
 # the *installer* on every logon. The autostart entry must name the
 # installed app, never the running process.
+@pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="Autostart ist die Windows-Run-Registry; Pfadsemantik C:\\...",
+)
 def test_autostart_command_uses_given_exe():
     assert P.autostart_command(r"C:\Test\Scrinium.exe") == \
         '"C:\\Test\\Scrinium.exe"'
 
 
+@pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="Autostart ist die Windows-Run-Registry; ':' im Pfad nur auf Windows",
+)
 def test_autostart_command_makes_relative_paths_absolute():
     cmd = P.autostart_command("Scrinium.exe")
     assert cmd.endswith('Scrinium.exe"') and ":" in cmd, cmd
