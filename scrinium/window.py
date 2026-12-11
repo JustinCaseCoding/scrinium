@@ -171,7 +171,9 @@ def runde_fenster():
         except Exception:
             continue
         gemacht = True
-    return gemacht
+    # einmal reicht: True wuerde den Idle-Handler endlos neu einhaengen
+    # und den Hauptloop auf 100 % drehen.
+    return False
 
 
 def runde_fenster_spaeter():
