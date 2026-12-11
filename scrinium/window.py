@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import threading
 
@@ -105,18 +106,85 @@ def starten(x: int | None = None, y: int | None = None,
         width=breite, height=hoehe,
         x=int(x), y=int(y),
         min_size=(900, 620),
-        background_color="#141218",
+        background_color=_hintergrundfarbe(),
         text_select=False,
         focus=bool(fokus),
     )
     bridge.set_window(fenster)
 
     try:
-        webview.start()
+        webview.start(_nach_start)
     except Exception as e:
         print(f"Scrinium: Fenster konnte nicht starten ({e}).")
         return 4
     return 0
+
+
+def _hintergrundfarbe() -> str:
+    """Fensterfarbe fuer die Ecken: passend zum Systemthema."""
+    try:
+        ergebnis = subprocess.run(
+            ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
+            capture_output=True, text=True, timeout=3)
+        if "prefer-dark" not in ergebnis.stdout:
+            return "#FDF8FD"
+    except Exception:
+        pass
+    return "#141218"
+
+
+def _kinder(widget):
+    """Alle Kind-Widgets, auch durch Container hindurch. Bilder koennen keine haben."""
+    for kind in getattr(widget, "get_children", lambda: [])():
+        yield kind
+        yield from _kinder(kind)
+
+
+def runde_fenster():
+    """Runde Ecken: das Webview wird durchsichtig, das Fenster bekommt den Radius."""
+    try:
+        import gi
+
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gdk, Gtk
+    except Exception:
+        return False
+
+    anbieter = Gtk.CssProvider()
+    anbieter.load_from_data(b"window { border-radius: 16px; }")
+    gemacht = False
+    for oben in Gtk.Window.list_toplevels():
+        bildschirm = oben.get_screen()
+        if not bildschirm.is_composited():
+            continue
+        try:
+            optisch = bildschirm.get_rgba_visual()
+            if optisch is not None:
+                oben.set_visual(optisch)
+            oben.set_app_paintable(True)
+            Gtk.StyleContext.add_provider(
+                oben.get_style_context(), anbieter,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            for kind in _kinder(oben):
+                if hasattr(kind, "set_background_color"):
+                    kind.set_background_color(Gdk.RGBA(0, 0, 0, 0))
+        except Exception:
+            continue
+        gemacht = True
+    return gemacht
+
+
+def runde_fenster_spaeter():
+    """Vom Api-Thread aus aufrufen: schiebt das Runden in den Hauptloop."""
+    try:
+        from gi.repository import GLib
+    except Exception:
+        return
+    GLib.idle_add(runde_fenster)
+
+
+def _nach_start():
+    runde_fenster_spaeter()
 
 
 def bridge_api():
