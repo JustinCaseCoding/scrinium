@@ -1,15 +1,3 @@
-"""The sorting engine: plan first, then move.
-
-`plan()` is a pure dry-run - it never touches the filesystem. You inspect the
-result, then hand it to `apply()` (or `apply_now()`) which performs the moves
-and writes an undo journal entry.
-
-Safety properties:
-*   never moves a file that is still being downloaded
-*   never overwrites an existing file
-*   every applied move is recorded so it can be undone
-*   cancelling mid-run leaves already-moved files in a recoverable journal
-"""
 
 from __future__ import annotations
 
@@ -113,7 +101,6 @@ class Plan:
         }[lang]
 
     def to_dict(self) -> dict:
-        """Serialisable snapshot - used by the CLI's --json output."""
         return {
             "source_dir": self.source_dir,
             "scanned": self.scanned,
@@ -128,7 +115,6 @@ class Plan:
 
 
 def resolve_collision(dst: str, policy: str = COLLIDE_RENAME) -> tuple[str, bool]:
-    """Return ``(final_dst, renamed)`` honouring the collision policy."""
     if not os.path.exists(dst):
         return dst, False
     if policy == COLLIDE_SKIP:
@@ -157,7 +143,6 @@ def plan(
     cancel=None,
     progress=None,
 ) -> Plan:
-    """Dry-run: work out exactly what would happen. Never mutates anything."""
     resolver = resolver or rules_mod.Resolver()
     result = Plan(source_dir=source_dir)
 
@@ -328,7 +313,6 @@ def apply(
     progress=None,
     on_move=None,
 ) -> ApplyResult:
-    """Execute a plan. Records nothing - the caller owns the journal."""
     res = ApplyResult()
     total = len(p.moves)
     for i, item in enumerate(p.moves):
@@ -368,7 +352,6 @@ def apply(
 
 
 def apply_now(source_dir, targets, resolver=None, **kwargs) -> tuple[Plan, ApplyResult]:
-    """plan() + apply() in one call - used by the CLI and the watcher."""
     p = plan(source_dir, targets, resolver, **{k: v for k, v in kwargs.items()
                                                 if k not in ("replace", "on_move")})
     r = apply(p, **{k: v for k, v in kwargs.items() if k in ("replace", "cancel", "progress", "on_move")})
@@ -376,7 +359,6 @@ def apply_now(source_dir, targets, resolver=None, **kwargs) -> tuple[Plan, Apply
 
 
 def scan_counts(source_dir: str, recursive: bool = False) -> dict[str, int]:
-    """Top-level extension histogram for the overview card."""
     counts: dict[str, int] = {}
     if not source_dir or not os.path.isdir(source_dir):
         return counts
@@ -392,7 +374,6 @@ def scan_counts(source_dir: str, recursive: bool = False) -> dict[str, int]:
 
 
 def undo_pairs(journal_entry: dict) -> list[tuple[str, str]]:
-    """(dst, src) pairs - reverse order so renames unwind cleanly."""
     moves = journal_entry.get("moves", [])
     return [(m.get("dst", ""), m.get("src", "")) for m in reversed(moves) if m.get("dst") and m.get("src")]
 

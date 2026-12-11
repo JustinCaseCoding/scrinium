@@ -1,18 +1,3 @@
-"""Background watcher.
-
-Replaces v1's naive `listdir` poll. Two jobs, one thread:
-
-*   **interval** - run every `interval_min` minutes
-*   **watch**    - run as soon as new files appear *and* have settled
-
-The settled-check is the important part: a file only becomes eligible once it
-has not grown for `settle_s` seconds and is at least `min_age_s` old. That is
-what stops Scrinium from moving a file that the browser is still writing.
-
-Thread safety: the watcher only reads plain data (a snapshot dict swapped in by
-the GUI thread) and never touches Tk. Results travel back over a `queue.Queue`
-that the GUI drains on its own `_pump` tick.
-"""
 
 from __future__ import annotations
 
@@ -36,7 +21,6 @@ JOB_SNAPSHOT = "snapshot"
 
 @dataclass
 class WatchState:
-    """Plain data the watcher thread reads. Never contains Tk objects."""
 
     dl: str = ""
     targets: dict = field(default_factory=dict)
@@ -55,7 +39,6 @@ class WatchState:
 
 @dataclass
 class Snapshot:
-    """Observed state of the download folder."""
 
     names: set = field(default_factory=set)
     sizes: dict = field(default_factory=dict)
@@ -79,7 +62,6 @@ class Snapshot:
 
 
 class Watcher:
-    """One daemon thread. `snapshot()` swaps settings in from the GUI thread."""
 
     def __init__(self, out_queue: queue.Queue, state: WatchState | None = None):
         self.q = out_queue
@@ -108,7 +90,6 @@ class Watcher:
             self._thread.join(timeout=timeout)
 
     def snapshot(self, **changes) -> WatchState:
-        """Replace settings (called from the GUI thread)."""
         with self._lock:
             for k, v in changes.items():
                 if hasattr(self._state, k):
@@ -116,7 +97,6 @@ class Watcher:
             return self._state
 
     def poke(self) -> None:
-        """Ask the loop to re-evaluate right now."""
         self._wake.set()
 
     def cancel_current(self) -> None:
@@ -126,13 +106,6 @@ class Watcher:
         self.q.put((JOB_APPLY, {"trigger": trigger, "auto": auto}))
 
     def _is_settled(self, state: WatchState, snap: Snapshot, now_ts: float) -> bool:
-        """True when nothing on disk has changed for `settle_s` seconds.
-
-        This is the guard that stops Scrinium from moving a file the browser
-        is still writing. It deliberately looks at the *fresh* snapshot: a file
-        that was just created (or just grew) has a recent mtime and must not
-        count as settled yet.
-        """
         for name, (_size, mtime) in snap.sizes.items():
             if now_ts - mtime < state.settle_s:
                 return False
@@ -142,17 +115,9 @@ class Watcher:
         return snap.names - self._prev.names
 
     def _pending(self, snap: Snapshot) -> set:
-        """Files we have not filed yet.
-
-        Deliberately *not* a "new since last look" check: if Scrinium starts
-        while a download is already in flight, that file is in the very first
-        snapshot and would never look new again. Pending = "seen but never
-        handled", which also covers app restarts.
-        """
         return snap.names - self._handled
 
     def _changed(self, snap: Snapshot) -> bool:
-        """Did anything appear, disappear or change size since last look?"""
         if snap.names != self._prev.names:
             return True
         for name, size_info in snap.sizes.items():
@@ -206,7 +171,6 @@ class Watcher:
             self._wake.clear()
 
     def _do_run(self, state: WatchState, trigger: str, auto: bool) -> None:
-        """Runs on the watcher thread: plan, then apply when allowed."""
         if self._running_run:
             return
         self._running_run = True

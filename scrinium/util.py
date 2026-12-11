@@ -1,4 +1,3 @@
-"""Small shared helpers: sizes, timestamps, atomic file writes."""
 
 from __future__ import annotations
 
@@ -12,7 +11,6 @@ _UNITS = ("B", "KB", "MB", "GB", "TB", "PB")
 
 
 def human_size(num_bytes: float, precision: int = 1) -> str:
-    """1234567 -> '1.2 MB'."""
     try:
         num_bytes = float(num_bytes)
     except (TypeError, ValueError):
@@ -51,12 +49,6 @@ def ts_id(when: float | None = None) -> str:
 
 
 def atomic_write(path: str, data: str, encoding: str = "utf-8") -> None:
-    """Write `data` to `path` without ever leaving a half-written file behind.
-
-    Writes to a temp file in the same directory, flushes + fsyncs, then
-    replaces the target. On Windows os.replace() is atomic-ish and, crucially,
-    fails if the target is open, which we want to surface.
-    """
     directory = os.path.dirname(os.path.abspath(path)) or "."
     os.makedirs(directory, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=".tmp_", dir=directory)
@@ -87,7 +79,6 @@ def read_json(path: str, fallback=None):
 
 
 def norm_path(path: str) -> str:
-    """Normalise for config storage: forward slashes, no trailing slash."""
     if not path:
         return ""
     p = str(path).replace("\\", "/").strip()
@@ -104,7 +95,6 @@ def same_path(a: str, b: str) -> bool:
 
 
 def is_inside(child: str, parent: str) -> bool:
-    """True if `child` is `parent` or lives below it."""
     try:
         c = os.path.normcase(os.path.abspath(child))
         p = os.path.normcase(os.path.abspath(parent))

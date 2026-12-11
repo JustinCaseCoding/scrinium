@@ -1,14 +1,3 @@
-"""Rule resolution: which category does a file belong to?
-
-Three layers, highest priority first:
-
-1.  **Filename patterns** - user rules like ``installer_* -> archive``
-2.  **Custom extensions**  - user rules like ``*.ps1zip -> archive``
-3.  **Built-in extension table** from :mod:`scrinium.categories`
-
-The whole thing is data-driven from the config dict, so it stays testable
-without touching the filesystem or Tk.
-"""
 
 from __future__ import annotations
 
@@ -42,7 +31,6 @@ NEVER_MOVE_EXT = {
 
 @dataclass(frozen=True)
 class Rule:
-    """One user rule."""
 
     kind: str
     value: str
@@ -72,7 +60,6 @@ def _bold(text: str) -> str:
 
 @dataclass
 class Classification:
-    """Result of classifying one file."""
 
     category: str | None
     reason: str = ""
@@ -83,7 +70,6 @@ class Classification:
 
 
 def suffix_of(name: str) -> str:
-    """Longest known temp suffix of `name` ('' if none)."""
     low = name.lower()
     for suf in TEMP_SUFFIXES:
         if low.endswith(suf) and len(low) > len(suf):
@@ -113,7 +99,6 @@ def looks_locked(name: str) -> bool:
 
 
 def is_protected(name: str) -> bool:
-    """Files Scrinium must never move."""
     low = name.lower()
     if low in NEVER_MOVE_NAMES:
         return True
@@ -127,11 +112,6 @@ def is_protected(name: str) -> bool:
 
 
 def is_stable(path: str, now_ts: float, min_age_s: float) -> tuple[bool, str]:
-    """Decide whether a file is safe to move.
-
-    Returns ``(stable, reason)``. A file is stable when it is not a known
-    temporary artefact *and* has not been modified for `min_age_s` seconds.
-    """
     name = os.path.basename(path)
     if looks_temporary(name):
         return False, "unvollständig (.crdownload/.part/…)"
@@ -154,7 +134,6 @@ def normalize_ext(value: str) -> str:
 
 @dataclass
 class Resolver:
-    """Compiled rule set. Cheap to build, safe to reuse."""
 
     rules: list[Rule] = field(default_factory=list)
     custom_ext: dict[str, str] = field(default_factory=dict)
@@ -210,10 +189,6 @@ class Resolver:
         return key not in self.disabled
 
     def category_of(self, filename: str) -> tuple[str | None, str, str, bool]:
-        """Return ``(category_key, source, reason, is_skip)``.
-
-        ``is_skip`` is True when a rule explicitly said "never touch this".
-        """
         if self.use_patterns:
             for rule in self._glob:
                 if rule.matches(filename):

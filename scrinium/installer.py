@@ -1,17 +1,3 @@
-"""Self-updating installer for Scrinium.
-
-No Inno Setup / NSIS required: this ships as a tiny PyInstaller exe that
-
-1. finds its own install directory,
-2. copies Scrinium.exe next to itself (overwriting a running copy by first
-   renaming it - Windows keeps a lock on the running image),
-3. optionally registers an autostart entry,
-4. optionally launches Scrinium.
-
-The update check lives in :mod:`scrinium.updater`; ``--check`` only reports,
-``--silent`` runs without a window. Exit codes: 0 ok, 1 failed, 2 update
-available, 3 already current.
-"""
 
 from __future__ import annotations
 
@@ -36,7 +22,6 @@ def log(msg: str) -> None:
 
 
 def running_exes() -> list[str]:
-    """PIDs of Scrinium processes currently holding the exe open."""
     if os.name != "nt":
         return []
     found = []
@@ -61,12 +46,6 @@ def running_exes() -> list[str]:
 def install(source_exe: str, target_dir: str = DEFAULT_DIR,
             launch: bool = True, quiet: bool = False,
             cleanup_payload: bool = False) -> int:
-    """Copy `source_exe` to `target_dir` as Scrinium.exe.
-
-    `cleanup_payload` deletes the source after a successful copy. It defaults
-    to False on purpose: an installer must stay re-runnable (repair, update,
-    second install), and a self-deleting payload cannot be.
-    """
     source_exe = os.path.abspath(source_exe)
     if not os.path.isfile(source_exe):
         log(f"ERROR: installer payload missing: {source_exe}")
