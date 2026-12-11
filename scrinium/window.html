@@ -536,8 +536,17 @@ html.dark select option {
     return '<svg class="ico ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
   }
 
+  function storedTheme() {
+    // webkitgtk has no localStorage for file:// pages, so never let it throw
+    try {
+      return localStorage.getItem('scrinium_theme');
+    } catch (e) {
+      return null;
+    }
+  }
+
   function applyTheme(mode) {
-    var m = mode || localStorage.getItem('scrinium_theme') || 'dark';
+    var m = mode || storedTheme() || 'dark';
     var isDark = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.classList.toggle('dark', isDark);
   }
