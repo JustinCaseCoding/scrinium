@@ -1,14 +1,14 @@
-"""Werkzeuge und eigene Sortierregeln in den Settings.
+"""Tools and own sorting rules in the settings.
 
-Regression, die hier entstanden ist und nicht wieder passieren soll:
+Regression that occurred here and must not happen again:
 
-`werkzeug_hinzufuegen` suchte nach dem Text ``def start`` und lehnte
-damit den mitgelieferten Sortierer ab - dessen Funktion heisst
-``starte``. Ein Nutzer, der ein eigenes Werkzeug hinzufuegt, haette
-"KEIN WERKZEUG" bekommen, obwohl es eines ist.
+`werkzeug_hinzufuegen` searched for the text ``def start`` and thereby
+rejected the bundled sorter - its function is called ``starte``. A user
+adding an own tool would have received "KEIN WERKZEUG" although it is
+one.
 
-Hier steht beides: `start` und `starte` sind gueltig, alles ohne
-Startfunktion nicht.
+Both are covered here: `start` and `starte` are valid, anything without
+a start function is not.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from scrinium.settings import Settings
 
 
 # --------------------------------------------------------------------------
-# eigene Regeln
+# own rules
 # --------------------------------------------------------------------------
 def test_regel_bekommt_einen_punkt():
     e = Settings.standard()
@@ -71,7 +71,7 @@ def test_regel_entfernen():
 
 
 def test_regeln_ueberleben_neuladen(tmp_path, monkeypatch):
-    """Regression: Settings.laden() verwarf list-Felder kommentarlos."""
+    """Regression: Settings.laden() silently discarded list fields."""
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     e = Settings.standard()
     e.regel_hinzufuegen("endung", "qqq", "Dokumente")
@@ -94,28 +94,28 @@ def test_werkzeugliste_ueberlebt_neuladen(tmp_path, monkeypatch):
 
 
 def test_kaputte_typen_werden_ignoriert(tmp_path, monkeypatch):
-    """Aus der Datei darf keine kaputte Struktur werden."""
+    """The file must not turn into a broken structure."""
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     e = Settings.standard()
     pfad = e.speichern()
 
     with open(pfad, "w", encoding="utf-8") as fh:
-        json.dump({"language": 42,                 # int statt str
-                   "downloads_min_age": "viel",    # Text statt int
-                   "sortier_regeln": "keine liste",  # str statt list
-                   "eigene_werkzeuge": {"a": 1},  # dict statt list
-                   "tools_enabled": ["x"]}, fh)   # list statt dict
-    # dict statt list: lad() soll es verwerfen statt zu crashen
+        json.dump({"language": 42,                 # int instead of str
+                   "downloads_min_age": "viel",    # text instead of int
+                   "sortier_regeln": "keine liste",  # str instead of list
+                   "eigene_werkzeuge": {"a": 1},  # dict instead of list
+                   "tools_enabled": ["x"]}, fh)   # list instead of dict
+    # dict instead of list: lad() must discard it instead of crashing
     neu = Settings.laden()
-    assert neu.language == "de"               # Standard geblieben
+    assert neu.language == "de"               # default kept
     assert neu.downloads_min_age == 30
     assert neu.sortier_regeln == []
     assert isinstance(neu.eigene_werkzeuge, list)
-    assert neu.tools_enabled == {}            # list verworfen
+    assert neu.tools_enabled == {}            # list discarded
 
 
 # --------------------------------------------------------------------------
-# eigene Werkzeuge
+# own tools
 # --------------------------------------------------------------------------
 def _werkzeug(ordner, inhalt):
     ordner.mkdir(parents=True, exist_ok=True)
@@ -129,10 +129,10 @@ def _werkzeug(ordner, inhalt):
     'NAME = "C"\n\ndef starte():\n    return {}\n',
 ])
 def test_start_und_starte_gueltig(tmp_path, start_funktion):
-    """Regression: es wurde nur nach "def start" gesucht.
+    """Regression: only "def start" was searched for.
 
-    Der mitgelieferte Sortierer nennt seine Funktion `starte`. Nach dem
-    Bug wurde jedes echte Werkzeug als "KEIN WERKZEUG" abgewiesen.
+    The bundled sorter names its function `starte`. After the bug every
+    real tool was rejected as "KEIN WERKZEUG".
     """
     ordner = _werkzeug(tmp_path / "w" / "mein", start_funktion)
     e = Settings.standard()
@@ -141,10 +141,10 @@ def test_start_und_starte_gueltig(tmp_path, start_funktion):
 
 
 @pytest.mark.parametrize("inhalt", [
-    "",                                              # leere Datei
-    'X = 1\ndef hilfe():\n    pass\n',              # keine Startfunktion
-    'def starte():\n    pass\n',                     # kein NAME
-    "nur Text, kein Code",                          # Freitext
+    "",                                              # empty file
+    'X = 1\ndef hilfe():\n    pass\n',              # no start function
+    'def starte():\n    pass\n',                     # no NAME
+    "nur Text, kein Code",                          # free text
 ])
 def test_kein_werkzeug_wird_abgewiesen(tmp_path, inhalt):
     ordner = _werkzeug(tmp_path / "w" / "quatsch", inhalt)
@@ -184,7 +184,7 @@ def test_werkzeug_entfernen(tmp_path):
 
 
 def test_zielordner_wird_nie_uebersetzt(tmp_path, monkeypatch):
-    """Die physischen Ordnernamen bleiben deutsch, immer."""
+    """The physical folder names stay German, always."""
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     e = Settings.standard()
     e.regel_hinzufuegen("endung", "xyz", "Präsentationen")
@@ -200,5 +200,5 @@ def test_tool_schalter_ueberlebt_neuladen(tmp_path, monkeypatch):
     e.speichern()
     assert Settings.laden().tool_is_enabled("downloadsorter") is False
 
-    # Standard ist an
+    # on by default
     assert Settings.standard().tool_is_enabled("neuwerkzeug") is True

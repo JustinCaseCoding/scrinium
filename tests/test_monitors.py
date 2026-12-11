@@ -1,22 +1,20 @@
-"""Monitore finden, ohne ein Fenster aufzumachen.
+"""Find monitors without opening a window.
 
-Der Nutzer arbeitet auf Monitor 1. Testfenster gehoeren auf Monitor 2 -
-das macht die Regel "keine Fenster aufpoppen lassen" ueberhaupt erst
-moeglich. Diese Tests pruefen die Positionierung, ohne dass irgendwo
-ein Fenster entsteht.
+The user works on monitor 1. Test windows belong on monitor 2 - that is
+what makes the "do not pop up windows" rule possible in the first place.
+These tests check the positioning without a window ever appearing.
 
-Die ctypes-Fehler, die hier entstanden sind und nicht wieder passieren
-sollen:
+The ctypes errors that occurred here and must not happen again:
 
-* ``EnumDisplayMonitors`` mit selbstgebauten MONITORINFO-/-EX-
-  Strukturen lieferte dreimal Muell als Koordinaten (-217182272).
-  Windows schneidet die Struktur ab, wenn ``cbSize`` und ``argtypes``
-  nicht stimmen - und ``cbSize`` muss VOR ``EnumDisplayMonitors``
-  gesetzt werden, nicht im Callback.
-* ``MonitorFromPoint`` + ``GetMonitorInfoW`` funktioniert: kein
-  Callback, ``cbSize`` einmal vor dem Aufruf.
+* ``EnumDisplayMonitors`` with hand-built MONITORINFO/-EX structures
+  returned garbage coordinates three times (-217182272). Windows
+  truncates the struct when ``cbSize`` and ``argtypes`` are wrong - and
+  ``cbSize`` must be set BEFORE ``EnumDisplayMonitors``, not in the
+  callback.
+* ``MonitorFromPoint`` + ``GetMonitorInfoW`` works: no callback,
+  ``cbSize`` set once before the call.
 
-Deshalb wird hier bewusst der zweite Weg benutzt.
+That is why the second approach is used here on purpose.
 """
 
 from __future__ import annotations
@@ -28,9 +26,9 @@ import pytest
 
 from scrinium import monitors as M
 
-# MonitorFromPoint/EnumDisplayMonitors sind Windows-ctypes. Unter Linux
-# liefert alle_monitore() eine leere Liste - das ist kein Produktfehler,
-# sondern eine fehlende Plattform, also hier auch kein Testthema.
+# MonitorFromPoint/EnumDisplayMonitors are Windows ctypes. On Linux
+# alle_monitore() returns an empty list - not a product bug but a
+# missing platform, so no test topic here either.
 pytestmark = pytest.mark.skipif(
     sys.platform != "win32",
     reason="Monitor-API ist Windows-ctypes (MonitorFromPoint)",
@@ -42,10 +40,10 @@ def test_monitor_count_is_at_least_one():
 
 
 def test_all_monitors_have_plausible_geometry():
-    """Koordinaten muessen in einem realistischen Bereich liegen.
+    """Coordinates must lie in a realistic range.
 
-    Der ctypes-Fehler zeigte sich als Koordinaten wie -217182272. Genau
-    das fängt dieser Test ab.
+    The ctypes bug showed up as coordinates like -217182272. That is
+    exactly what this test catches.
     """
     bildschirme = M.alle_monitore()
     assert bildschirme, "EnumDisplayMonitors lieferte nichts"
@@ -61,7 +59,7 @@ def test_all_monitors_have_plausible_geometry():
         assert u > y, f"Hoehe negativ: {m['work']}"
         assert r - x <= virt_b, f"breiter als der Bildschirm: {m['work']}"
         assert u - y <= virt_h, f"hoeher als der Bildschirm: {m['work']}"
-        # Alle Werte muessen im virtuellen Bildschirm liegen
+        # all values must lie within the virtual screen
         assert virt_x - 1 <= x <= virt_x + virt_b, m["work"]
         assert virt_y - 1 <= y <= virt_y + virt_h, m["work"]
 
@@ -72,7 +70,7 @@ def test_exactly_one_primary_monitor():
 
 
 def test_second_monitor_position_is_not_on_the_primary():
-    """Wenn es einen zweiten Monitor gibt, liegt er ausserhalb von ihm."""
+    """If a second monitor exists, it lies outside the primary one."""
     bildschirme = M.alle_monitore()
     sekundaer = [m for m in bildschirme if not m["primary"]]
     if not sekundaer:
@@ -83,7 +81,7 @@ def test_second_monitor_position_is_not_on_the_primary():
 
     for m in sekundaer:
         sx, sy, sr, su = m["work"]
-        # Ueberschneidung zweier Arbeitsflaechen geht nicht
+        # two work areas cannot overlap
         assert sx >= pr or sr <= px or sy >= pu or su <= py, \
             f"sekundaer {m['work']} liegt auf primaer {primaer['work']}"
 
@@ -103,7 +101,7 @@ def test_window_position_lands_on_the_second_monitor():
 
 
 def test_window_position_never_on_the_primary_screen():
-    """Das ist der eigentliche Zweck: Monitor 1 bleibt frei."""
+    """That is the actual purpose: monitor 1 stays free."""
     bildschirme = M.alle_monitore()
     sekundaer = [m for m in bildschirme if not m["primary"]]
     if not sekundaer:
@@ -118,11 +116,10 @@ def test_window_position_never_on_the_primary_screen():
 
 
 def test_no_second_monitor_gives_zero_and_no_window():
-    """Ohne zweiten Monitor: (0, 0). Der Aufrufer muss dann minimieren.
+    """No second monitor: (0, 0). The caller must then minimize.
 
-    Ruft man trotzdem start_auf_zweiten_monitor() auf und bekommt nicht
-    (0, 0) zurueck, wuerde ein Fenster auf Monitor 1 aufgehen - genau
-    das darf nicht passieren.
+    If start_auf_zweiten_monitor() is still called and does not return
+    (0, 0), a window would open on monitor 1 - which must not happen.
     """
     bildschirme = M.alle_monitore()
     if any(not m["primary"] for m in bildschirme):
@@ -134,7 +131,7 @@ def test_no_second_monitor_gives_zero_and_no_window():
 
 
 def test_window_too_big_for_second_monitor_is_refused():
-    """Ein Fenster, das nicht passt, wird abgelehnt - nicht gestreckt."""
+    """A window that does not fit is refused - not stretched."""
     bildschirme = M.alle_monitore()
     sekundaer = [m for m in bildschirme if not m["primary"]]
     if not sekundaer:
@@ -157,14 +154,14 @@ def test_typical_window_size_fits_when_second_monitor_exists():
         assert M.passt_auf_zweiten(1280, 820)
         assert M.start_auf_zweiten_monitor(1280, 820) != (0, 0)
     else:
-        # Schmaler Monitor: 1000x700 ist das groesste, was passt
+        # narrow monitor: 1000x700 is the largest that fits
         assert M.passt_auf_zweiten(1000, 700)
 
 
 def test_helpers_do_not_need_windows():
-    """Die Funktionen hier duerfen kein Fenster erzeugen - nur rechnen."""
-    # Zweimal aufrufen: wenn beim ersten Mal ein Fenster entstuende,
-    # wuerde das hier auffallen (kein Fenster wird zurueckgegeben).
+    """The functions here must not create a window - only compute."""
+    # Call twice: if a window appeared on the first call, it would show
+    # here (no window is returned).
     erste = M.zweiter_monitor_platz()
     zweite = M.zweiter_monitor_platz()
     assert erste == zweite, "Ergebnis ist nicht stabil"

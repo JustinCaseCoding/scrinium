@@ -1,8 +1,8 @@
-"""Sprachdateien: gleich in jeder Sprache, und benutzt.
+"""Language files: identical in every language, and actually used.
 
-Der Vertrag ist einfach: eine neue Sprache ist eine neue Datei in
-`scrinium/language/`, sonst wird nichts angefasst. Das schuetzt nur, wenn
-alle Sprachdateien dieselben Schluessel haben - das prueft dieser Test.
+The contract is simple: a new language is a new file in
+`scrinium/language/`, nothing else is touched. That only protects you if
+all language files carry the same keys - which is what this test checks.
 """
 
 from __future__ import annotations
@@ -82,7 +82,7 @@ def test_unknown_language_noop():
 
 
 def test_missing_key_is_visible():
-    """Kein stiller Ersatztext - man soll den Schluessel sehen."""
+    """No silent fallback text - the key must stay visible."""
     assert texts.sag("gibt.es.nicht") == "gibt.es.nicht"
 
 
@@ -92,7 +92,7 @@ def test_placeholder_without_arg_safe():
 
 def test_broken_placeholder_safe():
     texts.set_language("de")
-    # falscher Platzhalter -> Text kommt trotzdem zurueck
+    # wrong placeholder -> the text still comes back
     out = texts.sag("downloadsorter.fertig", falsch=1)
     assert isinstance(out, str) and out
 
