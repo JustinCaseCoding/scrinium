@@ -1,9 +1,3 @@
-"""Category registry.
-
-Every category knows its extensions, its default folder name per language and
-an accent colour used by the GUI. The registry is the single source of truth -
-the engine, the rules layer and the UI all read from here.
-"""
 
 from __future__ import annotations
 
@@ -271,15 +265,6 @@ def label(key: str, lang: str = "de") -> str:
 
 
 def folder_name(key: str, lang: str = "de") -> str:
-    """The physical folder name for a category.
-
-    IMPORTANT: `lang` is accepted for call-site compatibility but IGNORED.
-    The folder on disk must never change when the user switches the interface
-    language - otherwise flipping to English would scatter every file into a
-    second, empty tree (Dokumente/ -> Documents/) and look like data loss.
-    Only the *labels* in the UI are translated; folders keep their German v1
-    names so existing installs stay intact.
-    """
     cat = get(key)
     return cat.folder_de if cat else str(key)
 

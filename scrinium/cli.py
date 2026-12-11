@@ -1,13 +1,3 @@
-"""Command line interface.
-
-Lets Scrinium run headless (Task Scheduler, shortcut, cron-like), which is the
-most robust form of "automatic sorting" - no GUI, no tray, no dependencies
-beyond the stdlib.
-
-    scrinium --once                 # sort now, print a summary
-    scrinium --dry-run              # show what would happen, move nothing
-    scrinium --source D:\\Downloads --lang en --json
-"""
 
 from __future__ import annotations
 
@@ -18,7 +8,6 @@ import sys
 
 
 def _force_utf8_stdio() -> None:
-    """Ask the interpreter to use UTF-8 for stdout/stderr where supported."""
     for stream_name in ("stdout", "stderr"):
         stream = getattr(sys, stream_name, None)
         if stream is None:
@@ -39,19 +28,12 @@ _FOLD = {
 
 
 def _ascii_safe(text: str) -> str:
-    """Fold text to cp1252-printable characters.
-
-    The GUI can render emoji, but a console build (or a redirect into a
-    cp1252 pipe) cannot. Replacing rather than raising keeps the CLI usable
-    when stdout is not a real UTF-8 terminal.
-    """
     for src, dst in _FOLD.items():
         text = text.replace(src, dst)
     return text.encode("cp1252", "replace").decode("cp1252")
 
 
 def out(text: str = "") -> None:
-    """print() that can never raise UnicodeEncodeError."""
     line = _ascii_safe(str(text)) + "\n"
     try:
         sys.stdout.write(line)

@@ -1,10 +1,3 @@
-"""customtkinter theming.
-
-Fixes the v1 bugs where a custom accent colour was silently replaced by the
-preset on save and never applied at all. Here the accent is stored verbatim,
-and :func:`apply` is always called after a save so the change is visible
-immediately.
-"""
 
 from __future__ import annotations
 
@@ -54,7 +47,6 @@ def darken(hexcol: str, factor: float = 0.72) -> str:
 
 
 def relative_luminance(hexcol: str) -> float:
-    """WCAG contrast helper - used to pick readable foreground colours."""
     def chan(c: int) -> float:
         c = c / 255.0
         return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
@@ -64,7 +56,6 @@ def relative_luminance(hexcol: str) -> float:
 
 
 def on_color(hexcol: str) -> str:
-    """Black or white - whichever reads better on `hexcol`."""
     return "#000000" if relative_luminance(hexcol) > 0.45 else "#FFFFFF"
 
 
@@ -89,7 +80,6 @@ def _swap(obj, mapping: dict):
 
 
 def custom_theme_path(accent: str) -> str:
-    """Write a ctk theme json derived from the built-in one, recoloured."""
     mapping = {
         "#3B8ED0": accent,
         "#1F6AA5": darken(accent, 0.62),
@@ -107,7 +97,6 @@ def custom_theme_path(accent: str) -> str:
 
 
 def apply(appearance: str = "dark", accent: str = "#3B8ED0") -> None:
-    """Apply appearance + accent. Safe to call repeatedly (v1 called it once)."""
     if appearance not in APPEARANCES:
         appearance = "dark"
     try:

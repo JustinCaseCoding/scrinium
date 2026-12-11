@@ -1,11 +1,3 @@
-"""Die eigentliche Sortier-Logik.
-
-Hier passiert die Arbeit. Das Tool (`../__init__.py`) ist nur die
-Schnittstelle zum Scrinium-Rahmen; die Entscheidungen fallen hier.
-
-Wichtig: Das ist ein *eigenstaendiges* Modul. Es kennt Scrinium nicht und
-braucht es nicht - dadurch kann man es ohne den Rahmen testen.
-"""
 
 from __future__ import annotations
 
@@ -92,7 +84,6 @@ class Run:
 
 
 def settings():
-    """Die aktuellen Settings - aus dem Rahmen oder als Standard."""
     try:
         from scrinium import settings as rahmen
         return rahmen.Settings.laden()
@@ -106,7 +97,6 @@ def settings():
 
 
 def category_for(filename: str):
-    """Gibt die Kategorie zurueck, oder None wenn unbekannt."""
     if filename.lower() in PROTECTED:
         return None
     endung = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
@@ -123,7 +113,6 @@ def is_incomplete(filename: str) -> bool:
 
 
 def is_too_new(path: str, min_age: int) -> tuple:
-    """Zu neu? Dann nicht anfassen - sonst verschiebt man halbe Dateien."""
     try:
         alter = time.time() - os.path.getmtime(path)
     except OSError:
@@ -134,7 +123,6 @@ def is_too_new(path: str, min_age: int) -> tuple:
 
 
 def check_folder(folder: str) -> tuple:
-    """Kann ueberhaupt gearbeitet werden?"""
     if not folder:
         return False, "kein Ordner eingestellt"
     if not os.path.isdir(folder):
@@ -145,11 +133,6 @@ def check_folder(folder: str) -> tuple:
 
 
 def plan_folder(folder: str, cfg=None) -> Plan | None:
-    """Sagt voraus, was passieren wuerde. Bewegt keine Datei.
-
-    Das ist der wichtigste Teil: erst nachsehen, dann tun. So kann nie
-    etwas schiefgehen, ohne dass es vorher sichtbar war.
-    """
     cfg = cfg or settings()
     min_age = getattr(cfg, "downloads_min_age", 30)
 
@@ -211,7 +194,6 @@ def plan_folder(folder: str, cfg=None) -> Plan | None:
 
 
 def _free_name(path: str, _zaehler: int = 1) -> tuple:
-    """Findet einen Namen, den es noch nicht gibt: foto_01.jpg, foto_02..."""
     stamm, endung = os.path.splitext(path)
     i = _zaehler
     while os.path.exists(f"{stamm}_{i:02d}{endung}"):
@@ -220,7 +202,6 @@ def _free_name(path: str, _zaehler: int = 1) -> tuple:
 
 
 def apply_plan(plan: Plan) -> Run:
-    """Führt den Plan aus."""
     lauf = Run(run_id=_run_id(), wann=time.time())
 
     if plan is None or not plan.dateien:
@@ -249,7 +230,6 @@ def _history_file() -> str:
 
 
 def _lauf_speichern(lauf: Run) -> None:
-    """Schreibt den Run in die Liste, damit man ihn undo machen kann."""
     import json
 
     datei = _history_file()
@@ -270,7 +250,6 @@ def _lauf_speichern(lauf: Run) -> None:
 
 
 def list_runs(max_anzahl: int = 20) -> list:
-    """Die letzten Laeufe, neueste zuerst."""
     import json
 
     try:
@@ -284,7 +263,6 @@ def list_runs(max_anzahl: int = 20) -> list:
 
 
 def last_run() -> Run | None:
-    """Der letzte Run, oder None."""
     alle = list_runs(1)
     if not alle:
         return None
@@ -295,11 +273,6 @@ def last_run() -> Run | None:
 
 
 def undo_run(run_id: str) -> tuple:
-    """Verschiebt alle Dateien eines Laufs zurueck.
-
-    Gibt (anzahl, fehlerliste) zurueck. Die leeren Ordner, die dadurch
-    entstehen, werden wieder entfernt - sonst sammeln sie sich mit der Zeit.
-    """
     import shutil
 
     for eintrag in list_runs(1000):

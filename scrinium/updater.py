@@ -1,16 +1,3 @@
-"""Update check against the GitHub Releases API.
-
-Uses only the stdlib (``urllib``) so it works in the frozen exe without extra
-dependencies. The check is anonymous and rate-limited, so it is cached and
-never blocks the UI for long.
-
-Source of truth is the releases feed of the repository:
-
-    https://api.github.com/repos/JustinCase-306/Scrinium/releases/latest
-
-Version comparison is numeric-segment based, so ``2.0.10`` correctly beats
-``2.0.9`` (a plain string compare would get this wrong).
-"""
 
 from __future__ import annotations
 
@@ -34,8 +21,6 @@ UA = f"{APP_NAME}-updater"
 
 
 def parse_version(text: str) -> tuple:
-    """'v2.0.10-beta' -> (2, 0, 10, 'beta'). Sortable, and pre-release loses
-    to the final release of the same number."""
     raw = str(text or "").strip().lstrip("vV")
     m = re.match(r"^(\d+(?:\.\d+)*)", raw)
     nums = tuple(int(p) for p in m.group(1).split(".")) if m else (0,)
@@ -57,12 +42,6 @@ def _get_json(url: str, timeout: int = TIMEOUT):
 
 
 def _fetch_latest() -> dict:
-    """Newest release, drafts excluded.
-
-    `/releases/latest` 404s when *every* release is flagged as a prerelease -
-    which is exactly the case for this repo. So we fall back to the list
-    endpoint and pick the highest version ourselves.
-    """
     try:
         return _get_json(API_LATEST)
     except urllib.error.HTTPError as exc:
@@ -107,11 +86,6 @@ def clear_cache(cfg_dir: str) -> None:
 
 
 def pick_asset(release: dict) -> dict | None:
-    """Prefer a plain windows exe, then the installer.
-
-    Older releases shipped the binaries under the previous product name, so
-    match on the extension and role rather than on a hard-coded name.
-    """
     assets = release.get("assets") or []
     if not assets:
         return None
@@ -130,11 +104,6 @@ def pick_asset(release: dict) -> dict | None:
 
 def check_for_update(cfg_dir: str, current: str | None = None,
                     force: bool = False, lang: str = "de") -> dict:
-    """Returns ``{available, current, version, url, notes, size_h, checked_at}``.
-
-    Never raises: on any failure it reports ``available: False`` and an
-    ``error`` key, so a flaky network can never break the app.
-    """
     from . import VERSION
 
     current = current or VERSION
@@ -195,7 +164,6 @@ def check_for_update(cfg_dir: str, current: str | None = None,
 
 
 def describe(info: dict, lang: str = "de") -> str:
-    """One-line human summary for the log / notification."""
     if info.get("error"):
         return {"de": f"Update-Prüfung fehlgeschlagen: {info['error']}",
                 "en": f"Update check failed: {info['error']}"}[lang]
@@ -208,7 +176,6 @@ def describe(info: dict, lang: str = "de") -> str:
 
 def download_asset(url: str, dest_dir: str, timeout: int = 60,
                    progress=None) -> str | None:
-    """Stream an asset to `dest_dir`. Returns the file path or None."""
     if not url:
         return None
     os.makedirs(dest_dir, exist_ok=True)
@@ -238,10 +205,6 @@ def download_asset(url: str, dest_dir: str, timeout: int = 60,
 
 
 def apply_update(info: dict, install_dir: str, launch: bool = True) -> dict:
-    """Download the newest asset and install it over the current copy.
-
-    Never raises. Returns ``{ok, path, error}``.
-    """
     url = info.get("asset_url") or ""
     if not url:
         return {"ok": False, "path": "", "error": "no asset url"}

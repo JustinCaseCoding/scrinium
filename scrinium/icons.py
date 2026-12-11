@@ -1,10 +1,3 @@
-"""Generate Scrinium's .ico without any image assets in the repo.
-
-Pure-stdlib PNG writer + a hand-rolled ICO container, so the build has no
-Pillow dependency and the icon is reproducible from code.
-
-    python -m scrinium.icons            # writes assets/scrinium.ico
-"""
 
 from __future__ import annotations
 
@@ -22,7 +15,6 @@ GLYPH = (255, 255, 255)
 
 
 def _rounded_alpha(size: int, radius_ratio: float = 0.22) -> list[list[float]]:
-    """Anti-aliased coverage mask for a rounded square."""
     r = size * radius_ratio
     mask = [[0.0] * size for _ in range(size)]
     for y in range(size):
@@ -36,7 +28,6 @@ def _rounded_alpha(size: int, radius_ratio: float = 0.22) -> list[list[float]]:
 
 
 def _arrow_mask(size: int) -> list[list[float]]:
-    """A chunky down-arrow: shaft plus triangular head."""
     m = [[0.0] * size for _ in range(size)]
     shaft_w = max(1, int(size * 0.13))
     top = int(size * 0.22)
@@ -62,7 +53,6 @@ def _arrow_mask(size: int) -> list[list[float]]:
 
 
 def _compose(size: int) -> bytes:
-    """Return raw RGBA rows for one size."""
     cov = _rounded_alpha(size)
     arrow = _arrow_mask(size)
     rows = []

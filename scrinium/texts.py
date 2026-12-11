@@ -1,17 +1,3 @@
-"""Alle sichtbaren Texte an einem Ort.
-
-Tool-Code schreibt KEINEN deutschen oder englischen Text. Er fragt nur:
-
-    sag("downloadsorter.bereit", anzahl=14)
-
-und bekommt den Text fuer die eingestellte Sprache. Eine neue Sprache
-ist eine neue Datei in diesem Ordner - sonst wird nichts angefasst.
-
-So funktioniert das:
-- `language/de.py` ist ein Python-Ordner mit einem grossen Woerterbuch
-- `sag()` schaut dort nach, ersetzt `{platzhalter}` und gibt den Text
-- Fehlt ein Text, steht der Schluessel selbst da - man sieht den Fehler
-"""
 
 from __future__ import annotations
 
@@ -26,7 +12,6 @@ _texte: dict = {}
 
 
 def _lade(language: str) -> dict:
-    """Laedt eine Sprachdatei. Fehlt sie, bleibt die alte aktiv."""
     global _texte
     path = os.path.join(FOLDER, f"{language}.py")
     if not os.path.isfile(path):
@@ -46,7 +31,6 @@ def _lade(language: str) -> dict:
 
 
 def set_language(language: str) -> str:
-    """Wechselt die Sprache. Gibt den echten Namen zurueck."""
     global _aktuelle_sprache
     if language in LANGUAGES:
         _aktuelle_sprache = language
@@ -59,7 +43,6 @@ def language() -> str:
 
 
 def languages() -> tuple:
-    """Welche Sprachen es gibt - aus den Dateien, nicht aus einer Liste."""
     gefunden = []
     try:
         for datei in sorted(os.listdir(FOLDER)):
@@ -71,12 +54,6 @@ def languages() -> tuple:
 
 
 def sag(key: str, **platzhalter) -> str:
-    """Der Text zu einem Schluessel.
-
-    Fehlt er, kommt der Schluessel selbst zurueck - das ist Absicht, damit
-    man beim Testen sofort sieht "ah, der Text fehlt" und nicht "irgendwas
-    Falsches".
-    """
     if not _texte:
         _lade(_aktuelle_sprache)
 
@@ -99,5 +76,4 @@ def sag(key: str, **platzhalter) -> str:
 
 
 def all_keys() -> list:
-    """Welche Texte es gibt - zum Pruefen, ob was fehlt."""
     return sorted(_texte)

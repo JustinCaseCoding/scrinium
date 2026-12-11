@@ -1,17 +1,3 @@
-"""Scrinium - keep your Downloads folder tidy.
-
-A GUI + CLI download sorter with a safety-first design engine:
-
-*   dry-run planning (preview every move before anything happens)
-*   download-completeness detection (never move a half-written file)
-*   full undo journal for every run
-*   17 categories, user-defined extension rules and filename patterns
-*   Windows tray icon, autostart, DE/EN interface
-
-Public entry points::
-
-    from scrinium import App, run_cli, load_config
-"""
 
 from __future__ import annotations
 

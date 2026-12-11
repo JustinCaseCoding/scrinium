@@ -1,9 +1,3 @@
-"""Undo journal - every move Scrinium makes is reversible.
-
-Runs are appended to ``%APPDATA%/Scrinium/history.jsonl`` (JSON lines, so a
-crash can never corrupt earlier entries) and the most recent N runs are also
-mirrored into ``history.json`` for fast GUI access.
-"""
 
 from __future__ import annotations
 
@@ -69,7 +63,6 @@ class HistoryEntry:
 
 
 class History:
-    """Append-only journal with a mirrored, bounded index."""
 
     def __init__(self, cfg_dir: str):
         self.dir = cfg_dir
@@ -87,7 +80,6 @@ class History:
         return out
 
     def _rewrite_journal(self) -> None:
-        """Rebuild the jsonl from the (bounded) index - keeps both in sync."""
         try:
             lines = []
             for e in self.entries[-JOURNAL_CAP:]:
@@ -167,11 +159,6 @@ class History:
         self._rewrite_journal()
 
     def undo(self, run_id: str) -> tuple[int, list[str]]:
-        """Move every file of a run back where it came from.
-
-        Returns ``(restored, errors)``. Files whose destination no longer
-        exists are reported instead of silently skipped.
-        """
         import shutil
 
         entry = self.get(run_id)
@@ -213,12 +200,6 @@ class History:
 
     @staticmethod
     def _cleanup_empty_dirs(entry: HistoryEntry) -> list[str]:
-        """Remove category folders that undo emptied.
-
-        Only touches directories that are (a) empty and (b) inside the source
-        folder we filed from - never a folder the user configured themselves
-        and never anything with contents.
-        """
         removed: list[str] = []
         source = entry.source_dir
         if not source or not os.path.isdir(source):

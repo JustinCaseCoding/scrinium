@@ -1,27 +1,3 @@
-"""Scrinium-Kern: findet Tools und startet sie.
-
-Der Kern weiss NICHT, welche Tools es gibt. Er geht einfach durch
-`tools/` und schaut, was er findet. Ein neuer Ordner mit den richtigen
-Dateien reicht - es muss kein Code geaendert werden.
-
-Ein Tool ist ein Ordner mit mindestens einer Datei `__init__.py`, die
-diese drei Dinge anbietet:
-
-    NAME  = "Downloads-Sortierer"     # Anzeigename
-    def check() -> tuple[bool, str]  # Darf ich starten?
-    def starte() -> dict              # Was ich tue
-
-Was `starte()` zurueckgibt, ist immer gleich aufgebaut:
-
-    {
-        "text":     "14 Dateien einsortiert",        # eine Zeile fuer die Anzeige
-        "actions": [("Rueckgaengig", run_id)],       # was der Nutzer tun kann
-        "data":    {...},                           # Details, falls die UI sie will
-    }
-
-Der Kern muss das nicht verstehen - er zeigt `text` an und bietet `actions`
-als Schaltflaechen an. Das ist der ganze Vertrag.
-"""
 
 from __future__ import annotations
 
@@ -36,30 +12,12 @@ ERFORDERLICH = ("__init__.py",)
 
 
 def base_dir() -> str:
-    """Der Ordner, in dem Scrinium liegt.
-
-    Relativ zum Programm, nicht zum Arbeitsordner. Damit Scrinium aus
-    `C:\\Programme\\Scrinium` genauso running wie aus `D:\\Dokumente\\Scrinium`.
-    """
     if getattr(sys, "frozen", False):
         return os.path.dirname(sys.executable)
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def tools_dir() -> str:
-    """Der Ordner mit den mitgelieferten Werkzeugen.
-
-    Drei Orte, in dieser Reihenfolge:
-
-    1. `_MEIPASS/tools` - dort landen die Daten in der gepackten EXE.
-       `sys._MEIPASS` ist das Verzeichnis, das PyInstaller beim Start
-       entpackt. `base_dir()` zeigt bei einer onefile-EXE auf den Ordner
-       NEBEN der EXE und traf diesen Pfad nicht - deshalb war die
-       Seitenleiste im fertigen Programm leer ("noch nicht da").
-    2. `tools/` neben der EXE - so kann man Werkzeuge nachtragen, ohne
-       die EXE neu zu bauen.
-    3. `tools/` im Projektordner - der Fall waehrend der Entwicklung.
-    """
     kandidaten = []
     if getattr(sys, "frozen", False):
         meipass = getattr(sys, "_MEIPASS", None)
@@ -79,7 +37,6 @@ def tools_dir() -> str:
 
 @dataclass
 class Tool:
-    """Ein geladenes Tool aus `tools/`."""
 
     folder: str
     name: str
@@ -89,18 +46,15 @@ class Tool:
 
     @property
     def path(self) -> str:
-        """Eigener Codepfad - damit das Tool weitere Datei(en) laden kann."""
         if self.folder not in sys.path:
             sys.path.insert(0, self.folder)
         return self.folder
 
     @property
     def id(self) -> str:
-        """Kurzer, stabiler Name fuer Settings."""
         return os.path.basename(self.folder).lstrip("_")
 
     def check(self) -> tuple[bool, str]:
-        """Darf ich starten? Das Tool darf das selbst entscheiden."""
         if self.fehler:
             return False, self.fehler
         pruef = getattr(self.modul, "check", None)
@@ -115,11 +69,6 @@ class Tool:
         return bool(result), ""
 
     def starte(self) -> dict:
-        """Fuehrt das Tool aus und gibt das Standardergebnis zurueck.
-
-        Ein Tool, das kaputt geht, wird NICHT stillschweigend zu
-        `{}`. Es kommt ein sichtbarer Fehler zurueck.
-        """
         if self.fehler:
             return _ergebnis("Kann nicht starten: " + self.fehler, fehler=True)
 
@@ -147,12 +96,6 @@ def _ergebnis(text: str, actions=None, data=None, fehler: bool = False) -> dict:
 
 
 def _normalisiere(roh: dict) -> dict:
-    """Macht aus allem, was ein Tool zurueckgibt, dieselbe Form.
-
-    Ein Tool darf auch nur `{"text": "fertig"}` zurueckgeben - der Rest
-    wird ergaenzt. Fehlt `text`, ist das ein Fehler: ohne Text kann die
-    Oberflaeche nichts anzeigen.
-    """
     text = roh.get("text")
     if not isinstance(text, str) or not text.strip():
         return _ergebnis("Tool hat keinen Text zurueckgegeben.", fehler=True)
@@ -178,7 +121,6 @@ def _normalisiere(roh: dict) -> dict:
 
 
 def _lade(folder: str) -> Tool:
-    """Laedt ein Tool aus einem Ordner."""
     init = os.path.join(folder, "__init__.py")
     wc = Tool(folder=os.path.basename(folder), name=os.path.basename(folder))
     wc.folder = folder
@@ -202,15 +144,6 @@ def _lade(folder: str) -> Tool:
 
 
 def find_tools(folder: str | None = None) -> list[Tool]:
-    """Alle Tools: die mitgelieferten aus `tools/` plus die eigenen.
-
-    Regel: ein Ordner ist ein Tool, wenn er eine `__init__.py` hat.
-    Alles andere wird ignoriert (auch __pycache__ und Textdateien).
-
-    Eigene Werkzeuge kommen aus den Settings. Sie stehen in der
-    Werkzeugleiste genauso wie die mitgelieferten - der Rahmen
-    unterscheidet sie nicht.
-    """
     gefunden = _finde_in(folder or tools_dir())
 
     from .settings import Settings
@@ -236,7 +169,6 @@ def find_tools(folder: str | None = None) -> list[Tool]:
 
 
 def _finde_in(basis: str) -> list[Tool]:
-    """Nur die Werkzeuge in einem Ordner - ohne die eigenen."""
     gefunden: list[Tool] = []
 
     try:
@@ -258,21 +190,12 @@ def _finde_in(basis: str) -> list[Tool]:
 
 
 def reload_tools() -> list[Tool]:
-    """Sucht alle Werkzeuge neu.
-
-    `_lade()` legt nichts in `sys.modules` ab - jedes Modul wird frisch
-    ausgefuehrt. Deshalb gibt es hier keinen Cache zu leeren, sondern
-    nur das alte Modulobjekt aus dem Weg zu raeumen, damit ein
-    geaendertes Werkzeug nicht durch eine alte Kopie im Speicher
-    weiterlaeuft.
-    """
     for name in [n for n in sys.modules if n.startswith("scrinium_tool_")]:
         del sys.modules[name]
     return find_tools()
 
 
 def tool_names() -> list[str]:
-    """Nur die Anzeigenamen - fuer Auswahlfelder usw."""
     return [w.name for w in find_tools()]
 
 

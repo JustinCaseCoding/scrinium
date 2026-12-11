@@ -1,8 +1,3 @@
-"""Configuration: defaults, migration from v1, atomic saves.
-
-Stored at ``%APPDATA%/Scrinium/config.json``. Everything is normalised on load
-so the rest of the app never has to defend against a half-written config.
-"""
 
 from __future__ import annotations
 
@@ -27,7 +22,6 @@ def cfg_path() -> str:
 
 
 def known_downloads_dir() -> str:
-    """Ask Windows where Downloads really is (handles OneDrive redirection)."""
     try:
         import winreg
 
@@ -76,13 +70,6 @@ def default_config() -> dict:
 
 
 def _migrate_v1(cfg: dict) -> dict:
-    """v1 stored `iv` / `new` / `min` / `paths`.
-
-    The guard below deliberately looks at the *legacy* keys only: the target
-    keys (`interval_enabled`, `watch_enabled`) are already present in
-    `default_config()`, so testing for them would always short-circuit and
-    silently drop the user's settings.
-    """
     if not any(k in cfg for k in ("iv", "new", "min")):
         return cfg
     if "iv" in cfg:
@@ -170,7 +157,6 @@ def _sanitize(cfg: dict) -> dict:
 
 
 def _migrate_legacy_file(cfg: dict) -> dict:
-    """Import the v1 repo-adjacent config.json once, so settings survive."""
     try:
         import scrinium
 
@@ -208,13 +194,6 @@ def save_config(cfg: dict) -> str:
 
 def target_dirs(cfg: dict, lang: str | None = None,
                  source_dir: str | None = None) -> dict[str, str]:
-    """Full category -> destination mapping, filling in defaults.
-
-    `source_dir` overrides the configured download folder for the *default*
-    targets. This matters for `--source DIR` and for a temporary source: a
-    relative default must land inside the folder actually being sorted, never
-    in the configured one. Explicit `paths` entries always win.
-    """
     lang = lang or cfg.get("lang", "de")
     dl = norm_path(source_dir) if source_dir else cfg["dl"]
     out = {}

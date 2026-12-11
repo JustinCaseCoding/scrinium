@@ -1,17 +1,3 @@
-"""Testfenster auf den zweiten Monitor schieben.
-
-Der Nutzer arbeitet auf Monitor 1. Wenn ein Test ein Fenster braucht,
-soll das auf Monitor 2 aufgehen - nicht auf dem, vor dem er sitzt.
-
-Deshalb ist die Regel im Gedaechtnis ("keine Fenster aufpoppen lassen")
-so umsetzbar, ohne dass man sie umgehen muss.
-
-Wichtig: MonitorFromPoint + GetMonitorInfo, NICHT EnumDisplayMonitors.
-EnumDisplayMonitors mit selbstgebauten ctypes-Strukturen hat hier
-dreimal Muell geliefert (-217182272 als Koordinate) - die Struktur
-schneidet Windows ab. GetMonitorInfoW mit gesetztem cbSize
-funktioniert und braucht keinen Callback.
-"""
 
 from __future__ import annotations
 
@@ -52,7 +38,6 @@ def monitor_anzahl() -> int:
 
 
 def alle_monitore() -> list[dict]:
-    """Jeden Monitor mit Arbeitsflaeche. Leer, wenn etwas nicht klappt."""
     if not hasattr(ctypes, "windll"):
         return []
     user32 = ctypes.windll.user32
@@ -106,11 +91,6 @@ def alle_monitore() -> list[dict]:
 
 
 def zweiter_monitor_platz() -> tuple[int, int]:
-    """Wo ein Testfenster hingeht. (0, 0) heisst: kein zweiter Monitor.
-
-    Dann darf der Aufrufer KEIN Fenster sichtbar machen - er muss
-    minimiert starten oder ganz auf ein Fenster verzichten.
-    """
     bildschirme = alle_monitore()
     sekundaer = [m for m in bildschirme if not m["primary"]]
     if not sekundaer:
@@ -124,7 +104,6 @@ def zweiter_monitor_platz() -> tuple[int, int]:
 
 
 def passt_auf_zweiten(b_breite: int, b_hoehe: int) -> bool:
-    """Passt ein Fenster dieser Groesse auf Monitor 2?"""
     bildschirme = alle_monitore()
     sekundaer = [m for m in bildschirme if not m["primary"]]
     if not sekundaer:
@@ -137,11 +116,6 @@ def passt_auf_zweiten(b_breite: int, b_hoehe: int) -> bool:
 
 
 def start_auf_zweiten_monitor(b_breite: int, b_hoehe: int) -> tuple[int, int]:
-    """STARTUPINFO fuer einen Prozess, der auf Monitor 2 erscheint.
-
-    Gibt (x, y) zurueck fuer subprocess. Ohne zweiten Monitor (0, 0)
-    und der Aufrufer muss selbst minimieren.
-    """
     platz = zweiter_monitor_platz()
     if platz == (0, 0):
         return (0, 0)

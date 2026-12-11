@@ -1,8 +1,3 @@
-"""Minimal i18n. German and English, no external dependency.
-
-`_()` is bound to the active language on the app instance; the module-level
-`t()` helper is available for pure-logic code and tests.
-"""
 
 from __future__ import annotations
 
@@ -207,7 +202,6 @@ STRINGS: dict[str, dict[str, str]] = {
 
 
 class T:
-    """Tiny translator bound to one language."""
 
     def __init__(self, lang: str = "de"):
         self.lang = lang if lang in STRINGS else "de"

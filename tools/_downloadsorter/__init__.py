@@ -1,17 +1,3 @@
-"""Downloads-Sortierer - das erste Scrinium-Tool.
-
-Ein Tool ist nicht mehr als diese Datei plus die Ordner daneben. Der
-Kern (`scrinium/core.py`) laedt diese Datei und ruft `check()` und
-`starte()`. Er weiss nicht, dass es hier um Dateien und Ordner geht.
-
-Die eigentliche Sortier-Logik liegt nicht hier, sondern in
-`logik/regeln.py` - genau wie ein echtes Programm. Diese Datei ist nur die
-Schnittstelle zum Scrinium-Rahmen.
-
-Was `starte()` zurueckgibt, hat immer dieselbe Form:
-
-    {"text": "...", "actions": [...], "data": {...}}
-"""
 
 from __future__ import annotations
 
@@ -38,24 +24,10 @@ BETA = False
 
 
 def categories() -> list:
-    """Die Zielordner, in die dieses Werkzeug einsortieren kann.
-
-    Das Einstellungsfenster fragt danach, damit der Nutzer bei einer
-    eigenen Regel einen echten Zielordner waehlen kann. Ohne das
-    gaebe es nur eine leere Auswahl.
-
-    Bewusst zurueckgegeben und nicht in settings.py erfunden - der
-    Rahmen kennt die Ordner nicht, das Werkzeug schon.
-    """
     return list(CATEGORIES)
 
 
 def check() -> tuple:
-    """Darf der Sortierer starten?
-
-    Wird aufgerufen, BEVOR der Nutzer auf "Starten" klickt - auch beim
-    Programmstart, um den Zustand anzuzeigen.
-    """
     folder = settings().downloads_folder
     if not folder:
         return False, spr("downloadsorter.kein_ordner")
@@ -65,11 +37,6 @@ def check() -> tuple:
 
 
 def starte() -> dict:
-    """Sortiert einmal.
-
-    Keine Argumente - die Settings kommen aus dem Tool selbst. Das
-    ist Absicht: der Rahmen soll nicht bestimmen, WIE ein Tool arbeitet.
-    """
     ok, grund = check()
     if not ok:
         return {"text": grund, "actions": [], "data": {}, "fehler": True}
@@ -109,12 +76,6 @@ def starte() -> dict:
 
 
 def preview() -> dict:
-    """Was wuerde passieren? Bewegt nichts.
-
-    Die Oberflaeche zeigt das als Liste an, bevor der Nutzer auf
-    "Jetzt sortieren" klickt. Das ist derselbe Plan wie in `starte()` -
-    nur eben nicht ausgefuehrt.
-    """
     ok, grund = check()
     if not ok:
         return {"dateien": [], "geprueft": 0, "fehler": grund}
@@ -151,12 +112,6 @@ def preview() -> dict:
 
 
 def run_action(kennung: str) -> dict:
-    """Fuehrt eine zuvor angebotene Aktion aus.
-
-    Der Rahmen schickt nur die Kennung zurueck, die das Tool selbst
-    vergeben hat - er weiss nicht, was "Rueckgaengig" bedeutet. Eine
-    unbekannte Kennung ist ein Fehler, kein stiller Erfolg.
-    """
     lauf = last_run()
     if lauf is None or lauf.run_id != kennung:
         return {"text": "Dieser Run laesst sich nicht mehr rueckgaengig machen.",
@@ -171,11 +126,6 @@ def run_action(kennung: str) -> dict:
 
 
 def spr(key: str, **platzhalter) -> str:
-    """Ein Text in der eingestellten Sprache.
-
-    Der Weg running ueber den Kern - aber nur, wenn es einer ist. Sonst
-    nehmen wir Deutsch, damit das Tool auch einzeln lauffaehig ist.
-    """
     try:
         from scrinium import texts
         return texts.sag(key, **platzhalter)
@@ -184,17 +134,14 @@ def spr(key: str, **platzhalter) -> str:
 
 
 def verlauf(anzahl: int = 20) -> list:
-    """Die letzten Laeufe, fuer eine Verlaufs-Ansicht."""
     return list_runs(anzahl)
 
 
 def last_action() -> Run | None:
-    """Der letzte Run, fuer einen Undo-Knopf."""
     return last_run()
 
 
 def undo(run_id: str) -> dict:
-    """Macht einen Run undo - gleiches Format wie `starte()`."""
     anzahl, fehler = undo_run(run_id)
     return {
         "text": spr("downloadsorter.zurueck_fertig", anzahl=anzahl),
