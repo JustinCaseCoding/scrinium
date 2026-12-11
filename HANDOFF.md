@@ -100,7 +100,7 @@ Und zwei waren Fehler in **meinen Tests**, nicht im Produkt:
 
 | Prüfung | Ergebnis |
 |---|---|
-| `pytest tests/` (kanonisch) | 288 passed |
+| `pytest tests/` (kanonisch, 11.12.2026) | 336 passed, 13 skipped |
 | Fenster-DOM (echtes Fenster, 41 Dateien) | 22 von 22 |
 | Brücke (Kern + Werkzeug, ohne Fenster) | 31 von 31 |
 | Ad-hoc (main.pyw, Brücke, HTML, Spec, EXE) | 41 von 41 |
@@ -196,6 +196,75 @@ Aus dem ursprünglichen Plan, bewusst gestrichen:
   Modell, das einen Dateinamen festschreibt, muss man abschalten können.
 
 ---
+
+## Nachtrag 11.12.2026
+
+Nachgeholt und gemessen (nicht behauptet):
+
+- **Tests grün**: `336 passed, 13 skipped` statt der hier notierten 288. Fünf
+  Fehlschläge waren reine Linux-Artefakte (Monitor-API per ctypes,
+  Autostart-Registry, PyInstaller-Spec) und sind jetzt per
+  `skipif(sys.platform != "win32")` abgegrenzt, nicht weggerepariert.
+  Neu: `pytest.ini` mit `testpaths = tests` — vorher brach ein nacktes
+  `pytest` an `prototypes/ui/test_ui_integration.py` mit INTERNALERROR.
+- **`build.bat` ist repariert**: es leert jetzt `PYTHONPATH`/`PYTHONHOME`
+  selbst, der Hinweis "erzeugt eine kaputte EXE" ist überholt.
+- **`requirements.txt` ist repariert**: `pywebview>=5.0` statt der alten
+  `customtkinter`/`darkdetect`-Zeilen.
+- **Drei tote Stellen in der Oberfläche gefunden** (alle gefixt):
+  `window.html` las `result.aktionen`, `starte()` liefert `actions` — der
+  Rückgängig-Knopf wurde deshalb nie gerendert. Er rief außerdem
+  `API._action`, die Fassade in `window.py` heißt `action(wid, kennung)`
+  und kannte kein Werkzeug-Argument. Und `bridge.refresh()` benutzte den
+  Namen `window` statt `fenster`, sodass jede Aktualisierung an einem
+  `NameError` im stummen `except` starb.
+- **Neu im Test**: `test_result_card_reads_the_documented_action_key` hält
+  den Schlüssel `actions` fest, damit derselbe Bruch nicht zurückkommt.
+- **Einstellungsdialog**: die JS-Namen (`settings_read`,
+  `settings_remove_tool`, `settings_pick_tool_folder`, …) sind korrekt —
+  `window.Api` übersetzt sie auf die deutschen bridge-Funktionen.
+  `settings_lesen` liefert jetzt zusätzlich `an` und `beta` je Werkzeug,
+  sonst stand jeder Schalter im Dialog auf "aus".
+- **Noch offen**: `engine.py`/`rules.py`/`categories.py` stehen unverändert
+  neben `tools/_downloadsorter`. Das ist eine Entscheidung, keine Mechanik.
+
+## Nachtrag 11.12.2026 (später): Watcher verdrahtet, `.tol`-Pakete
+
+**Automatisch sortieren.** `watcher.py` bleibt als Baustein liegen, aber der
+Watcher hängt jetzt am Werkzeug-Vertrag statt an der alten CLI-Engine. In
+`bridge.py` läuft ein Hintergrund-Thread (`auto_wache_starten`, gestartet beim
+ersten `state()`), der alle drei Sekunden den Downloadordner über
+`watcher.Snapshot` ansieht und nur dann das Werkzeug startet, wenn wirklich
+etwas Neues fertig ist.
+
+- Doppelte Sicherung: `downloads_on_new_files` schaltet das *Hinsehen*,
+  `downloads_auto_apply` (neu, Standard **aus**) das *Bewegen*. Ohne das
+  zweite Feld hätte Scrinium Dateien verschoben, bevor der Nutzer den
+  Vorschau-Grundsatz je bestätigt hat.
+- Der erste Blick merkt sich nur den Bestand — ein frisch gestartetes
+  Scrinium sortiert nicht rückwirkend den ganzen Ordner.
+- Halb geladene Dateien (`.crdownload`, `.part`, `.partial`, `.tmp`, …)
+  zählen nie als fertig, auch wenn der Zeitstempel schon alt ist.
+- Schalter im Einstellungsdialog: Abschnitt „Automatik".
+
+**`.tol`-Pakete** (`scrinium/paket.py`): ZIP mit `tool.json`
+(`id`, `name`, `version`, optional `beta`) und `__init__.py`. Der Importer
+prüft Manifest, Pfade (`..`, absolut, `\`, Laufwerksbuchstaben), Dateitypen
+(nur `.py .json .md .txt .svg .png .ico .csv`, kein `__pycache__`) und Größe,
+entpackt nach `%APPDATA%\Scrinium\tools\<id>` und trägt den Ordner in die
+Einstellungen ein. Nichts wird beim Installieren ausgeführt. `paket.packen()`
+baut aus einem Werkzeugordner ein Paket (für Tests und Werkzeugbau).
+Der Knopf „+ Add Tool“ öffnet jetzt einen Dateidialog statt eines
+Ordnerdialogs.
+
+**Zwei tote Knöpfe weniger:** `window.close()` schließt in pywebview kein
+Fenster — der Dialog schließt jetzt über `Api.close_settings()`; das
+ungenutzte `<input type="file">` in `settings.html` ist entfernt.
+
+**Tests**: 371 (358 pass, 13 skip on Linux) — neu `tests/test_auto_watch.py`
+und `tests/test_tool_package.py`. Der Watcher wurde zusätzlich headless
+gegen einen echten Ordner geprüft (Baseline, fertige Datei,
+`.crdownload`, Schalter aus, Hinsehen aus).
 
 ## Ein Hinweis zum Git-Stand
 
