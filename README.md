@@ -184,4 +184,5 @@ Project-specific rules live in `.hermes.md`.
 
 ## License
 
-MIT
+GNU Affero General Public License v3.0 (AGPL-3.0) — see [LICENSE](LICENSE).
+Copyright (c) 2026 Justin Case.
