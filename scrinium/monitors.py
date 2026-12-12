@@ -37,7 +37,7 @@ def monitor_count() -> int:
         return 1
 
 
-def alle_monitore() -> list[dict]:
+def all_monitors() -> list[dict]:
     if not hasattr(ctypes, "windll"):
         return []
     user32 = ctypes.windll.user32
@@ -91,7 +91,7 @@ def alle_monitore() -> list[dict]:
 
 
 def second_monitor_slot() -> tuple[int, int]:
-    screens = alle_monitore()
+    screens = all_monitors()
     secondary = [m for m in screens if not m["primary"]]
     if not secondary:
         return (0, 0)
@@ -104,7 +104,7 @@ def second_monitor_slot() -> tuple[int, int]:
 
 
 def fits_on_second(width: int, height: int) -> bool:
-    screens = alle_monitore()
+    screens = all_monitors()
     secondary = [m for m in screens if not m["primary"]]
     if not secondary:
         return False
@@ -115,7 +115,7 @@ def fits_on_second(width: int, height: int) -> bool:
     return (x + 60 + width <= r) and (y + 60 + height <= b)
 
 
-def start_auf_zweiten_monitor(width: int, height: int) -> tuple[int, int]:
+def start_on_second_monitor(width: int, height: int) -> tuple[int, int]:
     slot = second_monitor_slot()
     if slot == (0, 0):
         return (0, 0)
@@ -126,10 +126,10 @@ def start_auf_zweiten_monitor(width: int, height: int) -> tuple[int, int]:
 
 
 if __name__ == "__main__":
-    screens = alle_monitore()
+    screens = all_monitors()
     print(f"{len(screens)} Monitor(e)")
     for i, m in enumerate(screens, 1):
         x, y, r, b = m["work"]
         print(f"  {i} {'PRIMÄR' if m['primary'] else 'sekundär'}: "
               f"({x}, {y}) bis ({r}, {b}) = {r - x} x {b - y}")
-    print(f"Testfenster 1280x820 -> {start_auf_zweiten_monitor(1280, 820)}")
+    print(f"Testfenster 1280x820 -> {start_on_second_monitor(1280, 820)}")

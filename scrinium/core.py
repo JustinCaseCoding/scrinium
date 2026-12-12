@@ -8,7 +8,7 @@ import traceback
 from dataclasses import dataclass, field
 from typing import Any
 
-ERFORDERLICH = ("__init__.py",)
+REQUIRED = ("__init__.py",)
 
 
 def base_dir() -> str:
@@ -18,21 +18,21 @@ def base_dir() -> str:
 
 
 def tools_dir() -> str:
-    kandidaten = []
+    candidates = []
     if getattr(sys, "frozen", False):
-        meipass = getattr(sys, "_MEIPASS", None)
-        if meipass:
-            kandidaten.append(os.path.join(meipass, "tools"))
-        kandidaten.append(os.path.join(os.path.dirname(sys.executable),
+        bundle = getattr(sys, "_MEIPASS", None)
+        if bundle:
+            candidates.append(os.path.join(bundle, "tools"))
+        candidates.append(os.path.join(os.path.dirname(sys.executable),
                                        "tools"))
-    kandidaten.append(os.path.join(base_dir(), "tools"))
+    candidates.append(os.path.join(base_dir(), "tools"))
 
-    for pfad in kandidaten:
-        if os.path.isdir(pfad):
-            return pfad
+    for path in candidates:
+        if os.path.isdir(path):
+            return path
 
-    os.makedirs(kandidaten[-1], exist_ok=True)
-    return kandidaten[-1]
+    os.makedirs(candidates[-1], exist_ok=True)
+    return candidates[-1]
 
 
 @dataclass
@@ -42,7 +42,7 @@ class Tool:
     name: str
     modul: Any = None
     beta: bool = False
-    fehler: str = ""
+    error: str = ""
 
     @property
     def path(self) -> str:
@@ -55,13 +55,13 @@ class Tool:
         return os.path.basename(self.folder).lstrip("_")
 
     def check(self) -> tuple[bool, str]:
-        if self.fehler:
-            return False, self.fehler
-        pruef = getattr(self.modul, "check", None)
-        if not callable(pruef):
+        if self.error:
+            return False, self.error
+        check_fn = getattr(self.modul, "check", None)
+        if not callable(check_fn):
             return True, ""
         try:
-            result = pruef()
+            result = check_fn()
         except Exception:
             return False, "check() ist abgestuerzt"
         if isinstance(result, tuple) and len(result) == 2:
@@ -69,124 +69,124 @@ class Tool:
         return bool(result), ""
 
     def starte(self) -> dict:
-        if self.fehler:
-            return _ergebnis("Kann nicht starten: " + self.fehler, fehler=True)
+        if self.error:
+            return _result("Kann nicht starten: " + self.error, error=True)
 
-        starte = getattr(self.modul, "starte", None)
-        if not callable(starte):
-            return _ergebnis(
-                f"'{self.name}' hat keine starte()-Funktion.", fehler=True)
+        start = getattr(self.modul, "start", None) or getattr(self.modul, "starte", None)
+        if not callable(start):
+            return _result(
+                f"'{self.name}' hat keine starte()-Funktion.", error=True)
 
         try:
-            roh = starte()
+            raw = start()
         except Exception:
-            self.fehler = traceback.format_exc(limit=2).strip().splitlines()[-1]
-            return _ergebnis(f"'{self.name}' ist abgestuerzt: {self.fehler}",
-                             fehler=True)
+            self.error = traceback.format_exc(limit=2).strip().splitlines()[-1]
+            return _result(f"'{self.name}' ist abgestuerzt: {self.error}",
+                           error=True)
 
-        if not isinstance(roh, dict):
-            return _ergebnis(
-                f"'{self.name}' hat das falsche Format zurueckgegeben.", fehler=True)
-        return _normalisiere(roh)
+        if not isinstance(raw, dict):
+            return _result(
+                f"'{self.name}' hat das falsche Format zurueckgegeben.", error=True)
+        return _normalize(raw)
 
 
-def _ergebnis(text: str, actions=None, data=None, fehler: bool = False) -> dict:
+def _result(text: str, actions=None, data=None, error: bool = False) -> dict:
     return {"text": text, "actions": list(actions or []),
-            "data": dict(data or {}), "fehler": fehler}
+            "data": dict(data or {}), "fehler": error}
 
 
-def _normalisiere(roh: dict) -> dict:
-    text = roh.get("text")
+def _normalize(raw: dict) -> dict:
+    text = raw.get("text")
     if not isinstance(text, str) or not text.strip():
-        return _ergebnis("Tool hat keinen Text zurueckgegeben.", fehler=True)
+        return _result("Tool hat keinen Text zurueckgegeben.", error=True)
 
-    actions = roh.get("actions") or []
+    actions = raw.get("actions") or []
     if not isinstance(actions, (list, tuple)):
         actions = []
 
-    saubere_aktionen = []
+    clean_actions = []
     for a in actions:
         if isinstance(a, (str, bytes)):
             continue
         try:
-            beschriftung, kennung = a[0], a[1]
+            label, key = a[0], a[1]
         except (TypeError, IndexError, KeyError):
             continue
-        saubere_aktionen.append((str(beschriftung), kennung))
+        clean_actions.append((str(label), key))
 
-    data = roh.get("data")
-    return _ergebnis(text, saubere_aktionen,
-                     data if isinstance(data, dict) else {},
-                     bool(roh.get("fehler")))
+    data = raw.get("data")
+    return _result(text, clean_actions,
+                   data if isinstance(data, dict) else {},
+                   bool(raw.get("error", raw.get("fehler", False))))
 
 
-def _lade(folder: str) -> Tool:
+def _load(folder: str) -> Tool:
     init = os.path.join(folder, "__init__.py")
-    wc = Tool(folder=os.path.basename(folder), name=os.path.basename(folder))
-    wc.folder = folder
+    tool = Tool(folder=os.path.basename(folder),
+                name=os.path.basename(folder))
 
     try:
         spec = importlib.util.spec_from_file_location(
-            f"scrinium_tool_{wc.id}", init)
+            f"scrinium_tool_{tool.id}", init)
         if spec is None or spec.loader is None:
-            wc.fehler = "kein Python-Modul"
-            return wc
-        modul = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(modul)
+            tool.error = "kein Python-Modul"
+            return tool
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
     except Exception:
-        wc.fehler = traceback.format_exc(limit=1).strip().splitlines()[-1]
-        return wc
+        tool.error = traceback.format_exc(limit=1).strip().splitlines()[-1]
+        return tool
 
-    wc.modul = modul
-    wc.name = str(getattr(modul, "NAME", wc.id))
-    wc.beta = bool(getattr(modul, "BETA", False))
-    return wc
+    tool.modul = module
+    tool.name = str(getattr(module, "NAME", tool.id))
+    tool.beta = bool(getattr(module, "BETA", False))
+    return tool
 
 
 def find_tools(folder: str | None = None) -> list[Tool]:
-    gefunden = _finde_in(folder or tools_dir())
+    found = _find_in(folder or tools_dir())
 
     from .settings import Settings
 
     try:
-        e = Settings.load()
+        cfg = Settings.load()
     except Exception:
-        e = None
+        cfg = None
 
-    if e is not None:
-        bekannt = {os.path.normcase(w.folder) for w in gefunden}
-        for eintrag in e.own_tools:
-            pfad = eintrag.get("path") if isinstance(eintrag, dict) else None
-            if not pfad or not os.path.isdir(pfad):
+    if cfg is not None:
+        seen = {os.path.normcase(t.folder) for t in found}
+        for entry in cfg.own_tools:
+            path = entry.get("path") if isinstance(entry, dict) else None
+            if not path or not os.path.isdir(path):
                 continue
-            if os.path.normcase(os.path.abspath(pfad)) in bekannt:
+            if os.path.normcase(os.path.abspath(path)) in seen:
                 continue
-            gefunden.append(_lade(pfad))
-            bekannt.add(os.path.normcase(os.path.abspath(pfad)))
+            found.append(_load(path))
+            seen.add(os.path.normcase(os.path.abspath(path)))
 
-    gefunden.sort(key=lambda w: w.name.lower())
-    return gefunden
+    found.sort(key=lambda t: t.name.lower())
+    return found
 
 
-def _finde_in(basis: str) -> list[Tool]:
-    gefunden: list[Tool] = []
+def _find_in(base: str) -> list[Tool]:
+    found: list[Tool] = []
 
     try:
-        eintraege = sorted(os.listdir(basis))
+        entries = sorted(os.listdir(base))
     except OSError:
-        return gefunden
+        return found
 
-    for eintrag in eintraege:
-        path = os.path.join(basis, eintrag)
+    for entry in entries:
+        path = os.path.join(base, entry)
         if not os.path.isdir(path):
             continue
-        if eintrag.startswith((".", "__")):
+        if entry.startswith((".", "__")):
             continue
-        if not os.path.isfile(os.path.join(path, ERFORDERLICH[0])):
+        if not os.path.isfile(os.path.join(path, REQUIRED[0])):
             continue
-        gefunden.append(_lade(path))
+        found.append(_load(path))
 
-    return gefunden
+    return found
 
 
 def reload_tools() -> list[Tool]:
@@ -196,13 +196,13 @@ def reload_tools() -> list[Tool]:
 
 
 def tool_names() -> list[str]:
-    return [w.name for w in find_tools()]
+    return [t.name for t in find_tools()]
 
 
 if __name__ == "__main__":
     print(f"Tools in {tools_dir()}:")
-    for w in find_tools():
-        state = "bereit" if w.check()[0] else f"blockiert: {w.check()[1]}"
-        print(f"  {'[beta]' if w.beta else '      '} {w.name:<26} {state}")
+    for t in find_tools():
+        state = "bereit" if t.check()[0] else f"blockiert: {t.check()[1]}"
+        print(f"  {'[beta]' if t.beta else '      '} {t.name:<26} {state}")
     if not find_tools():
         print("  (keine)")
