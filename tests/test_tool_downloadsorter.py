@@ -211,9 +211,9 @@ def test_tool_returns_standard_shape(tmp_path, monkeypatch):
     _write_cfg(tmp_path)
     w = {x.id: x for x in core.find_tools()}['downloadsorter']
     assert w.check()[0] is True
-    result = w.starte()
-    assert set(result) == {'text', 'actions', 'data', 'fehler'}
-    assert result['fehler'] is False
+    result = w.start()
+    assert set(result) == {'text', 'actions', 'data', 'error'}
+    assert result['error'] is False
     assert '2' in result['text']
     assert len(result['actions']) == 1, 'nach dem Sortieren muss Undo da sein'
     assert result['actions'][0][0], 'die Aktion braucht einen sichtbaren Text'
@@ -244,21 +244,20 @@ def test_tool_readable_in_both_languages(tmp_path, monkeypatch):
         texts.set_language(language)
         _write_cfg(d, language=language)
         try:
-            result = w.starte()
+            result = w.start()
             assert text in result['text'], f"[{language}] {result['text']}"
             assert result['actions'][0][0] == action, result['actions']
         finally:
             texts.set_language('de')
 
 def _cfg(tmp_path, min_age=0):
-
     class _C:
         downloads_min_age = min_age
     return _C()
 
 def _write_cfg(base, language='de', path=None):
     import scrinium.settings as settings
-    dst = path or str(base).replace('\\', '/')
+    dst = path or str(base).replace('\\\\', '/')
     with open(settings.config_path(), 'w', encoding='utf-8') as fh:
         json.dump({'language': language, 'downloads_folder': dst, 'downloads_min_age': 0}, fh)
 

@@ -40,7 +40,7 @@ class Tool:
 
     folder: str
     name: str
-    modul: Any = None
+    module: Any = None
     beta: bool = False
     error: str = ""
 
@@ -57,7 +57,7 @@ class Tool:
     def check(self) -> tuple[bool, str]:
         if self.error:
             return False, self.error
-        check_fn = getattr(self.modul, "check", None)
+        check_fn = getattr(self.module, "check", None)
         if not callable(check_fn):
             return True, ""
         try:
@@ -68,14 +68,14 @@ class Tool:
             return bool(result[0]), str(result[1])
         return bool(result), ""
 
-    def starte(self) -> dict:
+    def start(self) -> dict:
         if self.error:
             return _result("Kann nicht starten: " + self.error, error=True)
 
-        start = getattr(self.modul, "start", None) or getattr(self.modul, "starte", None)
+        start = getattr(self.module, "start", None) or getattr(self.module, "starte", None)
         if not callable(start):
             return _result(
-                f"'{self.name}' hat keine starte()-Funktion.", error=True)
+                f"'{self.name}' hat keine start()-Funktion.", error=True)
 
         try:
             raw = start()
@@ -92,7 +92,7 @@ class Tool:
 
 def _result(text: str, actions=None, data=None, error: bool = False) -> dict:
     return {"text": text, "actions": list(actions or []),
-            "data": dict(data or {}), "fehler": error}
+            "data": dict(data or {}), "error": error}
 
 
 def _normalize(raw: dict) -> dict:
@@ -137,14 +137,19 @@ def _load(folder: str) -> Tool:
         tool.error = traceback.format_exc(limit=1).strip().splitlines()[-1]
         return tool
 
-    tool.modul = module
+    tool.module = module
     tool.name = str(getattr(module, "NAME", tool.id))
     tool.beta = bool(getattr(module, "BETA", False))
     return tool
 
 
 def find_tools(folder: str | None = None) -> list[Tool]:
+    explicit = folder is not None
     found = _find_in(folder or tools_dir())
+
+    if explicit:
+        found.sort(key=lambda t: t.name.lower())
+        return found
 
     from .settings import Settings
 
@@ -163,6 +168,12 @@ def find_tools(folder: str | None = None) -> list[Tool]:
                 continue
             found.append(_load(path))
             seen.add(os.path.normcase(os.path.abspath(path)))
+
+    # one id, one entry: own_tools are appended last, so they win
+    by_id: dict[str, Tool] = {}
+    for tool in found:
+        by_id[tool.id] = tool
+    found = list(by_id.values())
 
     found.sort(key=lambda t: t.name.lower())
     return found

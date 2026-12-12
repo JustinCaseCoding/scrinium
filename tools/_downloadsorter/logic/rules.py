@@ -1,23 +1,18 @@
-
 from __future__ import annotations
-
 import os
 import sys
 import time
 from dataclasses import dataclass, field
-
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _ROOT = os.path.dirname(os.path.dirname(_HERE))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
-
 
 @dataclass(frozen=True)
 class Category:
     name: str
     folder: str
     exts: tuple
-
 
 CATEGORIES: tuple = (
     Category("Bilder", "Bilder",
@@ -50,7 +45,6 @@ for _cat in CATEGORIES:
 INCOMPLETE = (".crdownload", ".part", ".partial", ".tmp", ".download", ".opdownload")
 PROTECTED = ("desktop.ini", "thumbs.db", ".ds_store")
 
-
 @dataclass
 class FilePlan:
     src: str
@@ -58,7 +52,6 @@ class FilePlan:
     category: str
     size: int
     renamed: bool = False
-
 
 @dataclass
 class Plan:
@@ -73,7 +66,6 @@ class Plan:
     @property
     def bytes(self) -> int:
         return sum(d.size for d in self.files)
-
 
 @dataclass
 class Run:
@@ -135,53 +127,42 @@ def check_folder(folder: str) -> tuple:
 def plan_folder(folder: str, cfg=None) -> Plan | None:
     cfg = cfg or settings()
     min_age = getattr(cfg, "downloads_min_age", 30)
-
     plan = Plan(folder=folder)
     if not folder or not os.path.isdir(folder):
         return plan
-
     try:
         names = sorted(os.listdir(folder))
     except OSError as exc:
         plan.skipped.append(("(folder)", str(exc)))
         return plan
-
     taken: set = set()
-
     for name in names:
         path = os.path.join(folder, name)
-
         if not os.path.isfile(path):
             continue
         if is_incomplete(name):
             plan.skipped.append((name, "Download laeuft noch"))
             continue
-
         ok, why = is_too_new(path, min_age)
         if not ok:
             plan.skipped.append((name, why))
             continue
-
         cat = category_for(name)
         if cat is None:
             plan.skipped.append((name, "keine Kategorie"))
             continue
-
         dst = os.path.join(folder, cat.folder, name)
         renamed = False
         if os.path.exists(dst):
             dst, renamed = _free_name(dst)
-
         key = os.path.normcase(os.path.abspath(dst))
         if key in taken:
             dst, renamed = _free_name(dst, _start=2)
         taken.add(os.path.normcase(os.path.abspath(dst)))
-
         try:
             size = os.path.getsize(path)
         except OSError:
             size = 0
-
         plan.files.append(FilePlan(
             src=os.path.abspath(path),
             dst=os.path.abspath(dst),
@@ -189,7 +170,6 @@ def plan_folder(folder: str, cfg=None) -> Plan | None:
             size=size,
             renamed=renamed,
         ))
-
     return plan
 
 
@@ -203,10 +183,8 @@ def _free_name(path: str, _start: int = 1) -> tuple:
 
 def apply_plan(plan: Plan) -> Run:
     run = Run(run_id=_run_id(), when=time.time())
-
     if plan is None or not plan.files:
         return run
-
     for item in plan.files:
         try:
             os.makedirs(os.path.dirname(item.dst), exist_ok=True)
@@ -214,7 +192,6 @@ def apply_plan(plan: Plan) -> Run:
             run.moved.append((item.src, item.dst))
         except Exception as exc:
             run.error = str(exc)
-
     _save_run(run)
     return run
 
@@ -231,17 +208,14 @@ def _history_file() -> str:
 
 def _save_run(run: Run) -> None:
     import json
-
     filename = _history_file()
     runs = list_runs(500)
-
     runs.append({
         "run_id": run.run_id,
-        "wann": run.when,
+        "when": run.when,
         "moved": [[q, t] for q, t in run.moved],
-        "fehler": run.error,
+        "error": run.error,
     })
-
     try:
         with open(filename, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(runs[-500:], fh, indent=1, ensure_ascii=False)
@@ -251,7 +225,6 @@ def _save_run(run: Run) -> None:
 
 def list_runs(limit: int = 20) -> list:
     import json
-
     try:
         with open(_history_file(), "r", encoding="utf-8") as fh:
             data = json.load(fh)
@@ -267,22 +240,19 @@ def last_run() -> Run | None:
     if not runs:
         return None
     rec = runs[0]
-    return Run(run_id=rec.get("run_id", ""), when=rec.get("wann", 0),
+    return Run(run_id=rec.get("run_id", ""), when=rec.get("wann", 0) or rec.get("when", 0),
                moved=[tuple(x) for x in rec.get("moved", [])],
-               error=rec.get("fehler", ""))
+               error=rec.get("error") or rec.get("fehler", ""))
 
 
 def undo_run(run_id: str) -> tuple:
     import shutil
-
     for rec in list_runs(1000):
         if rec.get("run_id") != run_id:
             continue
-
         count = 0
         errors = []
         empty_dirs = set()
-
         for src, dst in reversed(rec.get("moved", [])):
             if not os.path.exists(dst):
                 errors.append(f"nicht mehr da: {os.path.basename(dst)}")
@@ -301,23 +271,19 @@ def undo_run(run_id: str) -> tuple:
                 count += 1
             except Exception as exc:
                 errors.append(f"{os.path.basename(dst)}: {exc}")
-
         for folder in empty_dirs:
             try:
                 if os.path.isdir(folder) and not os.listdir(folder):
                     os.rmdir(folder)
             except OSError:
                 pass
-
         _mark_run(run_id)
         return count, errors
-
     return 0, [f"Unbekannter Run: {run_id}"]
 
 
 def _mark_run(run_id: str) -> None:
     import json
-
     filename = _history_file()
     try:
         with open(filename, "r", encoding="utf-8") as fh:
