@@ -491,6 +491,48 @@ def werkzeug_paket_installieren(pfad: str) -> dict:
     return ergebnis
 
 
+def catalog_read() -> dict:
+    from . import katalog
+
+    ok, message, rows = katalog.load()
+    return {'ok': ok, 'meldung': message, 'entries': _mark_installed(rows)}
+
+
+def _mark_installed(rows: list[dict]) -> list[dict]:
+    present = {tool.get('id') for tool in _read_state()['tools']}
+    for row in rows:
+        row['installed'] = row['id'] in present
+    return rows
+
+
+def catalog_install(ident: str) -> dict:
+    import shutil
+    import tempfile
+
+    from . import katalog
+
+    ok, message, rows = katalog.load()
+    if not ok:
+        return {'ok': False, 'meldung': message, 'entries': []}
+
+    entry = next((row for row in rows if row['id'] == ident), None)
+    if entry is None:
+        return {'ok': False, 'meldung': 'UNBEKANNT', 'entries': rows}
+
+    folder = tempfile.mkdtemp(prefix='scrinium_catalog_')
+    path = os.path.join(folder, entry['asset'])
+    try:
+        ok, message = katalog.download(entry, path)
+        if not ok:
+            return {'ok': False, 'meldung': message, 'entries': rows}
+        result = werkzeug_paket_installieren(path)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+    result['entries'] = _mark_installed(rows)
+    return result
+
+
 def fenster_schliessen() -> str:
     """Closes the settings window - JS `window.close()` does not do it."""
     try:
