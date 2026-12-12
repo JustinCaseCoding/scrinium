@@ -131,7 +131,7 @@ def run_action(run_id: str) -> dict:
 def say(key: str, **tokens) -> str:
     try:
         from scrinium import texts
-        return texts.sag(key, **tokens)
+        return texts.say(key, **tokens)
     except Exception:
         return f'<{key}>'
 

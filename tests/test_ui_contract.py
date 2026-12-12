@@ -32,13 +32,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRINIUM = os.path.join(ROOT, "scrinium")
 
 
-def lies(*teile: str) -> str:
-    return open(os.path.join(ROOT, *teile), encoding="utf-8").read()
+def read(*parts: str) -> str:
+    return open(os.path.join(ROOT, *parts), encoding="utf-8").read()
 
 
-def js_teil(datei: str) -> str:
+def js_part(name: str) -> str:
     """Only the <script> block - statements about the behaviour of the page."""
-    s = lies("scrinium", datei)
+    s = read("scrinium", name)
     i = s.rfind("<script>")
     return s[i:] if i >= 0 else ""
 
@@ -48,60 +48,57 @@ def js_teil(datei: str) -> str:
 # --------------------------------------------------------------------------
 def test_window_reads_the_keys_python_sends():
     """window.html must not invent keys (sprache vs language)."""
-    bridge = lies("scrinium", "bridge.py")
-    m = re.search(r"ZUSTAND\[.settings.\] = \{(.*?)\}", bridge, re.S)
-    assert m, "die settings-Struktur wurde nicht gefunden"
-    geliefert = set(re.findall(r"'(\w+)':", m.group(1)))
+    bridge = read("scrinium", "bridge.py")
+    m = re.search(r"STATE\[.settings.\] = \{(.*?)\}", bridge, re.S)
+    assert m, "settings structure not found"
+    sent = set(re.findall(r"['\"](\w+)['\"]:", m.group(1)))
 
-    gelesen = set(re.findall(r"settings\.(\w+)", js_teil("window.html")))
-    fehlend = gelesen - geliefert
-    assert not fehlend, (
-        f"window.html liest Schluessel, die Python nicht liefert: "
-        f"{sorted(fehlend)}   (Python liefert: {sorted(geliefert)})")
+    used = set(re.findall(r"settings\.(\w+)", js_part("window.html")))
+    missing = used - sent
+    assert not missing, (
+        f"window.html reads keys python does not send: "
+        f"{sorted(missing)}   (python sends: {sorted(sent)})")
 
 
-def test_window_does_not_read_sprache():
+def test_window_does_not_read_the_old_key():
     """The concrete bug, so it does not come back."""
-    assert "settings.sprache" not in js_teil("window.html")
+    assert "settings.sprache" not in js_part("window.html")
 
 
 def test_settings_window_reads_the_keys_python_sends():
-    """The same for settings.html against settings_lesen()."""
-    bridge = lies("scrinium", "bridge.py")
-    # what settings_lesen() contains according to its return value
-    block = bridge[bridge.find("def settings_lesen"):]
+    """The same for settings.html against settings_read()."""
+    bridge = read("scrinium", "bridge.py")
+    block = bridge[bridge.find("def settings_read"):]
     block = block[:block.find("\ndef ")]
-    geliefert = set(re.findall(r'"(\w+)":', block))
+    sent = set(re.findall(r"['\"](\w+)['\"]:", block))
 
-    gelesen = set(re.findall(r"\b(?:d|dat|state)\.(\w+)",
-                             js_teil("settings.html")))
-    # only those that really come from the response
-    bekannt = {"language", "downloads_folder", "downloads_min_age", "auto_apply",
-               "regeln", "ordner", "eigene_werkzeuge",
-               "tools_mitgeliefert", "texte"}
-    fehlend = (gelesen & bekannt) - geliefert
-    assert not fehlend, f"settings.html liest unbekannte Schluessel: {fehlend}"
+    used = set(re.findall(r"\b(?:d|dat|state)\.(\w+)",
+                          js_part("settings.html")))
+    known = {"language", "downloads_folder", "downloads_min_age", "auto_apply",
+             "rules", "folders", "own_tools",
+             "bundled_tools", "texts"}
+    missing = (used & known) - sent
+    assert not missing, f"settings.html reads unknown keys: {missing}"
 
 
 # --------------------------------------------------------------------------
 # 2. api calls: every one must exist in python
 # --------------------------------------------------------------------------
 def test_every_api_call_exists_in_python():
-    win = lies("scrinium", "window.py")
-    # the Api class: everything between "class Api" and "return Api()"
+    win = read("scrinium", "window.py")
     i = win.find("class Api")
     j = win.find("return Api()")
     assert i > 0 and j > i
-    methoden = set(re.findall(r"def (\w+)\(", win[i:j]))
+    methods = set(re.findall(r"def (\w+)\(", win[i:j]))
 
-    for datei in ("window.html", "settings.html"):
-        gerufen = set(re.findall(r"\b(?:API|api)\[?\.?(\w+)\(",
-                                 js_teil(datei)))
-        gerufen -= {"function", "then", "catch", "console", "sag", "el",
-                    "document", "querySelector", "getElementById", "log",
-                    "error"}
-        fehlend = {g for g in gerufen if g not in methoden}
-        assert not fehlend, f"{datei} ruft unbekannte API-Funktionen: {fehlend}"
+    for name in ("window.html", "settings.html"):
+        called = set(re.findall(r"\b(?:API|api)\[?\.?(\w+)\(",
+                                js_part(name)))
+        called -= {"function", "then", "catch", "console", "txt", "el",
+                   "document", "querySelector", "getElementById", "log",
+                   "error"}
+        missing = {g for g in called if g not in methods}
+        assert not missing, f"{name} calls unknown api functions: {missing}"
 
 
 def test_choose_folder_matches_the_pywebview_signature():
@@ -111,24 +108,24 @@ def test_choose_folder_matches_the_pywebview_signature():
     the button was silent afterwards - hence this test.
     """
     webview = pytest.importorskip("webview")
-    signatur = inspect.signature(webview.Window.create_file_dialog)
-    assert "func" not in signatur.parameters, (
-        "pywebview hat jetzt einen func-Parameter - bridge.py pruefen")
+    sig = inspect.signature(webview.Window.create_file_dialog)
+    assert "func" not in sig.parameters, (
+        "pywebview now has a func parameter - check bridge.py")
 
-    quelle = lies("scrinium", "bridge.py")
-    block = quelle[quelle.find("def choose_folder"):]
+    source = read("scrinium", "bridge.py")
+    block = source[source.find("def choose_folder"):]
     block = block[:block.find("\ndef ")]
     assert "func=" not in block, (
-        "choose_folder ruft create_file_dialog mit func= auf - das wirft "
-        "TypeError und der Knopf bleibt stumm")
+        "choose_folder calls create_file_dialog with func= - that throws "
+        "TypeError and the button stays silent")
 
 
 def test_html_reacts_to_rejected_promises():
     """No more silent errors: both sides have a handler."""
-    for datei in ("window.html", "settings.html"):
-        assert "unhandledrejection" in js_teil(datei), (
-            f"{datei} hat keinen unhandledrejection-Handler - ein "
-            f"abgelehntes Promise bleibt dort unsichtbar")
+    for name in ("window.html", "settings.html"):
+        assert "unhandledrejection" in js_part(name), (
+            f"{name} has no unhandledrejection handler - a rejected "
+            f"promise stays invisible there")
 
 
 # --------------------------------------------------------------------------
@@ -143,36 +140,34 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
     data directory is checked.
     """
     monkeypatch.setenv("SCRINIUM_SRC", ROOT)
-    pytest.importorskip("PyInstaller", reason="Spec-Kopf importiert PyInstaller-Hooks")
-    spec = lies("Scrinium.spec")
-    kopf = spec[:spec.find("a = Analysis(")]
-    assert kopf, "Analysis() nicht in der Spec gefunden"
+    pytest.importorskip("PyInstaller", reason="spec head imports PyInstaller hooks")
+    spec = read("Scrinium.spec")
+    head = spec[:spec.find("a = Analysis(")]
+    assert head, "Analysis() not found in the spec"
 
     ns: dict = {}
-    exec(compile(kopf, "Scrinium.spec", "exec"), ns)  # noqa: S102
+    exec(compile(head, "Scrinium.spec", "exec"), ns)  # noqa: S102
 
-    daten = (ns["asset_datas"] + ns["html_datas"] + ns["sprache_datas"]
-             + ns["tools_datas"] + ns["webview_datas"])
-    assert daten, "die Spec sammelt gar nichts ein"
+    data = (ns["asset_datas"] + ns["html_datas"] + ns["sprache_datas"]
+            + ns["tools_datas"] + ns["webview_datas"])
+    assert data, "the spec collects nothing"
 
-    quellen = {os.path.normcase(str(q)) for q, _ in daten}
-    erwartet = os.path.normcase(os.path.join(SCRINIUM, "settings.html"))
-    assert erwartet in quellen, (
-        "settings.html landet nicht in den Daten - open_settings() gibt "
-        "in der EXE still '' zurueck")
+    sources = {os.path.normcase(str(q)) for q, _ in data}
+    expected = os.path.normcase(os.path.join(SCRINIUM, "settings.html"))
+    assert expected in sources, (
+        "settings.html does not land in the data - open_settings() returns "
+        "'' silently in the exe")
 
-    # the datas= line must really contain the tools - otherwise they
-    # get collected and then thrown away.
-    datas_zeilen = [z.strip() for z in spec.splitlines()
-                    if z.strip().startswith("datas=")]
-    assert datas_zeilen, "keine datas=-Zeile in der Spec"
-    assert any("tools_datas" in z for z in datas_zeilen), (
-        f"tools_datas fehlt in der datas=-Zeile: {datas_zeilen}")
-    assert any("html_datas" in z for z in datas_zeilen), datas_zeilen
+    datas_lines = [z.strip() for z in spec.splitlines()
+                   if z.strip().startswith("datas=")]
+    assert datas_lines, "no datas= line in the spec"
+    assert any("tools_datas" in z for z in datas_lines), (
+        f"tools_datas missing in the datas= line: {datas_lines}")
+    assert any("html_datas" in z for z in datas_lines), datas_lines
 
-    ziele = [ziel for _, ziel in daten]
-    assert any(z.startswith("tools") for z in ziele), (
-        f"kein Werkzeugordner in den Daten: {ziele}")
+    targets = [target for _, target in data]
+    assert any(z.startswith("tools") for z in targets), (
+        f"no tool folder in the data: {targets}")
 
 
 def test_tools_dir_finds_bundled_tools_in_meipass(tmp_path, monkeypatch):
@@ -189,9 +184,9 @@ def test_tools_dir_finds_bundled_tools_in_meipass(tmp_path, monkeypatch):
     from scrinium import core
 
     meipass = tmp_path / "_MEI123456"
-    werkzeug = meipass / "tools" / "meinsortierer"
-    werkzeug.mkdir(parents=True)
-    (werkzeug / "__init__.py").write_text(
+    tool = meipass / "tools" / "meinsortierer"
+    tool.mkdir(parents=True)
+    (tool / "__init__.py").write_text(
         'NAME = "Meinsortierer"\ndef starte():\n    pass\n', encoding="utf-8")
 
     monkeypatch.setattr(core.sys, "frozen", True, raising=False)
@@ -199,12 +194,12 @@ def test_tools_dir_finds_bundled_tools_in_meipass(tmp_path, monkeypatch):
     monkeypatch.setattr(core.sys, "executable",
                         str(tmp_path / "Scrinium.exe"), raising=False)
 
-    gefunden = core.tools_dir()
-    assert os.path.normcase(gefunden) == os.path.normcase(str(meipass / "tools")), (
-        f"tools_dir() sucht nicht in _MEIPASS: {gefunden}")
+    found = core.tools_dir()
+    assert os.path.normcase(found) == os.path.normcase(str(meipass / "tools")), (
+        f"tools_dir() does not look in _MEIPASS: {found}")
 
-    namen = [w.name.lower() for w in core.find_tools()]
-    assert any("meinsortierer" in n for n in namen), namen
+    names = [w.name.lower() for w in core.find_tools()]
+    assert any("meinsortierer" in n for n in names), names
 
 
 def test_tools_dir_prefers_meipass_over_the_exe_folder(tmp_path, monkeypatch):
@@ -213,13 +208,13 @@ def test_tools_dir_prefers_meipass_over_the_exe_folder(tmp_path, monkeypatch):
 
     meipass = tmp_path / "mei"
     (meipass / "tools" / "gebunden").mkdir(parents=True)
-    neben_exe = tmp_path / "neben"
-    (neben_exe / "tools" / "dazugelegt").mkdir(parents=True)
+    beside_exe = tmp_path / "neben"
+    (beside_exe / "tools" / "dazugelegt").mkdir(parents=True)
 
     monkeypatch.setattr(core.sys, "frozen", True, raising=False)
     monkeypatch.setattr(core.sys, "_MEIPASS", str(meipass), raising=False)
     monkeypatch.setattr(core.sys, "executable",
-                        str(neben_exe / "Scrinium.exe"), raising=False)
+                        str(beside_exe / "Scrinium.exe"), raising=False)
 
     assert os.path.normcase(core.tools_dir()) == \
         os.path.normcase(str(meipass / "tools"))
@@ -228,42 +223,40 @@ def test_tools_dir_prefers_meipass_over_the_exe_folder(tmp_path, monkeypatch):
 # --------------------------------------------------------------------------
 # 4. the settings button
 # --------------------------------------------------------------------------
-def test_texts_sag_takes_only_one_argument():
-    """sag(key, **platzhalter) - only ONE positional argument.
+def test_texts_say_takes_only_one_argument():
+    """say(key, **fmt) - only ONE positional argument.
 
-    ``texts.sag("einstellungen.titel", "Einstellungen")`` raises
+    ``texts.say("einstellungen.titel", "Einstellungen")`` raises
     TypeError. In open_settings this sat inside the try block, the error
     was swallowed, and the "Einstellungen" button did nothing.
     """
-    import inspect
-
     from scrinium import texts
 
-    parameter = inspect.signature(texts.sag).parameters
-    positional = [p for p in parameter.values()
+    params = inspect.signature(texts.say).parameters
+    positional = [p for p in params.values()
                   if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)]
     assert len(positional) == 1, (
-        f"sag() hat jetzt {len(positional)} positionale Parameter - "
-        f"die Aufrufe im Projekt pruefen")
+        f"say() now has {len(positional)} positional parameters - "
+        f"check the calls in the project")
 
 
-def test_no_sag_call_uses_two_positional_arguments():
+def test_no_say_call_uses_two_positional_arguments():
     """No call in the project may pass two positional arguments."""
-    treffer = []
+    hits = []
     for dp, dn, fn in os.walk(SCRINIUM):
         dn[:] = [d for d in dn if d != "__pycache__"]
         for f in fn:
             if not f.endswith(".py") or f == "texts.py":
                 continue
             p = os.path.join(dp, f)
-            for i, z in enumerate(open(p, encoding="utf-8"), 1):
-                for m in re.finditer(r"\bsag\((.*?)\)", z):
-                    teile = [t for t in m.group(1).split(",") if t.strip()]
-                    if len(teile) > 1 and "=" not in teile[1]:
-                        treffer.append(f"{os.path.basename(p)}:{i}  {z.strip()[:60]}")
-    assert not treffer, (
-        "sag() wird mit zwei positionalen Argumenten gerufen - das wirft "
-        f"TypeError:\n  " + "\n  ".join(treffer))
+            for i, line in enumerate(open(p, encoding="utf-8"), 1):
+                for m in re.finditer(r"\bsay\((.*?)\)", line):
+                    parts = [t for t in m.group(1).split(",") if t.strip()]
+                    if len(parts) > 1 and "=" not in parts[1]:
+                        hits.append(f"{os.path.basename(p)}:{i}  {line.strip()[:60]}")
+    assert not hits, (
+        "say() is called with two positional arguments - that raises "
+        f"TypeError:\n  " + "\n  ".join(hits))
 
 
 def test_open_settings_opens_a_window(monkeypatch):
@@ -278,11 +271,11 @@ def test_open_settings_opens_a_window(monkeypatch):
 
     from scrinium import bridge
 
-    gerufen = {}
+    called = {}
 
-    def create_window(titel, *args, **kwargs):
-        gerufen["titel"] = titel
-        gerufen["args"] = args
+    def create_window(title, *args, **kwargs):
+        called["title"] = title
+        called["args"] = args
         return types.SimpleNamespace()
 
     fake = types.ModuleType("webview")
@@ -294,11 +287,11 @@ def test_open_settings_opens_a_window(monkeypatch):
     monkeypatch.setattr(bridge, "_settings_html", lambda: os.path.join(
         SCRINIUM, "settings.html"))
 
-    ergebnis = bridge.open_settings()
-    assert ergebnis == "offen", (
-        f"open_settings() gab {ergebnis!r} zurueck - der Knopf bleibt stumm")
-    assert gerufen.get("titel") == "Einstellungen", (
-        f"falscher Fenstertitel: {gerufen.get('titel')!r}")
+    result = bridge.open_settings()
+    assert result == "open", (
+        f"open_settings() returned {result!r} - the button stays silent")
+    assert called.get("title") == "Einstellungen", (
+        f"wrong window title: {called.get('title')!r}")
 
 
 def test_open_settings_says_so_when_the_file_is_missing(monkeypatch, capsys):
@@ -321,7 +314,7 @@ def test_open_settings_says_so_when_the_file_is_missing(monkeypatch, capsys):
 # --------------------------------------------------------------------------
 # 5. the startup race with pywebview
 # --------------------------------------------------------------------------
-def test_bereit_waits_for_a_method_not_just_the_object():
+def test_ready_waits_for_a_method_not_just_the_object():
     """Regression: "API.state is not a function" in the packaged exe.
 
     pywebview sets `window.pywebview.api` in TWO steps: first an empty
@@ -331,15 +324,15 @@ def test_bereit_waits_for_a_method_not_just_the_object():
     From source the race was won by chance, in the exe never. Therefore a
     known method must be checked for.
     """
-    js = js_teil("window.html")
-    i = js.find("function bereit()")
-    assert i > 0, "bereit() nicht gefunden"
+    js = js_part("window.html")
+    i = js.find("function ready()")
+    assert i > 0, "ready() not found"
     block = js[i:i + 900]
 
     assert "typeof window.pywebview.api.state === 'function'" in block, (
-        "bereit() prueft nicht, ob eine Methode schon da ist - dann kann "
-        "es den leeren Zwischenstand erwischen")
-    assert "function fertig()" in block, "die Pruefung fehlt"
+        "ready() does not check whether a method is there already - then "
+        "it can catch the empty intermediate state")
+    assert "function isReady()" in block, "the check is missing"
 
 
 def test_no_pseudo_element_uses_the_icon_font():
@@ -349,31 +342,31 @@ def test_no_pseudo_element_uses_the_icon_font():
     above "Deutsch" in the window - the font does not apply inside a
     pseudo element.
     """
-    html = lies("scrinium", "window.html")
+    html = read("scrinium", "window.html")
     css = html[html.find("<style>"):html.find("</style>")]
     for m in re.finditer(r"::(?:after|before)\s*\{([^}]*)\}", css):
-        rumpf = m.group(1)
-        assert "Material Symbols" not in rumpf, (
-            "Icon-Schrift in einem Pseudo-Element - das wird als Text "
-            f"sichtbar: {rumpf.strip()[:80]}")
+        body = m.group(1)
+        assert "Material Symbols" not in body, (
+            "icon font in a pseudo element - that becomes visible as "
+            f"text: {body.strip()[:80]}")
 
 
 def test_language_field_has_a_visible_arrow():
     """The select field needs an arrow, otherwise it looks like plain text."""
-    html = lies("scrinium", "window.html")
+    html = read("scrinium", "window.html")
     css = html[html.find("<style>"):html.find("</style>")]
-    assert ".wahl-wrap::after" in css
-    block = css[css.find(".wahl-wrap::after"):]
+    assert ".lang-wrap::after" in css
+    block = css[css.find(".lang-wrap::after"):]
     block = block[:block.find("}")]
     assert "border-top" in block or "border-right" in block, (
-        "der Pfeil ist kein Dreieck und kein Chevron - dann braucht er eine Schrift")
+        "the arrow is neither a triangle nor a chevron - then it needs a font")
 
 
 def test_every_settings_label_exists_and_is_delivered():
     """Regression: raw keys appeared in the settings window.
 
     `settings_texts()` delivered only a hardcoded list of 20 keys;
-    `settings.html` asked for more. `sag()` then returns the key itself -
+    `settings.html` asked for more. `say()` then returns the key itself -
     the window showed "einstellungen.hinweis_regeln" instead of the
     translated label.
 
@@ -382,30 +375,25 @@ def test_every_settings_label_exists_and_is_delivered():
     """
     from scrinium import bridge, texts
 
-    # `all_keys()` reads the loaded texts - without a loaded language the
-    # list is empty. So load explicitly here, otherwise the result depends
-    # on whether another test called set_language before. A test that only
-    # passes in company is worthless.
     texts.set_language("de")
 
-    js = js_teil("settings.html")
-    gefordert = sorted(set(re.findall(
-        r"sag[st]?\(['\"]((?:einstellungen|fenster)\.[\w.]+)", js)))
-    assert gefordert, "keine Textschluessel in settings.html gefunden"
+    js = js_part("settings.html")
+    wanted = sorted(set(re.findall(
+        r"txt\(['\"]((?:einstellungen|fenster)\.[\w.]+)", js)))
+    assert wanted, "no text keys found in settings.html"
 
-    alle = set(texts.all_keys())
-    assert alle, "all_keys() ist leer - Sprache nicht geladen?"
-    fehlend = [k for k in gefordert if k not in alle]
-    assert not fehlend, (
-        f"diese Schluessel fehlen in den Sprachdateien und erscheinen im "
-        f"Fenster als roher Text: {fehlend}")
+    all_keys = set(texts.all_keys())
+    assert all_keys, "all_keys() is empty - language not loaded?"
+    missing = [k for k in wanted if k not in all_keys]
+    assert not missing, (
+        f"these keys are missing in the language files and show up as raw "
+        f"text in the window: {missing}")
 
-    for sprache in ("de", "en"):
-        geliefert = bridge.settings_texts(sprache)
-        nicht_geliefert = [k for k in gefordert if k not in geliefert]
-        assert not nicht_geliefert, (
-            f"{sprache}: settings_texts liefert diese Schluessel nicht: "
-            f"{nicht_geliefert}")
+    for lang in ("de", "en"):
+        sent = bridge.settings_texts(lang)
+        unsent = [k for k in wanted if k not in sent]
+        assert not unsent, (
+            f"{lang}: settings_texts does not deliver these keys: {unsent}")
 
 
 def test_language_files_have_the_same_keys():
@@ -416,41 +404,40 @@ def test_language_files_have_the_same_keys():
     """
     import importlib
 
-    def schluessel(sprache: str) -> set:
-        modul = importlib.import_module(f"scrinium.sprache.{sprache}")
-        for name in dir(modul):
-            wert = getattr(modul, name)
-            if isinstance(wert, dict) and wert and all(
-                    isinstance(k, str) for k in wert):
-                return set(wert)
+    def keys(lang: str) -> set:
+        module = importlib.import_module(f"scrinium.sprache.{lang}")
+        for name in dir(module):
+            value = getattr(module, name)
+            if isinstance(value, dict) and value and all(
+                    isinstance(k, str) for k in value):
+                return set(value)
         return set()
 
-    de, en = schluessel("de"), schluessel("en")
-    assert de, "keine Texte in de.py gefunden"
+    de, en = keys("de"), keys("en")
+    assert de, "no texts found in de.py"
     assert de == en, (
-        f"nur in de: {sorted(de - en)}; nur in en: {sorted(en - de)}")
+        f"only in de: {sorted(de - en)}; only in en: {sorted(en - de)}")
 
 
 def test_tools_dir_finds_the_bundled_sorter():
     """The bundled tool must be found in the source tree."""
     from scrinium import core
 
-    gefunden = core.find_tools()
-    namen = [w.name.lower() for w in gefunden]
-    assert gefunden, f"keine Werkzeuge in {core.tools_dir()}"
-    assert any("sort" in n or "download" in n for n in namen), namen
+    found = core.find_tools()
+    names = [w.name.lower() for w in found]
+    assert found, f"no tools in {core.tools_dir()}"
+    assert any("sort" in n or "download" in n for n in names), names
 
 
 def test_tools_dir_does_not_create_folders_in_meipass():
     """_MEIPASS is a temp folder - nothing may be created there."""
-    quelle = lies("scrinium", "core.py")
-    block = quelle[quelle.find("def tools_dir"):]
+    source = read("scrinium", "core.py")
+    block = source[source.find("def tools_dir"):]
     block = block[:block.find("\ndef ")]
-    # makedirs may only sit in the last branch, after the search
     i_mkdir = block.find("makedirs")
-    i_such = block.find("for pfad in kandidaten")
-    assert i_such > 0 and i_mkdir > i_such, (
-        "makedirs laeuft vor der Suche - das legt Ordner in _MEIPASS an")
+    i_search = block.find("for pfad in kandidaten")
+    assert i_search > 0 and i_mkdir > i_search, (
+        "makedirs runs before the search - that creates folders in _MEIPASS")
 
 
 def test_result_card_reads_the_documented_action_key():
@@ -459,7 +446,7 @@ def test_result_card_reads_the_documented_action_key():
     Result: the undo button was never rendered because the list was
     always undefined.
     """
-    html = lies("scrinium", "window.html")
-    assert "result.actions" in html, "window.html liest nicht result.actions"
+    html = read("scrinium", "window.html")
+    assert "result.actions" in html, "window.html does not read result.actions"
     assert "result.aktionen" not in html
-    assert "API.action(" in html, "Rueckgaengig ruft nicht API.action()"
+    assert "API.action(" in html, "undo does not call API.action()"

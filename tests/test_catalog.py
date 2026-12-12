@@ -164,7 +164,7 @@ def test_catalog_install_puts_the_tool_in_place(monkeypatch, tmp_path):
 def test_catalog_install_refuses_unknown_ids(monkeypatch, tmp_path):
     serve(monkeypatch, pages_for([ENTRY]))
     result = bridge.catalog_install("ghost")
-    assert (result["ok"], result["meldung"]) == (False, "UNBEKANNT")
+    assert (result["ok"], result["message"]) == (False, "UNBEKANNT")
 
 
 def test_catalog_read_marks_installed_entries(monkeypatch, tmp_path):
