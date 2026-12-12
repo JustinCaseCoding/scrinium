@@ -1,42 +1,40 @@
-"""Startet Scriniums Fenster auf Monitor 2, damit du es ansehen kannst.
+"""Starts Scrinium's window on monitor 2 so you can look at it.
 
-Nur von Hand starten, nie aus einem Test:
+Only start by hand, never from a test:
 
     .venv/Scripts/python.exe prototypes/ui/fenster_zeigen.py
 
-Monitor 1 ist der Bildschirm, an dem du arbeitest - dort geht nichts
-auf. Ohne zweiten Monitor startet das Skript gar nicht erst, damit
-sich doch nichts auf deinem Hauptmonitor oeffnet.
+Monitor 1 is the screen you work on - nothing opens there. Without a
+second monitor the script does not even start, so nothing pops up on
+your main monitor.
 """
 
 import os
 import sys
 
-_HIER = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(_HIER))
+_HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(_HERE))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 for _key in ("PYTHONPATH", "PYTHONHOME"):
     os.environ.pop(_key, None)
 
-BREITE, HOEHE = 1100, 880
+WIDTH, HEIGHT = 1100, 880
 
 
 def main():
     from scrinium import monitors as M
     from scrinium import window as W
 
-    # Die Reihenfolge von alle_monitore() ist nicht die Bildschirmnummer -
-    # deshalb wird hier nach der Position sortiert, nicht nach dem Index.
     for i, m in enumerate(sorted(M.alle_monitore(),
                                  key=lambda a: a["work"][0]), 1):
         x, y, r, u = m["work"]
-        art = "PRIMÄR (dein Arbeitsmonitor)" if m["primary"] else "sekundär"
-        print(f"Monitor {i} [{art}]: ({x}, {y}) bis ({r}, {u}) "
+        label = "PRIMÄR (dein Arbeitsmonitor)" if m["primary"] else "sekundär"
+        print(f"Monitor {i} [{label}]: ({x}, {y}) bis ({r}, {u}) "
               f"= {r - x} x {u - y}")
 
-    x, y = M.start_auf_zweiten_monitor(BREITE, HOEHE)
+    x, y = M.start_auf_zweiten_monitor(WIDTH, HEIGHT)
     if (x, y) == (0, 0):
         print()
         print("Kein zweiter Monitor (oder zu klein für das Fenster).")
@@ -46,9 +44,9 @@ def main():
         return 1
 
     print()
-    print(f"Fenster: ({x}, {y}), {BREITE} x {HOEHE} auf Monitor 2.")
+    print(f"Fenster: ({x}, {y}), {WIDTH} x {HEIGHT} auf Monitor 2.")
     print("Schliessen zum Beenden.")
-    return W.starten(x=x, y=y, breite=BREITE, hoehe=HOEHE, fokus=False)
+    return W.start(x=x, y=y, width=WIDTH, height=HEIGHT, focus=False)
 
 
 if __name__ == "__main__":
