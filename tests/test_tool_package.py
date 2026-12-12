@@ -8,7 +8,7 @@ import zipfile
 
 import pytest
 
-from scrinium import paket
+from scrinium import package
 
 MANIFEST = {"id": "beispiel", "name": "Beispiel", "version": "1.0.0"}
 
@@ -24,7 +24,7 @@ def preview(wid, state):
 '''
 
 
-def build(tmp_path, entries, name="paket.tol"):
+def build(tmp_path, entries, name="package.tol"):
     path = tmp_path / name
     with zipfile.ZipFile(path, "w") as zf:
         for file, content in entries.items():
@@ -41,21 +41,21 @@ def valid(tmp_path, root="", manifest=None):
 
 
 def test_valid_package_passes(tmp_path):
-    ok, message, manifest = paket.check(valid(tmp_path))
+    ok, message, manifest = package.check(valid(tmp_path))
     assert ok is True
     assert message == "OK"
     assert manifest["id"] == "beispiel"
 
 
 def test_single_top_folder_is_allowed(tmp_path):
-    ok, _, manifest = paket.check(valid(tmp_path, root="beispiel/"))
+    ok, _, manifest = package.check(valid(tmp_path, root="beispiel/"))
     assert ok is True
     assert manifest["id"] == "beispiel"
 
 
 def test_install_unpacks_next_to_others(tmp_path):
     target = tmp_path / "tools"
-    result = paket.install(valid(tmp_path), str(target))
+    result = package.install(valid(tmp_path), str(target))
 
     assert result["ok"] is True
     assert result["id"] == "beispiel"
@@ -66,9 +66,9 @@ def test_install_unpacks_next_to_others(tmp_path):
 def test_install_twice_is_refused(tmp_path):
     target = tmp_path / "tools"
     source = valid(tmp_path)
-    assert paket.install(source, str(target))["ok"] is True
+    assert package.install(source, str(target))["ok"] is True
 
-    second = paket.install(source, str(target))
+    second = package.install(source, str(target))
     assert second["ok"] is False
     assert second["meldung"] == "SCHON INSTALLIERT"
 
@@ -79,7 +79,7 @@ def test_path_traversal_is_refused(tmp_path):
         "__init__.py": TOOL,
         "../../boese.py": "print('nein')",
     })
-    ok, message, _ = paket.check(path)
+    ok, message, _ = package.check(path)
     assert ok is False
     assert message == "UNSICHERER PFAD"
 
@@ -90,21 +90,21 @@ def test_foreign_file_types_are_refused(tmp_path):
         "__init__.py": TOOL,
         "helfer.exe": "MZ",
     })
-    ok, message, _ = paket.check(path)
+    ok, message, _ = package.check(path)
     assert ok is False
     assert message == "UNERLAUBTE DATEI"
 
 
 def test_manifest_is_required(tmp_path):
     path = build(tmp_path, {"__init__.py": TOOL})
-    ok, message, _ = paket.check(path)
+    ok, message, _ = package.check(path)
     assert ok is False
     assert message == "KEIN MANIFEST"
 
 
 def test_entry_file_is_required(tmp_path):
     path = build(tmp_path, {"tool.json": json.dumps(MANIFEST)})
-    ok, message, _ = paket.check(path)
+    ok, message, _ = package.check(path)
     assert ok is False
     assert message == "KEIN WERKZEUG"
 
@@ -114,7 +114,7 @@ def test_manifest_fields_are_required(tmp_path, field):
     manifest = dict(MANIFEST)
     manifest[field] = ""
     path = valid(tmp_path, manifest=manifest)
-    ok, message, details = paket.check(path)
+    ok, message, details = package.check(path)
     assert ok is False
     assert message == "MANIFEST UNVOLLSTAENDIG"
     assert details["feld"] == field
@@ -122,7 +122,7 @@ def test_manifest_fields_are_required(tmp_path, field):
 
 def test_id_must_be_plain(tmp_path):
     path = valid(tmp_path, manifest={"id": "../boese", "name": "X", "version": "1"})
-    ok, message, details = paket.check(path)
+    ok, message, details = package.check(path)
     assert ok is False
     assert message == "MANIFEST UNVOLLSTAENDIG"
     assert details["feld"] == "id"
@@ -131,13 +131,13 @@ def test_id_must_be_plain(tmp_path):
 def test_plain_file_is_no_package(tmp_path):
     path = tmp_path / "kein.tol"
     path.write_text("nur text")
-    ok, message, _ = paket.check(str(path))
+    ok, message, _ = package.check(str(path))
     assert ok is False
     assert message == "KEIN PAKET"
 
 
 def test_missing_file_is_reported(tmp_path):
-    ok, message, _ = paket.check(str(tmp_path / "gibtsnicht.tol"))
+    ok, message, _ = package.check(str(tmp_path / "gibtsnicht.tol"))
     assert ok is False
     assert message == "DATEI FEHLT"
 
@@ -149,8 +149,8 @@ def test_pack_roundtrip(tmp_path):
     (source / "notiz.md").write_text("doku")
     (source / "bild.exe").write_text("MZ")
 
-    package_file = paket.pack(str(source), str(tmp_path / "quellwerkzeug.tol"))
-    ok, message, manifest = paket.check(package_file)
+    package_file = package.pack(str(source), str(tmp_path / "quellwerkzeug.tol"))
+    ok, message, manifest = package.check(package_file)
     assert ok is True, message
     assert manifest["id"] == "quellwerkzeug"
 
@@ -162,8 +162,8 @@ def test_pack_roundtrip(tmp_path):
 
 
 def test_tool_is_the_canonical_suffix():
-    assert paket.EXTENSIONS[0] == ".tool"
-    assert ".tol" in paket.EXTENSIONS
+    assert package.EXTENSIONS[0] == ".tool"
+    assert ".tol" in package.EXTENSIONS
 
 
 def test_install_accepts_the_tool_suffix(tmp_path):
@@ -173,6 +173,6 @@ def test_install_accepts_the_tool_suffix(tmp_path):
         "__init__.py": TOOL,
     }, name="beispiel.tool")
 
-    result = paket.install(source, str(target))
+    result = package.install(source, str(target))
     assert result["ok"] is True, result["meldung"]
     assert result["id"] == "beispiel"

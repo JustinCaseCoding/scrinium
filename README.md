@@ -22,7 +22,7 @@ Scrinium/
     window.py           <- starts the real window
     window.html         <- the interface
     texts.py            <- all visible text, in one place
-    sprache/de.py, en.py
+    language/de.py, en.py
     settings.py         <- what the user configured
     cli.py              <- headless interface
     engine.py, rules.py, categories.py, history.py, watcher.py

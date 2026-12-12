@@ -485,11 +485,11 @@ def choose_tool_package() -> str:
 
 
 def install_tool_package(path: str) -> dict:
-    from . import paket
+    from . import package
     from .settings import config_dir
 
     base = os.path.join(config_dir(), 'tools')
-    result = paket.install(path, base)
+    result = package.install(path, base)
     if not result.get('ok'):
         return _pkg(result)
 
@@ -516,9 +516,9 @@ def _pkg(result: dict) -> dict:
 
 
 def catalog_read() -> dict:
-    from . import katalog
+    from . import catalog
 
-    ok, message, rows = katalog.load()
+    ok, message, rows = catalog.load()
     return {'ok': ok, 'message': message, 'entries': _mark_installed(rows)}
 
 
@@ -533,9 +533,9 @@ def catalog_install(ident: str) -> dict:
     import shutil
     import tempfile
 
-    from . import katalog
+    from . import catalog
 
-    ok, message, rows = katalog.load()
+    ok, message, rows = catalog.load()
     if not ok:
         return {'ok': False, 'message': message, 'entries': []}
 
@@ -546,7 +546,7 @@ def catalog_install(ident: str) -> dict:
     folder = tempfile.mkdtemp(prefix='scrinium_catalog_')
     path = os.path.join(folder, entry['asset'])
     try:
-        ok, message = katalog.download(entry, path)
+        ok, message = catalog.download(entry, path)
         if not ok:
             return {'ok': False, 'message': message, 'entries': rows}
         result = install_tool_package(path)

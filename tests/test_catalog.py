@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from scrinium import bridge, katalog, paket, settings
+from scrinium import bridge, catalog, package, settings
 
 ENTRY = {
     "id": "demo",
@@ -30,13 +30,13 @@ def starte():
 
 
 def pages_for(entries, asset_name="demo.tool", asset_bytes=b"PK\x03\x04"):
-    catalog = json.dumps({"schema": 1, "tools": entries}).encode("utf-8")
+    index = json.dumps({"schema": 1, "tools": entries}).encode("utf-8")
     release = json.dumps({"assets": [
         {"name": asset_name, "browser_download_url": "https://example.test/" + asset_name}
     ]}).encode("utf-8")
     return {
-        katalog.CATALOG_URL: catalog,
-        katalog.RELEASE_URL.format(repo="owner/toolrepo"): release,
+        catalog.CATALOG_URL: index,
+        catalog.RELEASE_URL.format(repo="owner/toolrepo"): release,
         "https://example.test/" + asset_name: asset_bytes,
     }
 
@@ -44,13 +44,13 @@ def pages_for(entries, asset_name="demo.tool", asset_bytes=b"PK\x03\x04"):
 def serve(monkeypatch, pages):
     def fake(url, max_bytes):
         if url not in pages:
-            raise katalog.Error("NETZ")
+            raise catalog.Error("NETZ")
         data = pages[url]
         if len(data) > max_bytes:
-            raise katalog.Error("ZU GROSS")
+            raise catalog.Error("ZU GROSS")
         return data
 
-    monkeypatch.setattr(katalog, "_fetch", fake)
+    monkeypatch.setattr(catalog, "_fetch", fake)
 
 
 def tool_bytes(tmp_path):
@@ -60,12 +60,12 @@ def tool_bytes(tmp_path):
     (source / "tool.json").write_text(json.dumps(
         {"id": "demo", "name": "Demo", "version": "1.0.0"}), encoding="utf-8")
     target = tmp_path / "demo.tool"
-    paket.pack(str(source), str(target), "1.0.0")
+    package.pack(str(source), str(target), "1.0.0")
     return target.read_bytes()
 
 
 def test_entries_keep_valid_rows():
-    rows = katalog.entries({"tools": [ENTRY]})
+    rows = catalog.entries({"tools": [ENTRY]})
     assert len(rows) == 1
     assert rows[0]["id"] == "demo"
     assert rows[0]["repo"] == "owner/toolrepo"
@@ -83,69 +83,69 @@ def test_entries_keep_valid_rows():
 ])
 def test_entries_drop_broken_rows(change):
     broken = dict(ENTRY, **change)
-    assert katalog.entries({"tools": [broken, "junk", 7]}) == []
+    assert catalog.entries({"tools": [broken, "junk", 7]}) == []
 
 
 def test_entries_drop_duplicates():
     second = dict(ENTRY, name="Other name")
-    rows = katalog.entries({"tools": [ENTRY, second]})
+    rows = catalog.entries({"tools": [ENTRY, second]})
     assert [row["name"] for row in rows] == ["Demo"]
 
 
 @pytest.mark.parametrize("payload", [[], "text", {"tools": "no list"}, {}])
 def test_entries_reject_foreign_shapes(payload):
-    with pytest.raises(katalog.Error):
-        katalog.entries(payload)
+    with pytest.raises(catalog.Error):
+        catalog.entries(payload)
 
 
 def test_load_reads_the_catalog(monkeypatch):
     serve(monkeypatch, pages_for([ENTRY]))
-    ok, message, rows = katalog.load()
+    ok, message, rows = catalog.load()
     assert (ok, message) == (True, "OK")
     assert [row["id"] for row in rows] == ["demo"]
 
 
 def test_load_reports_a_broken_index(monkeypatch):
-    serve(monkeypatch, {katalog.CATALOG_URL: b"{not json"})
-    assert katalog.load() == (False, "FORMAT", [])
+    serve(monkeypatch, {catalog.CATALOG_URL: b"{not json"})
+    assert catalog.load() == (False, "FORMAT", [])
 
 
 def test_load_reports_no_network(monkeypatch):
     serve(monkeypatch, {})
-    ok, message, rows = katalog.load()
+    ok, message, rows = catalog.load()
     assert (ok, message, rows) == (False, "NETZ", [])
 
 
 def test_load_reports_an_oversized_index(monkeypatch):
-    big = b"{" + b" " * (katalog.MAX_INDEX + 1) + b"}"
-    serve(monkeypatch, {katalog.CATALOG_URL: big})
-    ok, message, _rows = katalog.load()
+    big = b"{" + b" " * (catalog.MAX_INDEX + 1) + b"}"
+    serve(monkeypatch, {catalog.CATALOG_URL: big})
+    ok, message, _rows = catalog.load()
     assert (ok, message) == (False, "ZU GROSS")
 
 
 def test_asset_url_finds_the_package(monkeypatch):
     serve(monkeypatch, pages_for([ENTRY]))
-    assert katalog.asset_url(ENTRY) == "https://example.test/demo.tool"
+    assert catalog.asset_url(ENTRY) == "https://example.test/demo.tool"
 
 
 def test_asset_url_reports_a_missing_package(monkeypatch):
     serve(monkeypatch, pages_for([ENTRY], asset_name="other.tool"))
-    with pytest.raises(katalog.Error):
-        katalog.asset_url(ENTRY)
+    with pytest.raises(catalog.Error):
+        catalog.asset_url(ENTRY)
 
 
 def test_download_writes_the_file(monkeypatch, tmp_path):
     serve(monkeypatch, pages_for([ENTRY], asset_bytes=b"hello"))
     target = tmp_path / "demo.tool"
-    assert katalog.download(ENTRY, str(target)) == (True, "OK")
+    assert catalog.download(ENTRY, str(target)) == (True, "OK")
     assert target.read_bytes() == b"hello"
 
 
 def test_download_refuses_an_oversized_package(monkeypatch, tmp_path):
-    big = b"x" * (paket.MAX_PACKAGE + 1)
+    big = b"x" * (package.MAX_PACKAGE + 1)
     serve(monkeypatch, pages_for([ENTRY], asset_bytes=big))
     target = tmp_path / "demo.tool"
-    ok, message = katalog.download(ENTRY, str(target))
+    ok, message = catalog.download(ENTRY, str(target))
     assert (ok, message) == (False, "ZU GROSS")
     assert not target.exists()
 

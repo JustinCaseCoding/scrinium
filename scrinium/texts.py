@@ -5,7 +5,7 @@ import importlib.util
 import os
 
 LANGUAGES = ("de", "en")
-FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sprache")
+FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "language")
 
 _lang = "de"
 _texts: dict = {}

@@ -6,7 +6,7 @@ import json
 import os
 import urllib.request
 
-from .paket import MAX_PACKAGE
+from .package import MAX_PACKAGE
 
 CATALOG_URL = ("https://raw.githubusercontent.com/"
                "JustinCaseCoding/SCR_index/main/catalog.json")

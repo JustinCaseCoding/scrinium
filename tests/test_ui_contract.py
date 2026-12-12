@@ -148,7 +148,7 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
     ns: dict = {}
     exec(compile(head, "Scrinium.spec", "exec"), ns)  # noqa: S102
 
-    data = (ns["asset_datas"] + ns["html_datas"] + ns["sprache_datas"]
+    data = (ns["asset_datas"] + ns["html_datas"] + ns["language_datas"]
             + ns["tools_datas"] + ns["webview_datas"])
     assert data, "the spec collects nothing"
 
@@ -405,7 +405,7 @@ def test_language_files_have_the_same_keys():
     import importlib
 
     def keys(lang: str) -> set:
-        module = importlib.import_module(f"scrinium.sprache.{lang}")
+        module = importlib.import_module(f"scrinium.language.{lang}")
         for name in dir(module):
             value = getattr(module, name)
             if isinstance(value, dict) and value and all(
