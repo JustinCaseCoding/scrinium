@@ -178,13 +178,13 @@ class History:
                 if os.path.exists(src):
                     stem, ext = os.path.splitext(src)
                     i = 1
-                    alt = src
-                    while os.path.exists(alt):
-                        alt = os.path.join(
+                    back = src
+                    while os.path.exists(back):
+                        back = os.path.join(
                             os.path.dirname(src), f"{stem}_restored{i:02d}{ext}"
                         )
                         i += 1
-                    src = alt
+                    src = back
                 if os.path.getsize(dst) > 64_000_000:
                     shutil.move(dst, src)
                 else:

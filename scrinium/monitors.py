@@ -30,7 +30,7 @@ MONITOR_DEFAULTTONEAREST = 2
 MONITORINFOF_PRIMARY = 1
 
 
-def monitor_anzahl() -> int:
+def monitor_count() -> int:
     try:
         return int(_metrics(SM_CMONITORS))
     except Exception:
@@ -57,8 +57,8 @@ def alle_monitore() -> list[dict]:
     if vb <= 0 or vh <= 0:
         return []
 
-    gefunden: dict[int, dict] = {}
-    schritt = 40
+    found: dict[int, dict] = {}
+    step = 40
     y = vy
     while y < vy + vh:
         x = vx
@@ -67,15 +67,15 @@ def alle_monitore() -> list[dict]:
                 hmon = user32.MonitorFromPoint(
                     wintypes.POINT(x, y), MONITOR_DEFAULTTONEAREST)
             except Exception:
-                x += schritt
+                x += step
                 continue
             if hmon:
-                schluessel = int(hmon)
-                if schluessel not in gefunden:
+                key = int(hmon)
+                if key not in found:
                     info = _MonitorInfo()
                     info.cbSize = ctypes.sizeof(_MonitorInfo)
                     if user32.GetMonitorInfoW(hmon, ctypes.byref(info)):
-                        gefunden[schluessel] = {
+                        found[key] = {
                             "work": (info.rcWork.left, info.rcWork.top,
                                      info.rcWork.right, info.rcWork.bottom),
                             "monitor": (info.rcMonitor.left,
@@ -84,52 +84,52 @@ def alle_monitore() -> list[dict]:
                                         info.rcMonitor.bottom),
                             "primary": bool(info.dwFlags & MONITORINFOF_PRIMARY),
                         }
-            x += schritt
-        y += schritt
+            x += step
+        y += step
 
-    return list(gefunden.values())
+    return list(found.values())
 
 
-def zweiter_monitor_platz() -> tuple[int, int]:
-    bildschirme = alle_monitore()
-    sekundaer = [m for m in bildschirme if not m["primary"]]
-    if not sekundaer:
+def second_monitor_slot() -> tuple[int, int]:
+    screens = alle_monitore()
+    secondary = [m for m in screens if not m["primary"]]
+    if not secondary:
         return (0, 0)
 
-    bester = max(sekundaer,
-                 key=lambda m: (m["work"][2] - m["work"][0])
-                               * (m["work"][3] - m["work"][1]))
-    x, y, r, u = bester["work"]
+    best = max(secondary,
+               key=lambda m: (m["work"][2] - m["work"][0])
+                             * (m["work"][3] - m["work"][1]))
+    x, y, r, b = best["work"]
     return (x + 60, y + 60)
 
 
-def passt_auf_zweiten(b_breite: int, b_hoehe: int) -> bool:
-    bildschirme = alle_monitore()
-    sekundaer = [m for m in bildschirme if not m["primary"]]
-    if not sekundaer:
+def fits_on_second(width: int, height: int) -> bool:
+    screens = alle_monitore()
+    secondary = [m for m in screens if not m["primary"]]
+    if not secondary:
         return False
-    bester = max(sekundaer,
-                 key=lambda m: (m["work"][2] - m["work"][0])
-                               * (m["work"][3] - m["work"][1]))
-    x, y, r, u = bester["work"]
-    return (x + 60 + b_breite <= r) and (y + 60 + b_hoehe <= u)
+    best = max(secondary,
+               key=lambda m: (m["work"][2] - m["work"][0])
+                             * (m["work"][3] - m["work"][1]))
+    x, y, r, b = best["work"]
+    return (x + 60 + width <= r) and (y + 60 + height <= b)
 
 
-def start_auf_zweiten_monitor(b_breite: int, b_hoehe: int) -> tuple[int, int]:
-    platz = zweiter_monitor_platz()
-    if platz == (0, 0):
+def start_auf_zweiten_monitor(width: int, height: int) -> tuple[int, int]:
+    slot = second_monitor_slot()
+    if slot == (0, 0):
         return (0, 0)
-    x, y = platz
-    if not passt_auf_zweiten(b_breite, b_hoehe):
+    x, y = slot
+    if not fits_on_second(width, height):
         return (0, 0)
     return (x, y)
 
 
 if __name__ == "__main__":
-    bildschirme = alle_monitore()
-    print(f"{len(bildschirme)} Monitor(e)")
-    for i, m in enumerate(bildschirme, 1):
-        x, y, r, u = m["work"]
+    screens = alle_monitore()
+    print(f"{len(screens)} Monitor(e)")
+    for i, m in enumerate(screens, 1):
+        x, y, r, b = m["work"]
         print(f"  {i} {'PRIMÄR' if m['primary'] else 'sekundär'}: "
-              f"({x}, {y}) bis ({r}, {u}) = {r - x} x {u - y}")
+              f"({x}, {y}) bis ({r}, {b}) = {r - x} x {b - y}")
     print(f"Testfenster 1280x820 -> {start_auf_zweiten_monitor(1280, 820)}")

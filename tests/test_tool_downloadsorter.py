@@ -2,8 +2,8 @@
 
 Two things are checked here:
 
-1.  **The contract** - do `check()`/`starte()` return what the core
-    needs? Does the test know the tool only via `NAME`/`starte()`?
+1.  **The contract** - do `check()`/`start()` return what the core
+    needs? Does the test know the tool only via `NAME`/`start()`?
 2.  **The behavior** - does it sort correctly, and can it be undone?
     Those are the guarantees you can rely on.
 """
@@ -17,112 +17,112 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = os.path.join(ROOT, 'tools', '_downloadsorter')
 if TOOL not in sys.path:
     sys.path.insert(0, TOOL)
-from logik import regeln
+from logic import rules
 
-@pytest.mark.parametrize('name,erwartet', [('a.pdf', 'Dokumente'), ('a.jpg', 'Bilder'), ('a.png', 'Bilder'), ('a.mp4', 'Videos'), ('a.mkv', 'Videos'), ('a.mp3', 'Musik'), ('a.flac', 'Musik'), ('a.zip', 'Archive'), ('a.exe', 'Programme'), ('a.py', 'Code'), ('a.woff2', 'Schriften')])
-def test_extension_sorted_right(name, erwartet):
-    kat = regeln.category_for(name)
-    assert kat is not None and kat.name == erwartet
+@pytest.mark.parametrize('name,expected', [('a.pdf', 'Dokumente'), ('a.jpg', 'Bilder'), ('a.png', 'Bilder'), ('a.mp4', 'Videos'), ('a.mkv', 'Videos'), ('a.mp3', 'Musik'), ('a.flac', 'Musik'), ('a.zip', 'Archive'), ('a.exe', 'Programme'), ('a.py', 'Code'), ('a.woff2', 'Schriften')])
+def test_extension_sorted_right(name, expected):
+    cat = rules.category_for(name)
+    assert cat is not None and cat.name == expected
 
 def test_extension_case_insensitive():
-    assert regeln.category_for('BILD.JPG').name == 'Bilder'
+    assert rules.category_for('BILD.JPG').name == 'Bilder'
 
 def test_unknown_extension_stays():
-    assert regeln.category_for('datei.qqq') is None
+    assert rules.category_for('datei.qqq') is None
 
 def test_no_extension_stays():
-    assert regeln.category_for('README') is None
+    assert rules.category_for('README') is None
 
 def test_screenshot_detected():
-    assert regeln.category_for('Screenshot 2026-01-01').name == 'Bilder'
+    assert rules.category_for('Screenshot 2026-01-01').name == 'Bilder'
 
 @pytest.mark.parametrize('name', ['Desktop.ini', 'thumbs.db'])
 def test_system_files_not_sorted(name):
-    assert regeln.category_for(name) is None
+    assert rules.category_for(name) is None
 
 @pytest.mark.parametrize('name', ['video.mp4.crdownload', 'movie.part', 'x.partial', 'y.tmp', 'z.download', 'w.opdownload'])
 def test_incomplete_detected(name):
-    assert regeln.is_incomplete(name)
+    assert rules.is_incomplete(name)
 
 @pytest.mark.parametrize('name', ['a.pdf', 'b.mp4', 'Screenshot.png'])
 def test_complete_not_incomplete(name):
-    assert not regeln.is_incomplete(name)
+    assert not rules.is_incomplete(name)
 
 def test_check_folder_ok(tmp_path):
-    ok, grund = regeln.check_folder(str(tmp_path))
-    assert ok and (not grund)
+    ok, why = rules.check_folder(str(tmp_path))
+    assert ok and (not why)
 
 def test_check_folder_missing():
-    ok, grund = regeln.check_folder('C:/gibt/es/nicht')
-    assert not ok and 'nicht gefunden' in grund
+    ok, why = rules.check_folder('C:/gibt/es/nicht')
+    assert not ok and 'nicht gefunden' in why
 
 def test_check_no_folder():
-    ok, _ = regeln.check_folder('')
+    ok, _ = rules.check_folder('')
     assert not ok
 
-def _datei(folder, name, size=100, alter_s=0, inhalt=None):
+def _make_file(folder, name, size=100, age_s=0, content=None):
     p = os.path.join(str(folder), name)
     with open(p, 'wb') as fh:
-        fh.write(inhalt if inhalt is not None else b'x' * size)
-    if alter_s:
-        t = time.time() - alter_s
+        fh.write(content if content is not None else b'x' * size)
+    if age_s:
+        t = time.time() - age_s
         os.utime(p, (t, t))
     return p
 
 def test_plan_sees_file(tmp_path):
-    _datei(tmp_path, 'a.pdf', alter_s=300)
-    plan = regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0))
-    assert plan.anzahl == 1
-    assert plan.dateien[0].kategorie == 'Dokumente'
+    _make_file(tmp_path, 'a.pdf', age_s=300)
+    plan = rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0))
+    assert plan.count == 1
+    assert plan.files[0].category == 'Dokumente'
 
 def test_plan_moves_nothing(tmp_path):
-    _datei(tmp_path, 'a.pdf', alter_s=300)
-    regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0))
+    _make_file(tmp_path, 'a.pdf', age_s=300)
+    rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0))
     assert sorted(os.listdir(tmp_path)) == ['a.pdf']
     assert not (tmp_path / 'Dokumente').exists()
 
 def test_plan_respects_min_age(tmp_path):
-    _datei(tmp_path, 'neu.pdf', alter_s=0)
-    _datei(tmp_path, 'alt.pdf', alter_s=600)
-    plan = regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=60))
-    assert [d.quelle for d in plan.dateien] == [os.path.join(str(tmp_path), 'alt.pdf')]
+    _make_file(tmp_path, 'neu.pdf', age_s=0)
+    _make_file(tmp_path, 'alt.pdf', age_s=600)
+    plan = rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=60))
+    assert [d.src for d in plan.files] == [os.path.join(str(tmp_path), 'alt.pdf')]
 
 def test_plan_skips_download(tmp_path):
-    _datei(tmp_path, 'a.pdf', alter_s=300)
-    _datei(tmp_path, 'film.mp4.crdownload', alter_s=300)
-    plan = regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0))
-    assert [os.path.basename(d.quelle) for d in plan.dateien] == ['a.pdf']
+    _make_file(tmp_path, 'a.pdf', age_s=300)
+    _make_file(tmp_path, 'film.mp4.crdownload', age_s=300)
+    plan = rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0))
+    assert [os.path.basename(d.src) for d in plan.files] == ['a.pdf']
     assert any(('film' in name for name, _ in plan.skipped))
 
 def test_plan_empty_folder(tmp_path):
-    plan = regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0))
-    assert plan.anzahl == 0
+    plan = rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0))
+    assert plan.count == 0
 
 def test_plan_missing_folder():
-    plan = regeln.plan_folder('C:/gibt/es/nicht')
-    assert plan is None or plan.anzahl == 0
+    plan = rules.plan_folder('C:/gibt/es/nicht')
+    assert plan is None or plan.count == 0
 
 def test_apply_sorts_one(tmp_path):
-    _datei(tmp_path, 'a.pdf', alter_s=300)
-    lauf = regeln.apply_plan(regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
-    assert not lauf.fehler and len(lauf.moved) == 1
+    _make_file(tmp_path, 'a.pdf', age_s=300)
+    run = rules.apply_plan(rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
+    assert not run.error and len(run.moved) == 1
     assert (tmp_path / 'Dokumente' / 'a.pdf').exists()
     assert not (tmp_path / 'a.pdf').exists()
 
 def test_content_preserved(tmp_path):
-    p = _datei(tmp_path, 'a.pdf', size=2000, alter_s=300)
-    inhalt = open(p, 'rb').read()
-    regeln.apply_plan(regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
-    assert (tmp_path / 'Dokumente' / 'a.pdf').read_bytes() == inhalt
+    p = _make_file(tmp_path, 'a.pdf', size=2000, age_s=300)
+    content = open(p, 'rb').read()
+    rules.apply_plan(rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
+    assert (tmp_path / 'Dokumente' / 'a.pdf').read_bytes() == content
 
 def test_collision_never_overwrites(tmp_path):
-    ziel = tmp_path / 'Dokumente'
-    ziel.mkdir()
-    (ziel / 'rep.pdf').write_bytes(b'ALT')
-    _datei(tmp_path, 'rep.pdf', alter_s=300)
-    regeln.apply_plan(regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
-    assert (ziel / 'rep.pdf').read_bytes() == b'ALT'
-    assert (ziel / 'rep_01.pdf').exists()
+    dst = tmp_path / 'Dokumente'
+    dst.mkdir()
+    (dst / 'rep.pdf').write_bytes(b'ALT')
+    _make_file(tmp_path, 'rep.pdf', age_s=300)
+    rules.apply_plan(rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
+    assert (dst / 'rep.pdf').read_bytes() == b'ALT'
+    assert (dst / 'rep_01.pdf').exists()
 
 def test_subfolders_untouched(tmp_path):
     """The sorter only works on the top level.
@@ -132,68 +132,68 @@ def test_subfolders_untouched(tmp_path):
     then they are left alone.
     """
     os.makedirs(tmp_path / 'Reise')
-    _datei(tmp_path / 'Reise', 'urlaub.pdf', alter_s=300)
-    regeln.apply_plan(regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
+    _make_file(tmp_path / 'Reise', 'urlaub.pdf', age_s=300)
+    rules.apply_plan(rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
     assert (tmp_path / 'Reise' / 'urlaub.pdf').exists()
 
 def test_same_name_gets_own_target(tmp_path):
     """The most likely real case: a run executes twice because a file
     came back in between. Nothing may be lost then.
     """
-    _datei(tmp_path, 'a.pdf', alter_s=300)
-    lauf1 = regeln.apply_plan(regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
-    assert len(lauf1.moved) == 1
-    _datei(tmp_path, 'a.pdf', alter_s=300, inhalt=b'ZWEITTE_FASSUNG')
-    lauf2 = regeln.apply_plan(regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
-    assert len(lauf2.moved) == 1
-    dokumente = sorted(os.listdir(tmp_path / 'Dokumente'))
-    assert dokumente == ['a.pdf', 'a_01.pdf'], dokumente
+    _make_file(tmp_path, 'a.pdf', age_s=300)
+    first = rules.apply_plan(rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
+    assert len(first.moved) == 1
+    _make_file(tmp_path, 'a.pdf', age_s=300, content=b'ZWEITTE_FASSUNG')
+    second = rules.apply_plan(rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
+    assert len(second.moved) == 1
+    names = sorted(os.listdir(tmp_path / 'Dokumente'))
+    assert names == ['a.pdf', 'a_01.pdf'], names
     assert (tmp_path / 'Dokumente' / 'a.pdf').read_bytes() != b'ZWEITTE_FASSUNG'
 
 def test_second_run_finds_nothing(tmp_path):
-    _datei(tmp_path, 'a.pdf', alter_s=300)
-    regeln.apply_plan(regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
-    plan2 = regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0))
-    assert plan2.anzahl == 0, 'zweiter Run muss leer sein'
+    _make_file(tmp_path, 'a.pdf', age_s=300)
+    rules.apply_plan(rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
+    plan2 = rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0))
+    assert plan2.count == 0, 'zweiter Run muss leer sein'
 
 def test_undo_restores(tmp_path, monkeypatch):
-    _isolierte_verlaufdatei(monkeypatch, tmp_path)
-    _datei(tmp_path, 'a.pdf', alter_s=300)
-    _datei(tmp_path, 'b.jpg', alter_s=300)
-    lauf = regeln.apply_plan(regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
-    assert len(lauf.moved) == 2
-    anzahl, fehler = regeln.undo_run(lauf.run_id)
-    assert anzahl == 2 and (not fehler)
+    _isolate_history(monkeypatch, tmp_path)
+    _make_file(tmp_path, 'a.pdf', age_s=300)
+    _make_file(tmp_path, 'b.jpg', age_s=300)
+    run = rules.apply_plan(rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
+    assert len(run.moved) == 2
+    count, errors = rules.undo_run(run.run_id)
+    assert count == 2 and (not errors)
     assert (tmp_path / 'a.pdf').exists()
     assert (tmp_path / 'b.jpg').exists()
 
 def test_undo_keeps_content(tmp_path, monkeypatch):
-    _isolierte_verlaufdatei(monkeypatch, tmp_path)
-    p = _datei(tmp_path, 'a.pdf', size=999, alter_s=300)
-    inhalt = open(p, 'rb').read()
-    lauf = regeln.apply_plan(regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
-    regeln.undo_run(lauf.run_id)
-    assert (tmp_path / 'a.pdf').read_bytes() == inhalt
+    _isolate_history(monkeypatch, tmp_path)
+    p = _make_file(tmp_path, 'a.pdf', size=999, age_s=300)
+    content = open(p, 'rb').read()
+    run = rules.apply_plan(rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
+    rules.undo_run(run.run_id)
+    assert (tmp_path / 'a.pdf').read_bytes() == content
 
 def test_undo_removes_empty_folders(tmp_path, monkeypatch):
-    _isolierte_verlaufdatei(monkeypatch, tmp_path)
-    _datei(tmp_path, 'a.pdf', alter_s=300)
-    lauf = regeln.apply_plan(regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
-    regeln.undo_run(lauf.run_id)
+    _isolate_history(monkeypatch, tmp_path)
+    _make_file(tmp_path, 'a.pdf', age_s=300)
+    run = rules.apply_plan(rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
+    rules.undo_run(run.run_id)
     assert not (tmp_path / 'Dokumente').exists(), 'leerer Ordner blieb stehen'
 
 def test_undo_keeps_used_folder(tmp_path, monkeypatch):
-    _isolierte_verlaufdatei(monkeypatch, tmp_path)
-    _datei(tmp_path, 'a.pdf', alter_s=300)
-    lauf = regeln.apply_plan(regeln.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
+    _isolate_history(monkeypatch, tmp_path)
+    _make_file(tmp_path, 'a.pdf', age_s=300)
+    run = rules.apply_plan(rules.plan_folder(str(tmp_path), _cfg(tmp_path, min_age=0)))
     (tmp_path / 'Dokumente' / 'wichtig.txt').write_bytes(b'bleibt')
-    regeln.undo_run(lauf.run_id)
+    rules.undo_run(run.run_id)
     assert (tmp_path / 'Dokumente' / 'wichtig.txt').exists()
 
 def test_undo_unknown_run(tmp_path, monkeypatch):
-    _isolierte_verlaufdatei(monkeypatch, tmp_path)
-    anzahl, fehler = regeln.undo_run('gibt-es-nicht')
-    assert anzahl == 0 and fehler
+    _isolate_history(monkeypatch, tmp_path)
+    count, errors = rules.undo_run('gibt-es-nicht')
+    assert count == 0 and errors
 
 def test_tool_names_itself():
     from scrinium import core
@@ -205,10 +205,10 @@ def test_tool_names_itself():
 
 def test_tool_returns_standard_shape(tmp_path, monkeypatch):
     from scrinium import core
-    _isolierte_verlaufdatei(monkeypatch, tmp_path)
-    _datei(tmp_path, 'a.pdf', alter_s=300)
-    _datei(tmp_path, 'b.jpg', alter_s=300)
-    _cfg_schreiben(tmp_path)
+    _isolate_history(monkeypatch, tmp_path)
+    _make_file(tmp_path, 'a.pdf', age_s=300)
+    _make_file(tmp_path, 'b.jpg', age_s=300)
+    _write_cfg(tmp_path)
     w = {x.id: x for x in core.find_tools()}['downloadsorter']
     assert w.check()[0] is True
     result = w.starte()
@@ -222,27 +222,27 @@ def test_tool_returns_standard_shape(tmp_path, monkeypatch):
 
 def test_tool_reports_missing_folder(tmp_path, monkeypatch):
     from scrinium import core
-    import scrinium.settings as rahmen
+    import scrinium.settings as settings
     monkeypatch.setenv('APPDATA', str(tmp_path / 'appdata'))
-    rahmen.config_dir()
-    _cfg_schreiben(tmp_path, path='C:/gibt/es/nicht')
+    settings.config_dir()
+    _write_cfg(tmp_path, path='C:/gibt/es/nicht')
     w = {x.id: x for x in core.find_tools()}['downloadsorter']
-    ok, grund = w.check()
-    assert ok is False and grund
+    ok, why = w.check()
+    assert ok is False and why
 
 def test_tool_readable_in_both_languages(tmp_path, monkeypatch):
     from scrinium import core, texts
-    import scrinium.settings as rahmen
+    import scrinium.settings as settings
     monkeypatch.setenv('APPDATA', str(tmp_path / 'appdata'))
-    rahmen.config_dir()
+    settings.config_dir()
     w = {x.id: x for x in core.find_tools()}['downloadsorter']
     for language, text, action in (('de', 'einsortiert', 'Rueckgaengig'), ('en', 'Filed', 'Undo')):
         d = tmp_path / language
         d.mkdir()
-        _datei(d, 'a.pdf', alter_s=300)
-        _datei(d, 'b.jpg', alter_s=300)
+        _make_file(d, 'a.pdf', age_s=300)
+        _make_file(d, 'b.jpg', age_s=300)
         texts.set_language(language)
-        _cfg_schreiben(d, language=language)
+        _write_cfg(d, language=language)
         try:
             result = w.starte()
             assert text in result['text'], f"[{language}] {result['text']}"
@@ -256,15 +256,15 @@ def _cfg(tmp_path, min_age=0):
         downloads_min_age = min_age
     return _C()
 
-def _cfg_schreiben(basis, language='de', path=None):
-    import scrinium.settings as rahmen
-    ziel = path or str(basis).replace('\\', '/')
-    with open(rahmen.config_path(), 'w', encoding='utf-8') as fh:
-        json.dump({'language': language, 'downloads_folder': ziel, 'downloads_min_age': 0}, fh)
+def _write_cfg(base, language='de', path=None):
+    import scrinium.settings as settings
+    dst = path or str(base).replace('\\', '/')
+    with open(settings.config_path(), 'w', encoding='utf-8') as fh:
+        json.dump({'language': language, 'downloads_folder': dst, 'downloads_min_age': 0}, fh)
 
-def _isolierte_verlaufdatei(monkeypatch, tmp_path):
+def _isolate_history(monkeypatch, tmp_path):
     """Put the history into a temp folder, not into the real config."""
-    import scrinium.settings as rahmen
+    import scrinium.settings as settings
     monkeypatch.setenv('APPDATA', str(tmp_path / 'appdata'))
-    rahmen.config_dir()
+    settings.config_dir()
     return True
