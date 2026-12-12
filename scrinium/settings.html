@@ -604,11 +604,11 @@ body > div:first-child { border-radius: 16px; }
   function renderTools(dat) {
     DATA = dat || {};
     var h1 = document.querySelector('h1');
-    if (h1) h1.textContent = txt('einstellungen.titel');
+    if (h1) h1.textContent = txt('settings.title');
     var genH = document.getElementById('generalHeading');
-    if (genH) genH.textContent = txt('einstellungen.sprache');
+    if (genH) genH.textContent = txt('settings.language');
     var toolH = document.getElementById('toolMgmtHeading');
-    if (toolH) toolH.textContent = txt('einstellungen.werkzeuge');
+    if (toolH) toolH.textContent = txt('settings.tools');
 
     var langTxt = document.getElementById('settingsLanguageLabel');
     if (langTxt && dat.language) langTxt.textContent = dat.language === 'de' ? 'Deutsch' : 'English';
@@ -635,7 +635,7 @@ body > div:first-child { border-radius: 16px; }
         sel.className = 'pkg-status-btn rounded-full px-gutter-md py-gutter-xs border cursor-pointer font-label text-label-lg ' + (on
           ? 'bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container border-light-outline-variant dark:border-dark-outline-variant'
           : 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant');
-        sel.textContent = on ? txt('einstellungen.aktiv') : txt('einstellungen.aus');
+        sel.textContent = on ? txt('settings.active') : txt('settings.off');
         sel.onclick = function () {
           if (!API) return;
           API.toggle_tool(t.id, !on).then(load);
@@ -644,7 +644,7 @@ body > div:first-child { border-radius: 16px; }
       } else if (t && t.path) {
         var rm = document.createElement('button');
         rm.className = 'pkg-uninstall-btn rounded-full px-gutter-md py-gutter-xs border border-light-outline-variant dark:border-dark-outline-variant text-light-error dark:text-dark-error cursor-pointer';
-        rm.textContent = txt('einstellungen.entfernen');
+        rm.textContent = txt('settings.remove');
         rm.onclick = function () {
           if (!API) return;
           API.settings_remove_tool(t.path).then(load);
@@ -664,15 +664,15 @@ body > div:first-child { border-radius: 16px; }
     list.innerHTML = '';
     list.classList.add('hidden');
     if (!data || !data.ok) {
-      if (note) note.textContent = txt('einstellungen.katalog_fehler').replace('{grund}', pkgMessage((data && data.message) || ''));
+      if (note) note.textContent = txt('settings.catalog_error').replace('{reason}', pkgMessage((data && data.message) || ''));
       return;
     }
     var rows = data.entries || [];
     if (!rows.length) {
-      if (note) note.textContent = txt('einstellungen.katalog_leer');
+      if (note) note.textContent = txt('settings.catalog_empty');
       return;
     }
-    if (note) note.textContent = txt('einstellungen.katalog_hinweis');
+    if (note) note.textContent = txt('settings.catalog_hint');
     rows.forEach(function (entry) {
       var row = document.createElement('div');
       row.className = 'flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-sm';
@@ -693,7 +693,7 @@ body > div:first-child { border-radius: 16px; }
 
       var source = document.createElement('div');
       source.className = 'text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
-      source.textContent = txt('einstellungen.katalog_quelle').replace('{repo}', entry.repo);
+      source.textContent = txt('settings.catalog_source').replace('{repo}', entry.repo);
       left.appendChild(source);
       row.appendChild(left);
 
@@ -702,12 +702,12 @@ body > div:first-child { border-radius: 16px; }
       btn.className = 'shrink-0 rounded-full px-gutter-md py-gutter-xs border font-label text-label-lg ' + (entry.installed
         ? 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
         : 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary cursor-pointer');
-      btn.textContent = entry.installed ? txt('einstellungen.katalog_installiert') : txt('einstellungen.katalog_installieren');
+      btn.textContent = entry.installed ? txt('settings.catalog_installed') : txt('settings.catalog_install');
       btn.disabled = !!entry.installed;
       btn.onclick = function () {
         if (!API || btn.disabled) return;
         btn.disabled = true;
-        btn.textContent = txt('einstellungen.katalog_laeuft');
+        btn.textContent = txt('settings.catalog_running');
         API.settings_catalog_install(entry.id).then(function (res) {
           if (res && res.message && !res.ok) window.alert(pkgMessage(res.message));
           renderCatalog(res);
@@ -721,26 +721,26 @@ body > div:first-child { border-radius: 16px; }
   }
 
   var I18N = {
-    settingsTitle: 'einstellungen.titel',
-    backClose: 'einstellungen.zurueck',
-    generalSection: 'einstellungen.allgemein',
-    languageLabel: 'einstellungen.sprache',
-    languageDesc: 'einstellungen.sprache_hinweis',
-    themeLabel: 'einstellungen.darstellung',
-    themeDesc: 'einstellungen.darstellung_hinweis',
-    themeSystem: 'einstellungen.system',
-    themeDark: 'einstellungen.dunkel',
-    themeLight: 'einstellungen.hell',
-    autoSection: 'einstellungen.automatik',
-    autoApplyLabel: 'einstellungen.auto_an',
-    autoApplyHint: 'einstellungen.auto_hinweis',
-    autoApplyOn: 'einstellungen.auto_schalter',
-    toolMgmtSection: 'einstellungen.werkzeuge',
-    addTool: 'einstellungen.werkzeug_hinzu',
-    catalogSection: 'einstellungen.katalog',
-    catalogLoad: 'einstellungen.katalog_laden',
-    catalogHint: 'einstellungen.katalog_hinweis',
-    trustNote: 'einstellungen.vertrauen'
+    settingsTitle: 'settings.title',
+    backClose: 'settings.back',
+    generalSection: 'settings.general',
+    languageLabel: 'settings.language',
+    languageDesc: 'settings.language_hinweis',
+    themeLabel: 'settings.appearance',
+    themeDesc: 'settings.appearance_hinweis',
+    themeSystem: 'settings.system',
+    themeDark: 'settings.dark',
+    themeLight: 'settings.light',
+    autoSection: 'settings.auto',
+    autoApplyLabel: 'settings.auto_on',
+    autoApplyHint: 'settings.auto_hint',
+    autoApplyOn: 'settings.auto_switch',
+    toolMgmtSection: 'settings.tools',
+    addTool: 'settings.add_tool',
+    catalogSection: 'settings.catalog',
+    catalogLoad: 'settings.catalog_load',
+    catalogHint: 'settings.catalog_hint',
+    trustNote: 'settings.trust'
   };
 
   function applyI18n() {
@@ -762,16 +762,13 @@ body > div:first-child { border-radius: 16px; }
 
   function pkgMessage(code) {
     var messages = {
-      'DATEI FEHLT': 'Die Datei gibt es nicht mehr.',
-      'KEIN PAKET': 'Das ist kein Werkzeug-Paket.',
-      'PAKET ZU GROSS': 'Das Paket ist zu groß.',
-      'UNSICHERER PFAD': 'Das Paket enthält unzulässige Pfade.',
-      'UNERLAUBTE DATEI': 'Das Paket enthält Dateien, die nicht erlaubt sind.',
-      'KEIN MANIFEST': 'Es fehlt tool.json.',
-      'KEIN WERKZEUG': 'Es fehlt __init__.py.',
-      'MANIFEST UNVOLLSTAENDIG': 'In tool.json fehlen Angaben (id, name, version).',
-      'SCHON INSTALLIERT': 'Dieses Werkzeug ist schon installiert.',
-      'NICHT LESBAR': 'Das Paket ließ sich nicht lesen.',
+      'unsafe_path': 'Das Paket enthält unzulässige Pfade.',
+      'file_not_allowed': 'Das Paket enthält Dateien, die nicht erlaubt sind.',
+      'no_manifest': 'Es fehlt tool.json.',
+      'no_tool': 'Es fehlt __init__.py.',
+      'incomplete_manifest': 'In tool.json fehlen Angaben (id, name, version).',
+      'already_installed': 'Dieses Werkzeug ist schon installiert.',
+      'unreadable': 'Das Paket ließ sich nicht lesen.',
       'NETZ': 'Keine Verbindung zum Server.',
       'ZU GROSS': 'Die Datei ist zu groß.',
       'FORMAT': 'Der Katalog ist nicht lesbar.',
@@ -850,7 +847,7 @@ body > div:first-child { border-radius: 16px; }
       var catBtn = document.getElementById('settingsCatalogBtn');
       if (catBtn) catBtn.onclick = function () {
         var note = document.getElementById('settingsCatalogNote');
-        if (note) note.textContent = txt('einstellungen.katalog_laeuft');
+        if (note) note.textContent = txt('settings.catalog_running');
         api.settings_catalog_read().then(renderCatalog);
       };
       var autoBox = document.getElementById('settingsAutoApply');
