@@ -22,12 +22,12 @@ ERROR_HTML = """<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
   .small { font-size: 15px; color: #938f99; margin-top: 1.5rem; }
 </style></head><body><div class="card">
   <h1>Scrinium braucht eine Komponente</h1>
-  <p>Scrinium nutzt die Windows-Webansicht, um seine Oberflaeche zu zeichnen.
+  <p>Scrinium nutzt die Windows-Webansicht, um seine Oberfläche zu zeichnen.
      Auf diesem Rechner fehlt sie.</p>
-  <p>Du kannst sie kostenlos nachinstallieren:<br>
-     <code>Scrinium startet danach ohne Neustart</code></p>
-  <p class="klein">Die Sortierfunktion running auch ohne Fenster:<br>
-     <code>Scrinium.exe --sortieren</code></p>
+  <p>Du kannst sie kostenlos nachinstallieren, danach startet Scrinium ohne
+     Neustart.</p>
+  <p class="small">Das Sortieren läuft auch ohne Fenster:<br>
+     <code>scrinium --once</code></p>
 </div></body></html>"""
 
 
@@ -115,7 +115,7 @@ def start(x: int | None = None, y: int | None = None,
     try:
         webview.start(_after_start)
     except Exception as e:
-        print(f"Scrinium: Fenster konnte nicht starten ({e}).")
+        print(f"scrinium: window failed to start ({e}).")
         return 4
     return 0
 
