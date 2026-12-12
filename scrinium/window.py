@@ -251,6 +251,12 @@ def bridge_api():
                 return {'ok': False, 'meldung': '', 'abgebrochen': True}
             return bridge.werkzeug_paket_installieren(pfad)
 
+        def settings_catalog_read(self):
+            return bridge.catalog_read()
+
+        def settings_catalog_install(self, ident):
+            return bridge.catalog_install(str(ident))
+
         def settings_set_auto(self, an):
             return bridge.settings_auto_setzen(bool(an))
 

@@ -83,4 +83,13 @@ TEXTE = {
     "einstellungen.werkzeug_ok": "Tool added.",
     "einstellungen.fehler_ordner": "That folder does not exist.",
     "einstellungen.hinweis_regeln": "Your rules come before the built-in ones.",
+    "einstellungen.katalog": "Tool catalogue",
+    "einstellungen.katalog_laden": "Load catalogue",
+    "einstellungen.katalog_laeuft": "Loading catalogue …",
+    "einstellungen.katalog_hinweis": "Tools from the public index. Every entry names the repo it is loaded from.",
+    "einstellungen.katalog_leer": "The catalogue does not list a tool yet.",
+    "einstellungen.katalog_fehler": "Catalogue not reachable: {grund}",
+    "einstellungen.katalog_installieren": "Install",
+    "einstellungen.katalog_installiert": "installed",
+    "einstellungen.katalog_quelle": "Source: {repo}",
 }

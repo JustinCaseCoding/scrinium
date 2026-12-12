@@ -512,6 +512,24 @@ body > div:first-child { border-radius: 16px; }
           </div>
         </section>
 
+        <!-- Section 3: Tool catalogue -->
+        <section aria-labelledby="catalogHeading" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <h2 id="catalogHeading" data-design-text-token="title-lg" data-i18n="catalogSection" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Tool catalogue</h2>
+
+            <button id="settingsCatalogBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+              <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg>
+              <span data-design-text-token="label-lg" data-i18n="catalogLoad">Load catalogue</span>
+            </button>
+          </div>
+
+          <p id="settingsCatalogNote" data-design-text-token="body-md" data-i18n="catalogHint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Tools published by the community. Every entry names the repository it is downloaded from.</p>
+
+          <div id="settingsCatalogList" class="hidden rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            <!-- Populated by inline script -->
+          </div>
+        </section>
+
       </div>
     </main>
   </div>
@@ -639,6 +657,69 @@ body > div:first-child { border-radius: 16px; }
     list.classList.toggle('hidden', tools.length === 0);
   }
 
+  function renderCatalog(data) {
+    var list = document.getElementById('settingsCatalogList');
+    var note = document.getElementById('settingsCatalogNote');
+    if (!list) return;
+    list.innerHTML = '';
+    list.classList.add('hidden');
+    if (!data || !data.ok) {
+      if (note) note.textContent = sag('einstellungen.katalog_fehler').replace('{grund}', paketMeldung((data && data.meldung) || ''));
+      return;
+    }
+    var rows = data.entries || [];
+    if (!rows.length) {
+      if (note) note.textContent = sag('einstellungen.katalog_leer');
+      return;
+    }
+    if (note) note.textContent = sag('einstellungen.katalog_hinweis');
+    rows.forEach(function (entry) {
+      var row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-sm';
+
+      var left = document.createElement('div');
+      left.className = 'min-w-0';
+      var title = document.createElement('div');
+      title.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface truncate';
+      title.textContent = entry.name + (entry.version ? ' ' + entry.version : '');
+      left.appendChild(title);
+
+      if (entry.description) {
+        var desc = document.createElement('div');
+        desc.className = 'text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+        desc.textContent = entry.description;
+        left.appendChild(desc);
+      }
+
+      var source = document.createElement('div');
+      source.className = 'text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
+      source.textContent = sag('einstellungen.katalog_quelle').replace('{repo}', entry.repo);
+      left.appendChild(source);
+      row.appendChild(left);
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'shrink-0 rounded-full px-gutter-md py-gutter-xs border font-label text-label-lg ' + (entry.installed
+        ? 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+        : 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary cursor-pointer');
+      btn.textContent = entry.installed ? sag('einstellungen.katalog_installiert') : sag('einstellungen.katalog_installieren');
+      btn.disabled = !!entry.installed;
+      btn.onclick = function () {
+        if (!API || btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = sag('einstellungen.katalog_laeuft');
+        API.settings_catalog_install(entry.id).then(function (res) {
+          if (res && res.meldung && !res.ok) window.alert(paketMeldung(res.meldung));
+          renderCatalog(res);
+          load();
+        });
+      };
+      row.appendChild(btn);
+      list.appendChild(row);
+    });
+    list.classList.remove('hidden');
+  }
+
   var I18N = {
     settingsTitle: 'einstellungen.titel',
     backClose: 'einstellungen.zurueck',
@@ -656,6 +737,9 @@ body > div:first-child { border-radius: 16px; }
     autoApplyOn: 'einstellungen.auto_schalter',
     toolMgmtSection: 'einstellungen.werkzeuge',
     addTool: 'einstellungen.werkzeug_hinzu',
+    catalogSection: 'einstellungen.katalog',
+    catalogLoad: 'einstellungen.katalog_laden',
+    catalogHint: 'einstellungen.katalog_hinweis',
     trustNote: 'einstellungen.vertrauen'
   };
 
@@ -687,7 +771,12 @@ body > div:first-child { border-radius: 16px; }
       'KEIN WERKZEUG': 'Es fehlt __init__.py.',
       'MANIFEST UNVOLLSTAENDIG': 'In tool.json fehlen Angaben (id, name, version).',
       'SCHON INSTALLIERT': 'Dieses Werkzeug ist schon installiert.',
-      'NICHT LESBAR': 'Das Paket ließ sich nicht lesen.'
+      'NICHT LESBAR': 'Das Paket ließ sich nicht lesen.',
+      'NETZ': 'Keine Verbindung zum Server.',
+      'ZU GROSS': 'Die Datei ist zu groß.',
+      'FORMAT': 'Der Katalog ist nicht lesbar.',
+      'KEIN ASSET': 'Im Repo liegt kein passendes Paket.',
+      'UNBEKANNT': 'Dieses Werkzeug steht nicht im Katalog.'
     };
     return texte[code] || code;
   }
@@ -757,6 +846,12 @@ body > div:first-child { border-radius: 16px; }
           if (r && r.meldung && !r.ok) { window.alert(paketMeldung(r.meldung)); }
           load();
         });
+      };
+      var catBtn = document.getElementById('settingsCatalogBtn');
+      if (catBtn) catBtn.onclick = function () {
+        var note = document.getElementById('settingsCatalogNote');
+        if (note) note.textContent = sag('einstellungen.katalog_laeuft');
+        api.settings_catalog_read().then(renderCatalog);
       };
       var autoBox = document.getElementById('settingsAutoApply');
       if (autoBox) autoBox.onchange = function (ev) {
