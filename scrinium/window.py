@@ -237,6 +237,9 @@ def bridge_api():
         def settings_remove_tool(self, path):
             return bridge.settings_tool_remove(path)
 
+        def remove_tool(self, wid):
+            return bridge.remove_tool(str(wid))
+
         def settings_pick_folder(self):
             return bridge.choose_folder(pick_only=True)
 

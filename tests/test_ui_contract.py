@@ -226,7 +226,7 @@ def test_tools_dir_prefers_meipass_over_the_exe_folder(tmp_path, monkeypatch):
 def test_texts_say_takes_only_one_argument():
     """say(key, **fmt) - only ONE positional argument.
 
-    ``texts.say("einstellungen.titel", "Einstellungen")`` raises
+    ``texts.say("settings.title", "Einstellungen")`` raises
     TypeError. In open_settings this sat inside the try block, the error
     was swallowed, and the "Einstellungen" button did nothing.
     """
@@ -367,7 +367,7 @@ def test_every_settings_label_exists_and_is_delivered():
 
     `settings_texts()` delivered only a hardcoded list of 20 keys;
     `settings.html` asked for more. `say()` then returns the key itself -
-    the window showed "einstellungen.hinweis_regeln" instead of the
+    the window showed "settings.rules_hint" instead of the
     translated label.
 
     Both are checked: the key exists in the language files AND
@@ -379,7 +379,7 @@ def test_every_settings_label_exists_and_is_delivered():
 
     js = js_part("settings.html")
     wanted = sorted(set(re.findall(
-        r"txt\(['\"]((?:einstellungen|fenster)\.[\w.]+)", js)))
+        r"txt\(['\"]((?:settings|window)\.[\w.]+)", js)))
     assert wanted, "no text keys found in settings.html"
 
     all_keys = set(texts.all_keys())

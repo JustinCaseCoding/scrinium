@@ -113,6 +113,8 @@ html.dark .dark\:text-dark-success { color: #A6F0B4; }
 .max-w-md { max-width: 28rem; }
 .max-w-prose { max-width: 65ch; }
 .min-h-0 { min-height: 0px; }
+.break-words { overflow-wrap: anywhere; word-break: break-word; }
+.whitespace-pre-wrap { white-space: pre-wrap; }
 .min-h-\[1024px\] { min-height: 1024px; }
 .min-h-\[48px\] { min-height: 48px; }
 .min-w-0 { min-width: 0px; }
@@ -403,7 +405,7 @@ body > div:first-child { border-radius: 16px; }
     <!-- 3-Region Body: Left Sidebar + Main Content Area -->
     <div class="flex-1 flex min-h-0">
       <!-- Left Sidebar (296px) -->
-      <aside class="w-[296px] shrink-0 bg-light-surface-container dark:bg-dark-surface-container border-r border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md">
+      <aside class="w-[296px] shrink-0 bg-light-surface-container dark:bg-dark-surface-container border-r border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md min-h-0">
         <div class="flex flex-col gap-gutter-sm min-h-0">
           <div class="flex items-center justify-between px-gutter-xs pt-gutter-xs">
             <h2 data-design-text-token="label-lg" data-i18n="installedTools" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">Installed Tools</h2>
@@ -451,7 +453,7 @@ body > div:first-child { border-radius: 16px; }
         <!-- State B: Tool Selected -->
         <section id="toolSelectedView" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-gutter-lg min-h-0">
           <!-- Center Column: Tool Header + Dynamic Action/Preview Area + Primary Run Button -->
-          <div class="flex flex-col gap-gutter-md min-w-0">
+          <div class="flex flex-col gap-gutter-md min-w-0 min-h-0">
             <!-- Tool Header -->
             <div class="rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex items-start justify-between gap-gutter-md">
               <div class="flex items-start gap-gutter-md min-w-0">
@@ -493,8 +495,8 @@ body > div:first-child { border-radius: 16px; }
           </div>
 
           <!-- Right Column: Info / Safety Card -->
-          <aside class="flex flex-col gap-gutter-md">
-            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <aside class="flex flex-col gap-gutter-md min-h-0 overflow-hidden">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex-1 min-h-0 overflow-hidden rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <header class="flex items-center gap-gutter-sm">
                 <svg class="ico text-[20px] text-light-primary dark:text-dark-primary" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
                 <h2 data-design-text-token="title-lg" data-i18n="toolDetails" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Package Info &amp; Safety</h2>
@@ -519,7 +521,7 @@ body > div:first-child { border-radius: 16px; }
                   <span data-design-text-token="label-lg" data-i18n="statusLogs" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Status Logs</span>
                   <span data-design-text-token="label-md" class="font-label text-label-md text-light-success dark:text-dark-success">Local</span>
                 </div>
-                <div id="statusLogsContainer" class="flex-1 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm flex flex-col gap-gutter-xs overflow-y-auto font-mono text-mono-md tabular-nums">
+                <div id="statusLogsContainer" class="flex-1 min-h-0 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm flex flex-col gap-gutter-xs overflow-y-auto font-mono text-mono-md tabular-nums">
                   <!-- Logs populated dynamically -->
                 </div>
               </div>
@@ -596,6 +598,7 @@ body > div:first-child { border-radius: 16px; }
       active: 'Aktiv',
       disabled: 'Deaktiviert',
       uninstall: 'Deinstallieren',
+      cancel: 'Abbrechen',
       previewTitle: 'Vorschau',
       noPreview: 'Keine Elemente zur Vorschau gefunden.',
       infoTitle: 'Tool-Details',
@@ -606,9 +609,9 @@ body > div:first-child { border-radius: 16px; }
       notConnected: 'Keine Verbindung zum Python-Kern.',
       settingsFailed: 'Einstellungen liessen sich nicht oeffnen.',
       addToolCancelled: 'Kein Paket ausgewählt.',
-      'fehler.kein_werkzeug': 'Kein Werkzeug ausgewählt.',
-      'fehler.werkzeug_aus': 'Dieses Werkzeug ist ausgeschaltet.',
-      'fehler.nicht_bereit': 'Dieses Werkzeug ist noch nicht bereit.'
+      'error.no_tool': 'Kein Werkzeug ausgewählt.',
+      'error.tool_off': 'Dieses Werkzeug ist ausgeschaltet.',
+      'error.not_ready': 'Dieses Werkzeug ist noch nicht bereit.'
     },
     en: {
       sidebarTitle: 'Installed Tools',
@@ -621,6 +624,7 @@ body > div:first-child { border-radius: 16px; }
       active: 'Active',
       disabled: 'Disabled',
       uninstall: 'Uninstall',
+      cancel: 'Cancel',
       previewTitle: 'Preview',
       noPreview: 'No items found for preview.',
       infoTitle: 'Tool Details',
@@ -631,9 +635,9 @@ body > div:first-child { border-radius: 16px; }
       notConnected: 'Not connected to Python core.',
       settingsFailed: 'Settings could not be opened.',
       addToolCancelled: 'No package selected.',
-      'fehler.kein_werkzeug': 'No tool selected.',
-      'fehler.werkzeug_aus': 'This tool is switched off.',
-      'fehler.nicht_bereit': 'This tool is not ready yet.'
+      'error.no_tool': 'No tool selected.',
+      'error.tool_off': 'This tool is switched off.',
+      'error.not_ready': 'This tool is not ready yet.'
     }
   };
 
@@ -682,11 +686,14 @@ body > div:first-child { border-radius: 16px; }
     var box = document.getElementById('statusLogsContainer');
     if (!box) return;
     var row = document.createElement('div');
-    row.className = 'text-body-md ' + (level === 'error'
+    row.className = 'shrink-0 break-words whitespace-pre-wrap ' + (level === 'error'
       ? 'text-light-error dark:text-dark-error'
       : 'text-light-on-surface-variant dark:text-dark-on-surface-variant');
     row.textContent = msg;
     box.prepend(row);
+    while (box.childNodes.length > 120) {
+      box.removeChild(box.lastChild);
+    }
   }
 
   var MENU = null;
@@ -748,6 +755,47 @@ body > div:first-child { border-radius: 16px; }
     if (lbl) lbl.textContent = lang() === 'en' ? 'English' : 'Deutsch';
   }
 
+  function iconButton(name, label) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.className = 'w-7 h-7 shrink-0 rounded-md inline-flex items-center justify-center cursor-pointer text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest';
+    b.innerHTML = iconSvg(name, 'text-[16px]');
+    return b;
+  }
+
+  function runTool(t) {
+    if (!API) return renderLog('error', txt('notConnected'));
+    if (!t.on) return renderLog('error', txt('error.tool_off'));
+    if (!t.ready) return renderLog('error', t.reason || txt('error.not_ready'));
+    SELECTED = t.id;
+    renderSidebar();
+    renderSelectedTool();
+    renderLog('info', (t.name || t.id) + ': ' + txt('running'));
+    API.start_tool(t.id).then(function (res) {
+      STATE.result = res || null;
+      renderSelectedTool();
+      renderLog(res && res.error ? 'error' : 'info', (res && res.text) || '');
+      loadPreview();
+    });
+  }
+
+  function confirmRemove(t, anchor) {
+    openMenu(anchor, [
+      { value: 'yes', label: txt('uninstall') + ': ' + (t.name || t.id) },
+      { value: 'no', label: txt('cancel') }
+    ], 'no', function (v) {
+      if (v !== 'yes' || !API) return;
+      API.remove_tool(t.id).then(function (res) {
+        if (SELECTED === t.id) SELECTED = null;
+        STATE.result = null;
+        renderLog('info', txt('uninstall') + ': ' + (t.name || t.id));
+        reload();
+      });
+    });
+  }
+
   function renderSidebar() {
     var list = document.getElementById('toolList');
     var badge = document.getElementById('toolCountBadge');
@@ -778,25 +826,40 @@ body > div:first-child { border-radius: 16px; }
       left.appendChild(title);
       top.appendChild(left);
 
-      var toggle = document.createElement('button');
-      toggle.type = 'button';
+      var pill = document.createElement('button');
+      pill.type = 'button';
       var status = t.on ? txt('active') : txt('disabled');
-      toggle.className = 'inline-flex items-center gap-1 shrink-0 font-label text-label-md rounded-full px-gutter-sm py-0.5 border cursor-pointer ' + (t.an
+      pill.className = 'inline-flex items-center gap-1 shrink-0 font-label text-label-md rounded-full px-gutter-sm py-0.5 border cursor-pointer ' + (t.on
         ? 'border-light-success dark:border-dark-success text-light-success dark:text-dark-success bg-light-success-container dark:bg-dark-success-container'
         : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant bg-light-surface-container dark:bg-dark-surface-container');
-      toggle.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline') + '"></span><span></span>';
-      toggle.lastChild.textContent = status;
-      toggle.onclick = function (e) {
+      pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline') + '"></span><span></span>';
+      pill.lastChild.textContent = status;
+
+      var controls = document.createElement('div');
+      controls.className = 'flex items-center gap-1 shrink-0';
+
+      var runBtn = iconButton('play_arrow', txt('runTool'));
+      runBtn.onclick = function (e) {
+        e.stopPropagation();
+        runTool(t);
+      };
+      controls.appendChild(runBtn);
+
+      pill.onclick = function (e) {
         e.stopPropagation();
         if (!API) return;
-        openMenu(toggle, [
+        var items = [
           { value: 'on', label: txt('active') },
           { value: 'off', label: txt('disabled') }
-        ], t.on ? 'on' : 'off', function (v) {
+        ];
+        if (t.own) items.push({ value: 'remove', label: txt('uninstall') });
+        openMenu(pill, items, t.on ? 'on' : 'off', function (v) {
+          if (v === 'remove') return confirmRemove(t, pill);
           API.toggle_tool(t.id, v === 'on').then(reload);
         });
       };
-      top.appendChild(toggle);
+      controls.appendChild(pill);
+      top.appendChild(controls);
       card.appendChild(top);
 
       if (t.reason) {
@@ -831,7 +894,12 @@ body > div:first-child { border-radius: 16px; }
     if (verEl) verEl.textContent = tool.version || (tool.beta ? 'beta' : '—');
     var statusTxt = document.getElementById('selectedToolStatusText');
     if (statusTxt) statusTxt.textContent = tool.on ? txt('active') : txt('disabled');
-    if (runBtn) runBtn.removeAttribute('disabled');
+    if (runBtn) {
+      var blocked = !tool.on || !tool.ready;
+      runBtn.disabled = blocked;
+      runBtn.title = !tool.on ? txt('error.tool_off')
+        : (tool.ready ? txt('runTool') : (tool.reason || txt('error.not_ready')));
+    }
 
     var infoAuthor = document.getElementById('infoAuthor');
     var infoPerm = document.getElementById('infoPermissions');
@@ -860,10 +928,10 @@ body > div:first-child { border-radius: 16px; }
       resCard.className = 'p-gutter-md rounded-md border ' + (STATE.result.error
         ? 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container border-light-outline-variant dark:border-dark-outline-variant'
         : 'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container border-light-outline-variant dark:border-dark-outline-variant');
-      var txt = document.createElement('div');
-      txt.className = 'text-title-md';
-      txt.textContent = STATE.result.text || '';
-      resCard.appendChild(txt);
+      var resText = document.createElement('div');
+      resText.className = 'text-title-md';
+      resText.textContent = STATE.result.text || '';
+      resCard.appendChild(resText);
       (STATE.result.actions || []).forEach(function (a) {
         var btn = document.createElement('button');
         btn.className = 'mt-2 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface cursor-pointer inline-flex items-center gap-1';
@@ -976,15 +1044,9 @@ body > div:first-child { border-radius: 16px; }
     };
     var runBtn = document.getElementById('runToolBtn');
     if (runBtn) runBtn.onclick = function () {
-      if (!API) return renderLog('error', txt('notConnected'));
       var t = currentTool();
-      if (!t) return renderLog('info', txt('fehler.kein_werkzeug'));
-      if (!t.an) return renderLog('info', txt('fehler.werkzeug_aus'));
-      if (!t.ready) return renderLog('error', t.reason || txt('fehler.nicht_bereit'));
-      API.start_tool(t.id).then(function (r) {
-        STATE.result = r;
-        reload();
-      });
+      if (!t) return renderLog('info', txt('error.no_tool'));
+      runTool(t);
     };
     ['sidebarAddToolBtn', 'emptyAddToolBtn'].forEach(function (id) {
       var b = document.getElementById(id);
