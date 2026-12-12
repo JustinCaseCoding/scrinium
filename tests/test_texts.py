@@ -37,18 +37,18 @@ def test_languages_share_keys():
 
 
 @pytest.mark.parametrize("key", [
-    "fenster.titel",
-    "fenster.werkzeuge",
-    "fenster.keine_werkzeuge",
-    "fenster.werkzeug_starten",
-    "werkzeug.bereit",
-    "werkzeug.ein",
-    "werkzeug.aus",
+    "window.title",
+    "window.tools",
+    "window.no_tools",
+    "window.run_tool",
+    "tool.ready",
+    "tool.on",
+    "tool.off",
     "downloadsorter.name",
-    "downloadsorter.fertig",
-    "downloadsorter.uebersprungen",
-    "downloadsorter.rueckgaengig",
-    "fehler.allgemein",
+    "downloadsorter.done",
+    "downloadsorter.skipped",
+    "downloadsorter.undo",
+    "error.generic",
 ])
 def test_important_key_in_both(key):
     texts.set_language("de")
@@ -61,24 +61,24 @@ def test_important_key_in_both(key):
 
 def test_placeholders_replaced():
     texts.set_language("de")
-    assert "3" in texts.say("downloadsorter.fertig", anzahl=3)
+    assert "3" in texts.say("downloadsorter.done", count=3)
     texts.set_language("en")
-    assert "3" in texts.say("downloadsorter.fertig", anzahl=3)
+    assert "3" in texts.say("downloadsorter.done", count=3)
 
 
 def test_language_switches_text():
     texts.set_language("de")
-    de = texts.say("fenster.werkzeuge")
+    de = texts.say("window.tools")
     texts.set_language("en")
-    en = texts.say("fenster.werkzeuge")
+    en = texts.say("window.tools")
     assert de != en
 
 
 def test_unknown_language_noop():
     texts.set_language("de")
-    before = texts.say("fenster.werkzeuge")
+    before = texts.say("window.tools")
     assert texts.set_language("xyz") == "de"
-    assert texts.say("fenster.werkzeuge") == before
+    assert texts.say("window.tools") == before
 
 
 def test_missing_key_is_visible():

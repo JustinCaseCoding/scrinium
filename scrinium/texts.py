@@ -22,7 +22,7 @@ def _load_texts(language: str) -> dict:
             return _texts
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        table = getattr(module, "TEXTE", None)
+        table = getattr(module, "TEXTS", None)
         if isinstance(table, dict):
             _texts = table
     except Exception:
