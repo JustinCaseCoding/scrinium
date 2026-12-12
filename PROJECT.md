@@ -1,0 +1,163 @@
+# Scrinium — project overview
+
+The working document for this project: what it is, how it is built, what is
+broken, and what comes next. Written for the maintainer, not as release notes.
+
+Status: 12 December 2026, version 2.0.0.
+
+---
+
+## What this is
+
+A download folder sorter that never acts blindly. It shows the plan first,
+moves on click, journals every move, and can undo a whole run. Everything
+happens locally; no file, name or path ever leaves the machine.
+
+Two surfaces, one engine: a pywebview window for normal use, and a headless
+CLI for cron jobs and scripts.
+
+---
+
+## Architecture
+
+The program is **a frame plus tools**. The frame knows the contract, not the
+tools. Adding a tool means adding a folder.
+
+```
+scrinium/          the frame
+  core.py          discovery: finds tools, validates their contract
+  bridge.py        the JS <-> Python API, largest module (~600 lines)
+  window.py        starts pywebview, HTML lives next to it
+  window.html      the interface, with its own text table
+  settings.html    the settings pane, with its own text table
+  settings.py      user configuration (XDG on Linux)
+  config.py        legacy configuration reader
+  package.py       installs .tool packages
+  catalog.py       reads catalog.json, resolves release assets
+  updater.py       version comparison against released packages
+  installer.py     builds/installs the Windows setup
+  texts.py         loads language/de.py and language/en.py
+  i18n.py          the translation table used by the CLI
+  cli.py           headless interface
+  engine.py        legacy sort engine used by the CLI
+  rules.py, categories.py, history.py, watcher.py
+                   legacy engine parts: 17 categories, history.jsonl journal
+  platform_win.py, monitors.py
+                   Windows-only platform bits (ctypes)
+  icons.py         icon generation
+tools/
+  _downloadsorter/ the first tool
+    __init__.py    NAME, check(), start(), preview(), undo()
+    logic/rules.py the actual decision making
+```
+
+**The honest structural debt:** there are two sort cores. The window uses
+`tools/_downloadsorter/` (8 categories, journal `laeufe.json`). The CLI uses
+`engine.py` (17 categories, journal `history.jsonl`). They share neither
+configuration nor undo history. Unifying them is the largest open task.
+
+---
+
+## Tool contract
+
+```python
+NAME = "Downloads-Sortierer"
+
+def check() -> tuple[bool, str]   # may I start?
+def start() -> dict               # always {"text", "actions", "data"}
+def preview() -> dict             # what I would do, moves nothing
+```
+
+The frame renders `text`, turns `actions` into buttons, and knows nothing
+about sorting. Every status the frame reports is a named code, never a
+sentence: `unsafe_path`, `file_not_allowed`, `no_manifest`, `no_tool`,
+`incomplete_manifest`, `already_installed`, `unreadable`, `ok`.
+
+---
+
+## The four repositories
+
+| Repo | Role | Visibility |
+|---|---|---|
+| `scrinium` | the app | public |
+| `SCR_index` | `catalog.json` plus the shared tool README template | public |
+| `SCR_downloads` | the Downloads-Sortierer tool, release asset `downloadsorter.tool` | public |
+| `SCR_screenshots` | screenshots | public, no code yet |
+
+All four were private or partly private for a while; all are public again as
+of 12 December 2026, because the catalogue download path needs anonymous
+access to release assets.
+
+---
+
+## Catalogue and packages
+
+Flow: `catalog.json` in `SCR_index` → entry with `id, name, repo, asset` →
+`api.github.com/repos/{repo}/releases/latest` → install as `.tool` (zip with
+`tool.json` and `__init__.py`).
+
+Limits are deliberate: index 1 MiB, package 8 MiB, 10 s timeout, ids only
+`[a-z0-9_-]`, package contents only `.py .json .md .txt .svg .png .ico .csv`.
+Bad input yields a status code, never a half-installed tool.
+
+**Not yet proven end to end:** the GUI import of a live catalogue entry has
+only been tested against fixtures. That must be tested against the real
+`SCR_index` before it can be called done.
+
+---
+
+## Languages
+
+Keys and identifiers are English everywhere: `error.*`, `status.*`,
+`action.*`. German appears only as display text, in `language/de.py` and in
+the text tables inside `window.html` and `settings.html`. Each of those files
+carries its own table; editing `language/de.py` alone leaves raw keys on
+screen.
+
+---
+
+## Tests
+
+The suite lives outside the repository on purpose: the distributed repo
+carries no test code. Locally it sits in `tests/`, 17 files, ~264 test
+functions, currently **384 passed, 13 skipped**.
+
+`tests/test_ui_contract.py` is the important one: it checks the HTML text
+tables against the language files, which is why translation changes survive
+without losing text. Any language work goes through it.
+
+---
+
+## Building
+
+`Scrinium.spec` plus `build.bat` produce `Scrinium.exe` and `Scrinium-Setup.exe`
+on Windows. `PYTHONPATH` and `PYTHONHOME` must be empty or PyInstaller bundles
+a foreign `cffi`. There is no packaged Linux binary; on Linux run
+`python -m scrinium`.
+
+---
+
+## Open problems
+
+1. **Two cores, two journals** — see above. The CLI and the window can report
+   different histories for the same folder.
+2. **Two config folders on Linux** — `settings.py` uses `~/.config/Scrinium`,
+   `config.py` falls back to `~/Scrinium` when `%APPDATA%` is unset. The CLI
+   reads the legacy path.
+3. **Unused modules** — `monitors.py` and `icons.py` are referenced by nothing.
+4. **Naming drift** — `catalog.json` says `Downloads-Sortierer`, index docs
+   once said `Downloads-Sorter`; `downloadsorter/tool.json` still uses the
+   German keys `autor` and `quelle`.
+5. **Screenshots repo** — public but empty; it promises nothing a user could
+   check.
+
+---
+
+## Next steps
+
+1. Decide how tool repos and anonymous downloads coexist long term (asset
+   mirror in an index release, token at install time, or staying public).
+2. Make `tool.json` keys English and resolve the display-name drift.
+3. Test the live catalogue import end to end in the window.
+4. Unify the two cores, starting with the journal.
+5. Move `config.py` onto `settings.config_dir()` and migrate existing files.
