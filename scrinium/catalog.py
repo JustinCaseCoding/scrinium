@@ -86,7 +86,7 @@ def entries(data: object) -> list[dict]:
 def load(url: str = CATALOG_URL) -> tuple[bool, str, list[dict]]:
     try:
         data = json.loads(_fetch(url, MAX_INDEX).decode("utf-8"))
-        return True, "OK", entries(data)
+        return True, "ok", entries(data)
     except Error as err:
         return False, str(err), []
     except (ValueError, UnicodeDecodeError):
@@ -121,5 +121,5 @@ def download(entry: dict, target: str) -> tuple[bool, str]:
         with open(target, "wb") as handle:
             handle.write(data)
     except OSError:
-        return False, "NICHT LESBAR"
-    return True, "OK"
+        return False, "unreadable"
+    return True, "ok"

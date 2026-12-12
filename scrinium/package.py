@@ -60,45 +60,45 @@ def check(path: str) -> tuple[bool, str, dict]:
             root = _root(names)
             rel = _relative(names, root)
             if not all(_safe(r) for r in rel):
-                return False, "UNSICHERER PFAD", {}
+                return False, "unsafe_path", {}
             if not all(os.path.splitext(r)[1].lower() in ALLOWED for r in rel):
-                return False, "UNERLAUBTE DATEI", {}
+                return False, "file_not_allowed", {}
             if "tool.json" not in rel:
-                return False, "KEIN MANIFEST", {}
+                return False, "no_manifest", {}
             if "__init__.py" not in rel:
-                return False, "KEIN WERKZEUG", {}
+                return False, "no_tool", {}
             raw = zf.read(root + "tool.json")
     except (OSError, zipfile.BadZipFile) as exc:
-        return False, "NICHT LESBAR", {"fehler": str(exc)}
+        return False, "unreadable", {"error": str(exc)}
 
     try:
         manifest = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
-        return False, "KEIN MANIFEST", {}
+        return False, "no_manifest", {}
 
     if not isinstance(manifest, dict):
-        return False, "KEIN MANIFEST", {}
+        return False, "no_manifest", {}
     for field in REQUIRED:
         if not str(manifest.get(field, "")).strip():
-            return False, "MANIFEST UNVOLLSTAENDIG", {"feld": field}
+            return False, "incomplete_manifest", {"field": field}
 
     ident = str(manifest["id"]).strip()
-    if not ident.replace("_", "").replace("-", "").isalnum():
-        return False, "MANIFEST UNVOLLSTAENDIG", {"feld": "id"}
-    return True, "OK", manifest
+    if not ident.replace("_-", "").replace("-", "").isalnum():
+        return False, "incomplete_manifest", {"field": "id"}
+    return True, "ok", manifest
 
 
 def install(path: str, base: str) -> dict:
     """Unpacks a package into ``base/<id>`` and returns the result."""
     ok, message, manifest = check(path)
     if not ok:
-        return {"ok": False, "meldung": message, "manifest": manifest}
+        return {"ok": False, "message": message, "manifest": manifest}
 
     ident = str(manifest["id"]).strip()
     target = os.path.join(base, ident)
     if os.path.isdir(target):
-        return {"ok": False, "meldung": "SCHON INSTALLIERT",
-                "pfad": target, "manifest": manifest}
+        return {"ok": False, "message": "already_installed",
+                "path": target, "manifest": manifest}
 
     os.makedirs(base, exist_ok=True)
     temp = tempfile.mkdtemp(prefix=".tol_", dir=base)
@@ -117,12 +117,12 @@ def install(path: str, base: str) -> dict:
         os.replace(temp, target)
     except (OSError, zipfile.BadZipFile) as exc:
         shutil.rmtree(temp, ignore_errors=True)
-        return {"ok": False, "meldung": "NICHT LESBAR", "fehler": str(exc)}
+        return {"ok": False, "message": "unreadable", "error": str(exc)}
 
     return {
         "ok": True,
-        "meldung": "OK",
-        "pfad": target,
+        "message": "ok",
+        "path": target,
         "id": ident,
         "name": str(manifest.get("name", ident)),
         "version": str(manifest.get("version", "")),
