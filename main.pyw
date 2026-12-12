@@ -24,8 +24,8 @@ def main() -> int:
 
         return run_cli(sys.argv[1:])
 
-    # Ohne Argumente: das Fenster. Der Einstieg sitzt in scrinium.launcher,
-    # damit main.pyw und die gepackte EXE denselben Weg nehmen.
+    # Without flags: the window. The entry lives in scrinium.launcher so that
+    # main.pyw, python -m scrinium and the frozen exe share one path.
     from scrinium.launcher import main as start
 
     return start()
