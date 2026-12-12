@@ -45,7 +45,7 @@ def test_all_monitors_have_plausible_geometry():
     The ctypes bug showed up as coordinates like -217182272. That is
     exactly what this test catches.
     """
-    screens = M.alle_monitore()
+    screens = M.all_monitors()
     assert screens, "EnumDisplayMonitors returned nothing"
 
     virt_b = M._metrics(M.SM_CXVIRTUALSCREEN)
@@ -65,13 +65,13 @@ def test_all_monitors_have_plausible_geometry():
 
 
 def test_exactly_one_primary_monitor():
-    primaries = [m for m in M.alle_monitore() if m["primary"]]
+    primaries = [m for m in M.all_monitors() if m["primary"]]
     assert len(primaries) == 1, f"{len(primaries)} marked as primary"
 
 
 def test_second_monitor_position_is_not_on_the_primary():
     """If a second monitor exists, it lies outside the primary one."""
-    screens = M.alle_monitore()
+    screens = M.all_monitors()
     secondary = [m for m in screens if not m["primary"]]
     if not secondary:
         pytest.skip("only one monitor")
@@ -87,7 +87,7 @@ def test_second_monitor_position_is_not_on_the_primary():
 
 
 def test_window_position_lands_on_the_second_monitor():
-    screens = M.alle_monitore()
+    screens = M.all_monitors()
     secondary = [m for m in screens if not m["primary"]]
     if not secondary:
         pytest.skip("only one monitor")
@@ -102,7 +102,7 @@ def test_window_position_lands_on_the_second_monitor():
 
 def test_window_position_never_on_the_primary_screen():
     """That is the actual purpose: monitor 1 stays free."""
-    screens = M.alle_monitore()
+    screens = M.all_monitors()
     secondary = [m for m in screens if not m["primary"]]
     if not secondary:
         pytest.skip("only one monitor")
@@ -118,21 +118,21 @@ def test_window_position_never_on_the_primary_screen():
 def test_no_second_monitor_gives_zero_and_no_window():
     """No second monitor: (0, 0). The caller must then minimize.
 
-    If start_auf_zweiten_monitor() is still called and does not return
+    If start_on_second_monitor() is still called and does not return
     (0, 0), a window would open on monitor 1 - which must not happen.
     """
-    screens = M.alle_monitore()
+    screens = M.all_monitors()
     if any(not m["primary"] for m in screens):
         pytest.skip("second monitor present")
 
     assert M.second_monitor_slot() == (0, 0)
-    assert M.start_auf_zweiten_monitor(1280, 820) == (0, 0)
+    assert M.start_on_second_monitor(1280, 820) == (0, 0)
     assert not M.fits_on_second(1280, 820)
 
 
 def test_window_too_big_for_second_monitor_is_refused():
     """A window that does not fit is refused - not stretched."""
-    screens = M.alle_monitore()
+    screens = M.all_monitors()
     secondary = [m for m in screens if not m["primary"]]
     if not secondary:
         pytest.skip("only one monitor")
@@ -140,11 +140,11 @@ def test_window_too_big_for_second_monitor_is_refused():
     sx, sy, sr, sb = secondary[0]["work"]
     too_wide = (sr - sx) + 5000
     assert not M.fits_on_second(too_wide, 100)
-    assert M.start_auf_zweiten_monitor(too_wide, 100) == (0, 0)
+    assert M.start_on_second_monitor(too_wide, 100) == (0, 0)
 
 
 def test_typical_window_size_fits_when_second_monitor_exists():
-    screens = M.alle_monitore()
+    screens = M.all_monitors()
     secondary = [m for m in screens if not m["primary"]]
     if not secondary:
         pytest.skip("only one monitor")
@@ -152,7 +152,7 @@ def test_typical_window_size_fits_when_second_monitor_exists():
     sx, sy, sr, sb = secondary[0]["work"]
     if (sr - sx) >= 1340 and (sb - sy) >= 880:
         assert M.fits_on_second(1280, 820)
-        assert M.start_auf_zweiten_monitor(1280, 820) != (0, 0)
+        assert M.start_on_second_monitor(1280, 820) != (0, 0)
     else:
         # narrow monitor: 1000x700 is the largest that fits
         assert M.fits_on_second(1000, 700)

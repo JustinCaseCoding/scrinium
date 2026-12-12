@@ -42,7 +42,7 @@ def _read_state() -> dict:
     texts.set_language(cfg.language)
     found = core.find_tools()
     STATE['tools'] = [dict(_manifest(w.folder),
-                           id=w.id, name=w.name, beta=w.beta, error=w.fehler,
+                           id=w.id, name=w.name, beta=w.beta, error=w.error,
                            on=cfg.tool_is_enabled(w.id),
                            ready=w.check()[0], reason=w.check()[1])
                       for w in found]

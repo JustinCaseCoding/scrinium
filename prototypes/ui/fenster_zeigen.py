@@ -27,14 +27,14 @@ def main():
     from scrinium import monitors as M
     from scrinium import window as W
 
-    for i, m in enumerate(sorted(M.alle_monitore(),
+    for i, m in enumerate(sorted(M.all_monitors(),
                                  key=lambda a: a["work"][0]), 1):
         x, y, r, u = m["work"]
         label = "PRIMÄR (dein Arbeitsmonitor)" if m["primary"] else "sekundär"
         print(f"Monitor {i} [{label}]: ({x}, {y}) bis ({r}, {u}) "
               f"= {r - x} x {u - y}")
 
-    x, y = M.start_auf_zweiten_monitor(WIDTH, HEIGHT)
+    x, y = M.start_on_second_monitor(WIDTH, HEIGHT)
     if (x, y) == (0, 0):
         print()
         print("Kein zweiter Monitor (oder zu klein für das Fenster).")

@@ -435,7 +435,7 @@ def test_tools_dir_does_not_create_folders_in_meipass():
     block = source[source.find("def tools_dir"):]
     block = block[:block.find("\ndef ")]
     i_mkdir = block.find("makedirs")
-    i_search = block.find("for pfad in kandidaten")
+    i_search = block.find("for path in candidates")
     assert i_search > 0 and i_mkdir > i_search, (
         "makedirs runs before the search - that creates folders in _MEIPASS")
 

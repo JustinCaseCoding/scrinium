@@ -200,7 +200,7 @@ def test_tool_names_itself():
     ws = {w.id: w for w in core.find_tools()}
     assert 'downloadsorter' in ws, f'gefunden: {list(ws)}'
     w = ws['downloadsorter']
-    assert not w.fehler, w.fehler
+    assert not w.error, w.error
     assert w.name == 'Downloads-Sortierer'
 
 def test_tool_returns_standard_shape(tmp_path, monkeypatch):

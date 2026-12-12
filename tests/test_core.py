@@ -11,9 +11,9 @@ import pytest
 from scrinium import core
 
 def test_base_dir_is_program_dir():
-    basis = core.base_dir()
-    assert os.path.isdir(basis)
-    assert os.path.isfile(os.path.join(basis, 'scrinium', 'core.py'))
+    base = core.base_dir()
+    assert os.path.isdir(base)
+    assert os.path.isfile(os.path.join(base, 'scrinium', 'core.py'))
 
 def test_tools_dir_is_under_base():
     tools = core.tools_dir()
@@ -53,7 +53,7 @@ def test_finds_unknown_tool(tmp_path):
     assert len(ws) == 1
     w = ws[0]
     assert w.name == 'Testwerkzeug'
-    assert not w.fehler
+    assert not w.error
     assert w.id == 'erfunden'
 
 def test_sorted_by_name(tmp_path):
@@ -65,7 +65,7 @@ def test_broken_tool_is_reported(tmp_path):
     _werkzeug(str(tmp_path / '_kaputt'), 'das ist kein python(((')
     ws = core.find_tools(str(tmp_path))
     assert len(ws) == 1
-    assert ws[0].fehler, 'ein kaputtes Tool muss einen Fehler melden'
+    assert ws[0].error, 'ein kaputtes Tool muss einen Fehler melden'
 
 def test_start_without_text_is_error(tmp_path):
     _werkzeug(str(tmp_path / '_leertext'), 'NAME = "leer"\ndef starte(): return {}\n')
@@ -137,6 +137,6 @@ def test_downloadsorter_exists():
     sorter = [w for w in ws if w.id == 'downloadsorter']
     assert sorter, f'Downloads-Sortierer fehlt (gefunden: {[w.id for w in ws]})'
     w = sorter[0]
-    assert not w.fehler, w.fehler
+    assert not w.error, w.error
     assert w.name
     assert w.BETA if hasattr(w, 'BETA') else True
