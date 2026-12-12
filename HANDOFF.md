@@ -17,7 +17,7 @@ Scrinium/
   scrinium/                  <- was Scrinium selbst braucht
     kern.py                  <- findet die Werkzeuge, kennt keines davon
     texte.py                 <- alle sichtbaren Texte, ein Ort
-    sprache/de.py, en.py     <- Sprachen als Dateien
+    language/de.py, en.py     <- Sprachen als Dateien
     einstellungen.py          <- was der Nutzer einstellt
     bruecke.py               <- Verbindung zwischen Fenster und Kern
     fenster.py, fenster.html  <- das Fenster und seine Oberfläche
@@ -247,12 +247,12 @@ etwas Neues fertig ist.
   zählen nie als fertig, auch wenn der Zeitstempel schon alt ist.
 - Schalter im Einstellungsdialog: Abschnitt „Automatik".
 
-**`.tol`-Pakete** (`scrinium/paket.py`): ZIP mit `tool.json`
+**`.tol`-Pakete** (`scrinium/package.py`): ZIP mit `tool.json`
 (`id`, `name`, `version`, optional `beta`) und `__init__.py`. Der Importer
 prüft Manifest, Pfade (`..`, absolut, `\`, Laufwerksbuchstaben), Dateitypen
 (nur `.py .json .md .txt .svg .png .ico .csv`, kein `__pycache__`) und Größe,
 entpackt nach `%APPDATA%\Scrinium\tools\<id>` und trägt den Ordner in die
-Einstellungen ein. Nichts wird beim Installieren ausgeführt. `paket.packen()`
+Einstellungen ein. Nichts wird beim Installieren ausgeführt. `package.pack()`
 baut aus einem Werkzeugordner ein Paket (für Tests und Werkzeugbau).
 Der Knopf „+ Add Tool“ öffnet jetzt einen Dateidialog statt eines
 Ordnerdialogs.

@@ -2,7 +2,7 @@
 
 Only start by hand, never from a test:
 
-    .venv/Scripts/python.exe prototypes/ui/fenster_zeigen.py
+    .venv/Scripts/python.exe prototypes/ui/show_window.py
 
 Monitor 1 is the screen you work on - nothing opens there. Without a
 second monitor the script does not even start, so nothing pops up on
