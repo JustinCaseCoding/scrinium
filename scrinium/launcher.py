@@ -10,23 +10,23 @@ def main() -> int:
 
         return run_cli(sys.argv[1:])
 
-    _protokoll_einrichten()
+    _setup_logging()
 
     from scrinium.window import starten
 
     return starten()
 
 
-def _protokoll_einrichten() -> None:
+def _setup_logging() -> None:
     import logging
     import os
 
     try:
         from scrinium.settings import config_dir
 
-        ordner = config_dir()
+        cfg_path = config_dir()
         logging.basicConfig(
-            filename=os.path.join(ordner, "scrinium.log"),
+            filename=os.path.join(cfg_path, "scrinium.log"),
             level=logging.INFO,
             format="%(asctime)s %(levelname)s %(name)s: %(message)s",
             encoding="utf-8",

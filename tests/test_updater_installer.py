@@ -160,7 +160,7 @@ def test_install_copies_exe(payload, tmp_path, monkeypatch):
 # installed app, never the running process.
 @pytest.mark.skipif(
     sys.platform != "win32",
-    reason="Autostart ist die Windows-Run-Registry; Pfadsemantik C:\\...",
+    reason="autostart is the Windows Run registry; path semantics C:\\...",
 )
 def test_autostart_command_uses_given_exe():
     assert P.autostart_command(r"C:\Test\Scrinium.exe") == \
@@ -169,7 +169,7 @@ def test_autostart_command_uses_given_exe():
 
 @pytest.mark.skipif(
     sys.platform != "win32",
-    reason="Autostart ist die Windows-Run-Registry; ':' im Pfad nur auf Windows",
+    reason="autostart is the Windows Run registry; ':' in a path is Windows-only",
 )
 def test_autostart_command_makes_relative_paths_absolute():
     cmd = P.autostart_command("Scrinium.exe")
@@ -231,15 +231,15 @@ def test_only_the_payload_fixture_touches_the_registry(tmp_path, monkeypatch):
     exe.write_bytes(b"MZ" + b"\x00" * 500)
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
 
-    erfasst = {}
+    recorded = {}
     monkeypatch.setattr(
         P, "set_autostart",
-        lambda enabled, exe=None: erfasst.update(enabled=enabled, exe=exe) or True)
+        lambda enabled, exe=None: recorded.update(enabled=enabled, exe=exe) or True)
     I.install(str(exe), str(tmp_path / "Programs" / "Scrinium"), launch=False)
 
-    assert erfasst["enabled"] is True, "install() will Autostart setzen"
-    assert str(tmp_path) in erfasst["exe"], (
-        f"waere ein Wegwerf-Ordner fuer den Nutzer: {erfasst['exe']}")
+    assert recorded["enabled"] is True, "install() must enable autostart"
+    assert str(tmp_path) in recorded["exe"], (
+        f"would be a throwaway folder for the user: {recorded['exe']}")
 
 
 def test_install_is_repeatable(payload, tmp_path, monkeypatch):
