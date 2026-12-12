@@ -12,9 +12,9 @@ def main() -> int:
 
     _setup_logging()
 
-    from scrinium.window import starten
+    from scrinium.window import start
 
-    return starten()
+    return start()
 
 
 def _setup_logging() -> None:

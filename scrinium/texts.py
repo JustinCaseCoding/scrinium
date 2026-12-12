@@ -7,73 +7,73 @@ import os
 LANGUAGES = ("de", "en")
 FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sprache")
 
-_aktuelle_sprache = "de"
-_texte: dict = {}
+_lang = "de"
+_texts: dict = {}
 
 
-def _lade(language: str) -> dict:
-    global _texte
+def _load_texts(language: str) -> dict:
+    global _texts
     path = os.path.join(FOLDER, f"{language}.py")
     if not os.path.isfile(path):
-        return _texte
+        return _texts
     try:
         spec = importlib.util.spec_from_file_location(f"_scrinium_{language}", path)
         if spec is None or spec.loader is None:
-            return _texte
-        modul = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(modul)
-        texte = getattr(modul, "TEXTE", None)
-        if isinstance(texte, dict):
-            _texte = texte
+            return _texts
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        table = getattr(module, "TEXTE", None)
+        if isinstance(table, dict):
+            _texts = table
     except Exception:
         pass
-    return _texte
+    return _texts
 
 
 def set_language(language: str) -> str:
-    global _aktuelle_sprache
+    global _lang
     if language in LANGUAGES:
-        _aktuelle_sprache = language
-        _lade(language)
-    return _aktuelle_sprache
+        _lang = language
+        _load_texts(language)
+    return _lang
 
 
 def language() -> str:
-    return _aktuelle_sprache
+    return _lang
 
 
 def languages() -> tuple:
-    gefunden = []
+    found = []
     try:
-        for datei in sorted(os.listdir(FOLDER)):
-            if datei.endswith(".py") and not datei.startswith("_"):
-                gefunden.append(datei[:-3])
+        for name in sorted(os.listdir(FOLDER)):
+            if name.endswith(".py") and not name.startswith("_"):
+                found.append(name[:-3])
     except OSError:
         pass
-    return tuple(gefunden) or LANGUAGES
+    return tuple(found) or LANGUAGES
 
 
-def sag(key: str, **platzhalter) -> str:
-    if not _texte:
-        _lade(_aktuelle_sprache)
+def say(key: str, **fmt) -> str:
+    if not _texts:
+        _load_texts(_lang)
 
-    text = _texte.get(key)
+    text = _texts.get(key)
     if text is None:
-        for sprache_ in LANGUAGES:
-            _lade(sprache_)
-            if key in _texte:
-                text = _texte[key]
+        for code in LANGUAGES:
+            _load_texts(code)
+            if key in _texts:
+                text = _texts[key]
                 break
     if text is None:
         return key
 
-    if platzhalter:
+    if fmt:
         try:
-            return text.format(**platzhalter)
+            return text.format(**fmt)
         except (KeyError, IndexError, ValueError):
             return text
     return text
 
 
 def all_keys() -> list:
-    return sorted(_texte)
+    return sorted(_texts)

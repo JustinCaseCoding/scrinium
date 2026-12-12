@@ -547,7 +547,7 @@ body > div:first-child { border-radius: 16px; }
     }
   }
 
-  function merkeTheme(m) {
+  function saveTheme(m) {
     try {
       localStorage.setItem('scrinium_theme', m);
     } catch (e) {
@@ -557,7 +557,7 @@ body > div:first-child { border-radius: 16px; }
 
   function applyTheme(mode) {
     var m = mode || storedTheme() || 'dark';
-    merkeTheme(m);
+    saveTheme(m);
     var isDark = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.classList.toggle('dark', isDark);
     document.querySelectorAll('.theme-pill').forEach(function (btn) {
@@ -579,36 +579,36 @@ body > div:first-child { border-radius: 16px; }
   var API = null;
   var DATA = null;
 
-  function bereit() {
+  function ready() {
     // pywebview sets empty api object first, then methods
-    function fertig() {
+    function isReady() {
       return !!(window.pywebview && window.pywebview.api && typeof window.pywebview.api.settings_read === 'function');
     }
     return new Promise(function (resolve) {
-      if (fertig()) return resolve(window.pywebview.api);
+      if (isReady()) return resolve(window.pywebview.api);
       var n = 0;
       var t = setInterval(function () {
         n += 1;
-        if (fertig() || n > 100) {
+        if (isReady() || n > 100) {
           clearInterval(t);
-          resolve(fertig() ? window.pywebview.api : null);
+          resolve(isReady() ? window.pywebview.api : null);
         }
       }, 40);
     });
   }
 
-  function sag(k) {
-    return (DATA && DATA.texte && DATA.texte[k]) ? DATA.texte[k] : k;
+  function txt(k) {
+    return (DATA && DATA.messages && DATA.messages[k]) ? DATA.messages[k] : k;
   }
 
-  function renderPackages(dat) {
+  function renderTools(dat) {
     DATA = dat || {};
     var h1 = document.querySelector('h1');
-    if (h1) h1.textContent = sag('einstellungen.titel');
+    if (h1) h1.textContent = txt('einstellungen.titel');
     var genH = document.getElementById('generalHeading');
-    if (genH) genH.textContent = sag('einstellungen.sprache');
+    if (genH) genH.textContent = txt('einstellungen.sprache');
     var toolH = document.getElementById('toolMgmtHeading');
-    if (toolH) toolH.textContent = sag('einstellungen.werkzeuge');
+    if (toolH) toolH.textContent = txt('einstellungen.werkzeuge');
 
     var langTxt = document.getElementById('settingsLanguageLabel');
     if (langTxt && dat.language) langTxt.textContent = dat.language === 'de' ? 'Deutsch' : 'English';
@@ -616,7 +616,7 @@ body > div:first-child { border-radius: 16px; }
     var list = document.getElementById('settingsToolList');
     if (!list) return;
     list.innerHTML = '';
-    var tools = (dat.tools_mitgeliefert || []).concat(dat.eigene_werkzeuge || []);
+    var tools = (dat.bundled_tools || []).concat(dat.own_tools || []);
     tools.forEach(function (t) {
       var row = document.createElement('div');
       row.className = 'flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-sm';
@@ -624,30 +624,30 @@ body > div:first-child { border-radius: 16px; }
       left.className = 'min-w-0';
       var title = document.createElement('div');
       title.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface truncate';
-      title.textContent = (typeof t === 'string') ? t : (t.name || t.id || t.pfad || 'Tool');
+      title.textContent = (typeof t === 'string') ? t : (t.name || t.id || t.path || 'Tool');
       left.appendChild(title);
       row.appendChild(left);
 
       if (t && t.id) {
-        var an = !!t.an;
+        var on = !!t.on;
         var sel = document.createElement('button');
         sel.type = 'button';
-        sel.className = 'pkg-status-btn rounded-full px-gutter-md py-gutter-xs border cursor-pointer font-label text-label-lg ' + (an
+        sel.className = 'pkg-status-btn rounded-full px-gutter-md py-gutter-xs border cursor-pointer font-label text-label-lg ' + (on
           ? 'bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container border-light-outline-variant dark:border-dark-outline-variant'
           : 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant');
-        sel.textContent = an ? sag('einstellungen.aktiv') : sag('einstellungen.aus');
+        sel.textContent = on ? txt('einstellungen.aktiv') : txt('einstellungen.aus');
         sel.onclick = function () {
           if (!API) return;
-          API.toggle_tool(t.id, !an).then(load);
+          API.toggle_tool(t.id, !on).then(load);
         };
         row.appendChild(sel);
-      } else if (t && t.pfad) {
+      } else if (t && t.path) {
         var rm = document.createElement('button');
         rm.className = 'pkg-uninstall-btn rounded-full px-gutter-md py-gutter-xs border border-light-outline-variant dark:border-dark-outline-variant text-light-error dark:text-dark-error cursor-pointer';
-        rm.textContent = sag('einstellungen.entfernen');
+        rm.textContent = txt('einstellungen.entfernen');
         rm.onclick = function () {
           if (!API) return;
-          API.settings_remove_tool(t.pfad).then(load);
+          API.settings_remove_tool(t.path).then(load);
         };
         row.appendChild(rm);
       }
@@ -664,15 +664,15 @@ body > div:first-child { border-radius: 16px; }
     list.innerHTML = '';
     list.classList.add('hidden');
     if (!data || !data.ok) {
-      if (note) note.textContent = sag('einstellungen.katalog_fehler').replace('{grund}', paketMeldung((data && data.meldung) || ''));
+      if (note) note.textContent = txt('einstellungen.katalog_fehler').replace('{grund}', pkgMessage((data && data.message) || ''));
       return;
     }
     var rows = data.entries || [];
     if (!rows.length) {
-      if (note) note.textContent = sag('einstellungen.katalog_leer');
+      if (note) note.textContent = txt('einstellungen.katalog_leer');
       return;
     }
-    if (note) note.textContent = sag('einstellungen.katalog_hinweis');
+    if (note) note.textContent = txt('einstellungen.katalog_hinweis');
     rows.forEach(function (entry) {
       var row = document.createElement('div');
       row.className = 'flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-sm';
@@ -693,7 +693,7 @@ body > div:first-child { border-radius: 16px; }
 
       var source = document.createElement('div');
       source.className = 'text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
-      source.textContent = sag('einstellungen.katalog_quelle').replace('{repo}', entry.repo);
+      source.textContent = txt('einstellungen.katalog_quelle').replace('{repo}', entry.repo);
       left.appendChild(source);
       row.appendChild(left);
 
@@ -702,14 +702,14 @@ body > div:first-child { border-radius: 16px; }
       btn.className = 'shrink-0 rounded-full px-gutter-md py-gutter-xs border font-label text-label-lg ' + (entry.installed
         ? 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
         : 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary cursor-pointer');
-      btn.textContent = entry.installed ? sag('einstellungen.katalog_installiert') : sag('einstellungen.katalog_installieren');
+      btn.textContent = entry.installed ? txt('einstellungen.katalog_installiert') : txt('einstellungen.katalog_installieren');
       btn.disabled = !!entry.installed;
       btn.onclick = function () {
         if (!API || btn.disabled) return;
         btn.disabled = true;
-        btn.textContent = sag('einstellungen.katalog_laeuft');
+        btn.textContent = txt('einstellungen.katalog_laeuft');
         API.settings_catalog_install(entry.id).then(function (res) {
-          if (res && res.meldung && !res.ok) window.alert(paketMeldung(res.meldung));
+          if (res && res.message && !res.ok) window.alert(pkgMessage(res.message));
           renderCatalog(res);
           load();
         });
@@ -745,23 +745,23 @@ body > div:first-child { border-radius: 16px; }
 
   function applyI18n() {
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
-      var schluessel = I18N[el.getAttribute('data-i18n')];
-      if (schluessel) el.textContent = sag(schluessel);
+      var key = I18N[el.getAttribute('data-i18n')];
+      if (key) el.textContent = txt(key);
     });
   }
 
   function load() {
     if (!API) return;
     API.settings_read().then(function (dat) {
-      renderPackages(dat);
+      renderTools(dat);
       applyI18n();
       var box = document.getElementById('settingsAutoApply');
       if (box) box.checked = !!(dat && dat.auto_apply);
     });
   }
 
-  function paketMeldung(code) {
-    var texte = {
+  function pkgMessage(code) {
+    var messages = {
       'DATEI FEHLT': 'Die Datei gibt es nicht mehr.',
       'KEIN PAKET': 'Das ist kein Werkzeug-Paket.',
       'PAKET ZU GROSS': 'Das Paket ist zu groß.',
@@ -778,7 +778,7 @@ body > div:first-child { border-radius: 16px; }
       'KEIN ASSET': 'Im Repo liegt kein passendes Paket.',
       'UNBEKANNT': 'Dieses Werkzeug steht nicht im Katalog.'
     };
-    return texte[code] || code;
+    return messages[code] || code;
   }
 
   var MENU = null;
@@ -788,31 +788,31 @@ body > div:first-child { border-radius: 16px; }
     MENU = null;
   }
 
-  function openMenu(anker, eintraege, aktuell, waehlen) {
+  function openMenu(anchor, items, current, choose) {
     closeMenu();
     var menu = document.createElement('div');
     menu.className = 'scrinium-menu fixed z-[100] min-w-[150px] p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high shadow-xl';
-    eintraege.forEach(function (e) {
+    items.forEach(function (e) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'block w-full text-left px-gutter-md py-gutter-xs rounded-md font-label text-label-lg cursor-pointer ' + (e.value === aktuell
+      b.className = 'block w-full text-left px-gutter-md py-gutter-xs rounded-md font-label text-label-lg cursor-pointer ' + (e.value === current
         ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
         : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest');
       b.textContent = e.label;
       b.onclick = function (ev) {
         ev.stopPropagation();
         closeMenu();
-        anker.setAttribute('aria-expanded', 'false');
-        waehlen(e.value);
+        anchor.setAttribute('aria-expanded', 'false');
+        choose(e.value);
       };
       menu.appendChild(b);
     });
     document.body.appendChild(menu);
-    var r = anker.getBoundingClientRect();
+    var r = anchor.getBoundingClientRect();
     var l = Math.min(r.left, window.innerWidth - menu.offsetWidth - 8);
     menu.style.top = (r.bottom + 6) + 'px';
     menu.style.left = Math.max(8, l) + 'px';
-    anker.setAttribute('aria-expanded', 'true');
+    anchor.setAttribute('aria-expanded', 'true');
     MENU = menu;
   }
 
@@ -826,7 +826,7 @@ body > div:first-child { border-radius: 16px; }
     var backBtn = null;
     if (backBtn) backBtn.onclick = function () { if (API) API.close_settings(); };
 
-    bereit().then(function (api) {
+    ready().then(function (api) {
       API = api;
       if (!api) return;
       var langBtn = document.getElementById('settingsLanguageBtn');
@@ -843,14 +843,14 @@ body > div:first-child { border-radius: 16px; }
       var addBtn = document.getElementById('settingsAddToolBtn');
       if (addBtn) addBtn.onclick = function () {
         api.settings_install_tool_package().then(function (r) {
-          if (r && r.meldung && !r.ok) { window.alert(paketMeldung(r.meldung)); }
+          if (r && r.message && !r.ok) { window.alert(pkgMessage(r.message)); }
           load();
         });
       };
       var catBtn = document.getElementById('settingsCatalogBtn');
       if (catBtn) catBtn.onclick = function () {
         var note = document.getElementById('settingsCatalogNote');
-        if (note) note.textContent = sag('einstellungen.katalog_laeuft');
+        if (note) note.textContent = txt('einstellungen.katalog_laeuft');
         api.settings_catalog_read().then(renderCatalog);
       };
       var autoBox = document.getElementById('settingsAutoApply');

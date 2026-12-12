@@ -14,13 +14,13 @@ ERROR_HTML = """<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
   body { font-family: "Segoe UI", system-ui, sans-serif; background: #141218;
          color: #e6e1e5; display: grid; place-items: center; height: 100vh;
          margin: 0; padding: 2rem; box-sizing: border-box; }
-  .karte { max-width: 620px; text-align: center; }
+  .card { max-width: 620px; text-align: center; }
   h1 { font-size: 30px; margin: 0 0 1rem; }
   p { font-size: 18px; line-height: 1.6; color: #cac4d0; margin: 0 0 1rem; }
   code { background: #2b2930; padding: .3rem .6rem; border-radius: 6px;
          font-size: 16px; color: #a8c7fa; }
-  .klein { font-size: 15px; color: #938f99; margin-top: 1.5rem; }
-</style></head><body><div class="karte">
+  .small { font-size: 15px; color: #938f99; margin-top: 1.5rem; }
+</style></head><body><div class="card">
   <h1>Scrinium braucht eine Komponente</h1>
   <p>Scrinium nutzt die Windows-Webansicht, um seine Oberflaeche zu zeichnen.
      Auf diesem Rechner fehlt sie.</p>
@@ -32,49 +32,49 @@ ERROR_HTML = """<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
 
 
 def _html_path() -> str:
-    kandidaten = [
+    candidates = [
         os.path.join(os.path.dirname(os.path.abspath(__file__)), "window.html"),
         os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                      "scrinium", "window.html"),
     ]
     if getattr(sys, "frozen", False):
-        kandidaten.insert(0, os.path.join(os.path.dirname(sys.executable),
+        candidates.insert(0, os.path.join(os.path.dirname(sys.executable),
                                           "scrinium", "window.html"))
-    for path in kandidaten:
+    for path in candidates:
         if os.path.isfile(path):
             return path
-    return kandidaten[0]
+    return candidates[0]
 
 
 def webview2_present():
     import glob
-    muster = [
+    patterns = [
         r"C:\Program Files (x86)\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe",
         r"C:\Program Files\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe",
     ]
-    for m in muster:
-        if glob.glob(m):
+    for pat in patterns:
+        if glob.glob(pat):
             return True
     return False
 
 
-def _mittig(breite: int, hoehe: int) -> tuple:
+def _center(width: int, height: int) -> tuple:
     try:
         import ctypes
 
         user32 = ctypes.windll.user32
         user32.GetSystemMetrics.restype = ctypes.c_int
-        bild_b = user32.GetSystemMetrics(0)
-        bild_h = user32.GetSystemMetrics(1)
-        return (max(0, (bild_b - breite) // 2),
-                max(0, (bild_h - hoehe) // 2))
+        sw = user32.GetSystemMetrics(0)
+        sh = user32.GetSystemMetrics(1)
+        return (max(0, (sw - width) // 2),
+                max(0, (sh - height) // 2))
     except Exception:
         return (100, 100)
 
 
-def starten(x: int | None = None, y: int | None = None,
-            breite: int = 1280, hoehe: int = 820,
-            fokus: bool = True) -> int:
+def start(x: int | None = None, y: int | None = None,
+          width: int = 1280, height: int = 820,
+          focus: bool = True) -> int:
     if sys.platform == "win32" and not webview2_present():
         print("Scrinium: Windows-Webansicht fehlt.")
         print("  Oberflaeche: nicht verfuegbar.")
@@ -89,58 +89,58 @@ def starten(x: int | None = None, y: int | None = None,
 
     html = _html_path()
     if not os.path.isfile(html):
-        html_pfad = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                 "_fehlt.html")
-        with open(html_pfad, "w", encoding="utf-8") as fh:
+        missing = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               "_fehlt.html")
+        with open(missing, "w", encoding="utf-8") as fh:
             fh.write(ERROR_HTML)
-        html = html_pfad
+        html = missing
 
     api = bridge_api()
 
     if x is None or y is None:
-        x, y = _mittig(breite, hoehe)
+        x, y = _center(width, height)
 
-    fenster = webview.create_window(
+    win = webview.create_window(
         "Scrinium", html,
         js_api=api,
-        width=breite, height=hoehe,
+        width=width, height=height,
         x=int(x), y=int(y),
         min_size=(900, 620),
-        background_color=_hintergrundfarbe(),
+        background_color=_bg_color(),
         text_select=False,
-        focus=bool(fokus),
+        focus=bool(focus),
     )
-    bridge.set_window(fenster)
+    bridge.set_window(win)
 
     try:
-        webview.start(_nach_start)
+        webview.start(_after_start)
     except Exception as e:
         print(f"Scrinium: Fenster konnte nicht starten ({e}).")
         return 4
     return 0
 
 
-def _hintergrundfarbe() -> str:
+def _bg_color() -> str:
     """Window colour for the corners: matched to the system theme."""
     try:
-        ergebnis = subprocess.run(
+        res = subprocess.run(
             ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
             capture_output=True, text=True, timeout=3)
-        if "prefer-dark" not in ergebnis.stdout:
+        if "prefer-dark" not in res.stdout:
             return "#FDF8FD"
     except Exception:
         pass
     return "#141218"
 
 
-def _kinder(widget):
+def _children(widget):
     """All child widgets, through containers too. Images cannot have any."""
-    for kind in getattr(widget, "get_children", lambda: [])():
-        yield kind
-        yield from _kinder(kind)
+    for child in getattr(widget, "get_children", lambda: [])():
+        yield child
+        yield from _children(child)
 
 
-def runde_fenster():
+def _round():
     """Round corners: the webview turns transparent, the window gets the radius."""
     try:
         import gi
@@ -150,43 +150,41 @@ def runde_fenster():
     except Exception:
         return False
 
-    anbieter = Gtk.CssProvider()
-    anbieter.load_from_data(b"window { border-radius: 16px; }")
-    gemacht = False
-    for oben in Gtk.Window.list_toplevels():
-        bildschirm = oben.get_screen()
-        if not bildschirm.is_composited():
+    provider = Gtk.CssProvider()
+    provider.load_from_data(b"window { border-radius: 16px; }")
+    done = False
+    for top in Gtk.Window.list_toplevels():
+        screen = top.get_screen()
+        if not screen.is_composited():
             continue
         try:
-            optisch = bildschirm.get_rgba_visual()
-            if optisch is not None:
-                oben.set_visual(optisch)
-            oben.set_app_paintable(True)
+            visual = screen.get_rgba_visual()
+            if visual is not None:
+                top.set_visual(visual)
+            top.set_app_paintable(True)
             Gtk.StyleContext.add_provider(
-                oben.get_style_context(), anbieter,
+                top.get_style_context(), provider,
                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-            for kind in _kinder(oben):
-                if hasattr(kind, "set_background_color"):
-                    kind.set_background_color(Gdk.RGBA(0, 0, 0, 0))
+            for child in _children(top):
+                if hasattr(child, "set_background_color"):
+                    child.set_background_color(Gdk.RGBA(0, 0, 0, 0))
         except Exception:
             continue
-        gemacht = True
-    # one shot is enough: returning True re-adds the idle handler forever
-    # and spins the main loop at 100 %.
+        done = True
     return False
 
 
-def runde_fenster_spaeter():
+def round_later():
     """Call from the api thread: pushes the rounding into the main loop."""
     try:
         from gi.repository import GLib
     except Exception:
         return
-    GLib.idle_add(runde_fenster)
+    GLib.idle_add(_round)
 
 
-def _nach_start():
-    runde_fenster_spaeter()
+def _after_start():
+    round_later()
 
 
 def bridge_api():
@@ -197,8 +195,8 @@ def bridge_api():
         def start_tool(self, wid):
             return bridge.start_tool(wid)
 
-        def toggle_tool(self, wid, an):
-            return bridge.toggle_tool(wid, bool(an))
+        def toggle_tool(self, wid, on):
+            return bridge.toggle_tool(wid, bool(on))
 
         def set_language(self, language):
             return bridge.set_language(language)
@@ -216,40 +214,40 @@ def bridge_api():
             return bridge.open_settings()
 
         def settings_read(self):
-            return bridge.settings_lesen()
+            return bridge.settings_read()
 
-        def settings_set_language(self, sprache):
-            return bridge.settings_sprache_setzen(sprache)
+        def settings_set_language(self, lang):
+            return bridge.settings_set_language(lang)
 
-        def settings_set_downloads(self, pfad):
-            return bridge.settings_downloads_setzen(pfad)
+        def settings_set_folder(self, path):
+            return bridge.settings_set_folder(path)
 
-        def settings_set_min_age(self, sekunden):
-            return bridge.settings_min_age_setzen(sekunden)
+        def settings_set_min_age(self, seconds):
+            return bridge.settings_set_min_age(seconds)
 
-        def settings_add_rule(self, art, wert, ziel):
-            return bridge.settings_regel_hinzufuegen(art, wert, ziel)
+        def settings_add_rule(self, kind, value, target):
+            return bridge.settings_rule_add(kind, value, target)
 
-        def settings_remove_rule(self, art, wert):
-            return bridge.settings_regel_entfernen(art, wert)
+        def settings_remove_rule(self, kind, value):
+            return bridge.settings_rule_remove(kind, value)
 
-        def settings_add_tool(self, pfad):
-            return bridge.settings_werkzeug_hinzufuegen(pfad)
+        def settings_add_tool(self, path):
+            return bridge.settings_tool_add(path)
 
-        def settings_remove_tool(self, pfad):
-            return bridge.settings_werkzeug_entfernen(pfad)
+        def settings_remove_tool(self, path):
+            return bridge.settings_tool_remove(path)
 
         def settings_pick_folder(self):
-            return bridge.choose_folder(auswahl=True)
+            return bridge.choose_folder(pick_only=True)
 
         def settings_pick_tool_folder(self):
             return bridge.choose_tool_folder()
 
         def settings_install_tool_package(self):
-            pfad = bridge.choose_tool_package()
-            if not pfad:
-                return {'ok': False, 'meldung': '', 'abgebrochen': True}
-            return bridge.werkzeug_paket_installieren(pfad)
+            path = bridge.choose_tool_package()
+            if not path:
+                return {'ok': False, 'message': '', 'cancelled': True}
+            return bridge.install_tool_package(path)
 
         def settings_catalog_read(self):
             return bridge.catalog_read()
@@ -257,20 +255,20 @@ def bridge_api():
         def settings_catalog_install(self, ident):
             return bridge.catalog_install(str(ident))
 
-        def settings_set_auto(self, an):
-            return bridge.settings_auto_setzen(bool(an))
+        def settings_set_auto(self, on):
+            return bridge.settings_set_auto(bool(on))
 
         def close_settings(self):
-            return bridge.fenster_schliessen()
+            return bridge.close_settings_window()
 
         def preview(self, wid):
             return bridge.preview(wid)
 
-        def action(self, wid, kennung):
-            return bridge.action(wid, kennung)
+        def action(self, wid, key):
+            return bridge.action(wid, key)
 
     return Api()
 
 
 if __name__ == "__main__":
-    sys.exit(starten())
+    sys.exit(start())

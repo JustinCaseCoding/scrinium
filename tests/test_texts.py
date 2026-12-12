@@ -15,7 +15,7 @@ from scrinium import texts
 
 
 @pytest.fixture(autouse=True)
-def zurueck():
+def reset():
     texts.set_language("de")
     yield
     texts.set_language("de")
@@ -52,48 +52,48 @@ def test_languages_share_keys():
 ])
 def test_important_key_in_both(key):
     texts.set_language("de")
-    de = texts.sag(key)
+    de = texts.say(key)
     texts.set_language("en")
-    en = texts.sag(key)
+    en = texts.say(key)
     assert de != key, f"{key} fehlt auf Deutsch"
     assert en != key, f"{key} fehlt auf Englisch"
 
 
 def test_placeholders_replaced():
     texts.set_language("de")
-    assert "3" in texts.sag("downloadsorter.fertig", anzahl=3)
+    assert "3" in texts.say("downloadsorter.fertig", anzahl=3)
     texts.set_language("en")
-    assert "3" in texts.sag("downloadsorter.fertig", anzahl=3)
+    assert "3" in texts.say("downloadsorter.fertig", anzahl=3)
 
 
 def test_language_switches_text():
     texts.set_language("de")
-    de = texts.sag("fenster.werkzeuge")
+    de = texts.say("fenster.werkzeuge")
     texts.set_language("en")
-    en = texts.sag("fenster.werkzeuge")
+    en = texts.say("fenster.werkzeuge")
     assert de != en
 
 
 def test_unknown_language_noop():
     texts.set_language("de")
-    vorher = texts.sag("fenster.werkzeuge")
+    before = texts.say("fenster.werkzeuge")
     assert texts.set_language("xyz") == "de"
-    assert texts.sag("fenster.werkzeuge") == vorher
+    assert texts.say("fenster.werkzeuge") == before
 
 
 def test_missing_key_is_visible():
     """No silent fallback text - the key must stay visible."""
-    assert texts.sag("gibt.es.nicht") == "gibt.es.nicht"
+    assert texts.say("gibt.es.nicht") == "gibt.es.nicht"
 
 
 def test_placeholder_without_arg_safe():
-    assert isinstance(texts.sag("downloadsorter.fertig"), str)
+    assert isinstance(texts.say("downloadsorter.fertig"), str)
 
 
 def test_broken_placeholder_safe():
     texts.set_language("de")
     # wrong placeholder -> the text still comes back
-    out = texts.sag("downloadsorter.fertig", falsch=1)
+    out = texts.say("downloadsorter.fertig", unknown=1)
     assert isinstance(out, str) and out
 
 

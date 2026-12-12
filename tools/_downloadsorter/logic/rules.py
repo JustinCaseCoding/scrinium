@@ -86,7 +86,7 @@ class Run:
 def settings():
     try:
         from scrinium import settings as settings_mod
-        return settings_mod.Settings.laden()
+        return settings_mod.Settings.load()
     except Exception:
         @dataclass
         class _Defaults:

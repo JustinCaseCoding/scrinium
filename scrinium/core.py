@@ -149,14 +149,14 @@ def find_tools(folder: str | None = None) -> list[Tool]:
     from .settings import Settings
 
     try:
-        e = Settings.laden()
+        e = Settings.load()
     except Exception:
         e = None
 
     if e is not None:
         bekannt = {os.path.normcase(w.folder) for w in gefunden}
-        for eintrag in e.eigene_werkzeuge:
-            pfad = eintrag.get("pfad") if isinstance(eintrag, dict) else None
+        for eintrag in e.own_tools:
+            pfad = eintrag.get("path") if isinstance(eintrag, dict) else None
             if not pfad or not os.path.isdir(pfad):
                 continue
             if os.path.normcase(os.path.abspath(pfad)) in bekannt:

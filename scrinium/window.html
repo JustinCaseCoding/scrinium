@@ -12,8 +12,8 @@ button, input, select { font-family: inherit; }
 .divide-y > :not([hidden]) ~ :not([hidden]) { border-top-width: 1px; border-top-style: solid; }
 .divide-light-outline-variant > :not([hidden]) ~ :not([hidden]) { border-top-color: #B4B0BA; }
 html.dark .dark\:divide-dark-outline-variant > :not([hidden]) ~ :not([hidden]) { border-top-color: #49454F; }
-.wahl-wrap { position: relative; }
-.wahl-wrap::after { content: ''; position: absolute; right: 14px; top: 50%; width: 8px; height: 8px; pointer-events: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-65%) rotate(45deg); opacity: .7; }
+.lang-wrap { position: relative; }
+.lang-wrap::after { content: ''; position: absolute; right: 14px; top: 50%; width: 8px; height: 8px; pointer-events: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-65%) rotate(45deg); opacity: .7; }
 .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 .bg-light-error-container { background-color: #FFDAD5; }
 .bg-light-primary { background-color: #44608A; }
@@ -584,7 +584,7 @@ body > div:first-child { border-radius: 16px; }
     renderLog('error', msg);
   });
 
-  var TEXTE = {
+  var LABELS = {
     de: {
       sidebarTitle: 'Installierte Tools',
       addTool: 'Tool hinzufügen (.tool)',
@@ -605,7 +605,7 @@ body > div:first-child { border-radius: 16px; }
       undo: 'Rückgängig',
       notConnected: 'Keine Verbindung zum Python-Kern.',
       settingsFailed: 'Einstellungen liessen sich nicht oeffnen.',
-      addToolAbgebrochen: 'Kein Paket ausgewählt.',
+      addToolCancelled: 'Kein Paket ausgewählt.',
       'fehler.kein_werkzeug': 'Kein Werkzeug ausgewählt.',
       'fehler.werkzeug_aus': 'Dieses Werkzeug ist ausgeschaltet.',
       'fehler.nicht_bereit': 'Dieses Werkzeug ist noch nicht bereit.'
@@ -630,7 +630,7 @@ body > div:first-child { border-radius: 16px; }
       undo: 'Undo',
       notConnected: 'Not connected to Python core.',
       settingsFailed: 'Settings could not be opened.',
-      addToolAbgebrochen: 'No package selected.',
+      addToolCancelled: 'No package selected.',
       'fehler.kein_werkzeug': 'No tool selected.',
       'fehler.werkzeug_aus': 'This tool is switched off.',
       'fehler.nicht_bereit': 'This tool is not ready yet.'
@@ -644,21 +644,21 @@ body > div:first-child { border-radius: 16px; }
   function lang() {
     return (STATE.settings && STATE.settings.language === 'en') ? 'en' : 'de';
   }
-  function sag(k) {
-    var t = TEXTE[lang()] || TEXTE.de;
+  function txt(k) {
+    var t = LABELS[lang()] || LABELS.de;
     return t[k] || k;
   }
 
-  function bereit() {
+  function ready() {
     // pywebview sets empty api object first, then methods
-    function fertig() {
+    function isReady() {
       return !!(window.pywebview && window.pywebview.api && typeof window.pywebview.api.state === 'function');
     }
     return new Promise(function (resolve) {
-      if (fertig()) return resolve(window.pywebview.api);
+      if (isReady()) return resolve(window.pywebview.api);
       var done = false;
       function check() {
-        if (!done && fertig()) {
+        if (!done && isReady()) {
           done = true;
           clearInterval(t);
           resolve(window.pywebview.api);
@@ -696,26 +696,26 @@ body > div:first-child { border-radius: 16px; }
     MENU = null;
   }
 
-  function openMenu(anker, eintraege, aktuell, waehlen) {
+  function openMenu(anchor, items, current, choose) {
     closeMenu();
     var menu = document.createElement('div');
     menu.className = 'scrinium-menu fixed z-[100] min-w-[150px] p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high shadow-xl';
-    eintraege.forEach(function (e) {
+    items.forEach(function (e) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'block w-full text-left px-gutter-md py-gutter-xs rounded-md font-label text-label-lg cursor-pointer ' + (e.value === aktuell
+      b.className = 'block w-full text-left px-gutter-md py-gutter-xs rounded-md font-label text-label-lg cursor-pointer ' + (e.value === current
         ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
         : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest');
       b.textContent = e.label;
       b.onclick = function (ev) {
         ev.stopPropagation();
         closeMenu();
-        waehlen(e.value);
+        choose(e.value);
       };
       menu.appendChild(b);
     });
     document.body.appendChild(menu);
-    var r = anker.getBoundingClientRect();
+    var r = anchor.getBoundingClientRect();
     var l = Math.min(r.left, window.innerWidth - menu.offsetWidth - 8);
     menu.style.top = (r.bottom + 6) + 'px';
     menu.style.left = Math.max(8, l) + 'px';
@@ -742,7 +742,7 @@ body > div:first-child { border-radius: 16px; }
     };
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var k = el.getAttribute('data-i18n');
-      if (i18nMap[k]) el.textContent = sag(i18nMap[k]);
+      if (i18nMap[k]) el.textContent = txt(i18nMap[k]);
     });
     var lbl = document.getElementById('languageLabel');
     if (lbl) lbl.textContent = lang() === 'en' ? 'English' : 'Deutsch';
@@ -778,31 +778,31 @@ body > div:first-child { border-radius: 16px; }
       left.appendChild(title);
       top.appendChild(left);
 
-      var schalter = document.createElement('button');
-      schalter.type = 'button';
-      var status = t.an ? sag('active') : sag('disabled');
-      schalter.className = 'inline-flex items-center gap-1 shrink-0 font-label text-label-md rounded-full px-gutter-sm py-0.5 border cursor-pointer ' + (t.an
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      var status = t.on ? txt('active') : txt('disabled');
+      toggle.className = 'inline-flex items-center gap-1 shrink-0 font-label text-label-md rounded-full px-gutter-sm py-0.5 border cursor-pointer ' + (t.an
         ? 'border-light-success dark:border-dark-success text-light-success dark:text-dark-success bg-light-success-container dark:bg-dark-success-container'
         : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant bg-light-surface-container dark:bg-dark-surface-container');
-      schalter.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (t.an ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline') + '"></span><span></span>';
-      schalter.lastChild.textContent = status;
-      schalter.onclick = function (e) {
+      toggle.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline') + '"></span><span></span>';
+      toggle.lastChild.textContent = status;
+      toggle.onclick = function (e) {
         e.stopPropagation();
         if (!API) return;
-        openMenu(schalter, [
-          { value: 'on', label: sag('active') },
-          { value: 'off', label: sag('disabled') }
-        ], t.an ? 'on' : 'off', function (v) {
+        openMenu(toggle, [
+          { value: 'on', label: txt('active') },
+          { value: 'off', label: txt('disabled') }
+        ], t.on ? 'on' : 'off', function (v) {
           API.toggle_tool(t.id, v === 'on').then(reload);
         });
       };
-      top.appendChild(schalter);
+      top.appendChild(toggle);
       card.appendChild(top);
 
-      if (t.grund) {
+      if (t.reason) {
         var sub = document.createElement('div');
         sub.className = 'text-label-md mt-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
-        sub.textContent = t.grund;
+        sub.textContent = t.reason;
         card.appendChild(sub);
       }
       list.appendChild(card);
@@ -827,17 +827,17 @@ body > div:first-child { border-radius: 16px; }
     var statusEl = document.getElementById('selectedToolStatusBadge');
     var runBtn = document.getElementById('runToolBtn');
     if (nameEl) nameEl.textContent = tool.name || tool.id;
-    if (descEl) descEl.textContent = tool.grund || '';
+    if (descEl) descEl.textContent = tool.reason || '';
     if (verEl) verEl.textContent = tool.version || (tool.beta ? 'beta' : '—');
     var statusTxt = document.getElementById('selectedToolStatusText');
-    if (statusTxt) statusTxt.textContent = tool.an ? sag('active') : sag('disabled');
+    if (statusTxt) statusTxt.textContent = tool.on ? txt('active') : txt('disabled');
     if (runBtn) runBtn.removeAttribute('disabled');
 
     var infoAuthor = document.getElementById('infoAuthor');
     var infoPerm = document.getElementById('infoPermissions');
     var infoSum = document.getElementById('infoChecksum');
     if (infoAuthor) infoAuthor.textContent = tool.autor || tool.author || '—';
-    if (infoPerm) infoPerm.textContent = tool.bereit ? 'OK' : (tool.grund || '—');
+    if (infoPerm) infoPerm.textContent = tool.ready ? 'OK' : (tool.reason || '—');
     if (infoSum) infoSum.textContent = tool.sha256 ? tool.sha256.slice(0, 16) : '—';
     // rows without real data would only show a dash
     document.querySelectorAll('#toolSelectedView dl > dt').forEach(function (dt) {
@@ -857,7 +857,7 @@ body > div:first-child { border-radius: 16px; }
 
     if (STATE.result) {
       var resCard = document.createElement('div');
-      resCard.className = 'p-gutter-md rounded-md border ' + (STATE.result.fehler
+      resCard.className = 'p-gutter-md rounded-md border ' + (STATE.result.error
         ? 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container border-light-outline-variant dark:border-dark-outline-variant'
         : 'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container border-light-outline-variant dark:border-dark-outline-variant');
       var txt = document.createElement('div');
@@ -867,7 +867,7 @@ body > div:first-child { border-radius: 16px; }
       (STATE.result.actions || []).forEach(function (a) {
         var btn = document.createElement('button');
         btn.className = 'mt-2 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface cursor-pointer inline-flex items-center gap-1';
-        btn.innerHTML = iconSvg('undo', '') + '<span>' + (a[0] || sag('undo')) + '</span>';
+        btn.innerHTML = iconSvg('undo', '') + '<span>' + (a[0] || txt('undo')) + '</span>';
         btn.onclick = function () {
           if (!API || !API.action) return;
           API.action(SELECTED, a[1]).then(function (r) {
@@ -881,15 +881,15 @@ body > div:first-child { border-radius: 16px; }
       area.appendChild(resCard);
     }
 
-    if (STATE.preview && Array.isArray(STATE.preview.dateien) && STATE.preview.dateien.length) {
+    if (STATE.preview && Array.isArray(STATE.preview.files) && STATE.preview.files.length) {
       var pTitle = document.createElement('div');
       pTitle.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface';
-      pTitle.textContent = sag('previewTitle') + ' (' + STATE.preview.dateien.length + ')';
+      pTitle.textContent = txt('previewTitle') + ' (' + STATE.preview.files.length + ')';
       area.appendChild(pTitle);
 
       var list = document.createElement('div');
       list.className = 'divide-y divide-light-outline-variant dark:divide-dark-outline-variant rounded-md border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden';
-      STATE.preview.dateien.slice(0, 50).forEach(function (d) {
+      STATE.preview.files.slice(0, 50).forEach(function (d) {
         var row = document.createElement('div');
         row.className = 'flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-xs bg-light-surface-container-low dark:bg-dark-surface-container-low';
         var left = document.createElement('span');
@@ -897,7 +897,7 @@ body > div:first-child { border-radius: 16px; }
         left.textContent = d.name || '';
         var right = document.createElement('span');
         right.className = 'text-label-md shrink-0 text-light-primary dark:text-dark-primary';
-        right.textContent = d.ziel || d.grund || '';
+        right.textContent = d.target || d.reason || '';
         row.appendChild(left);
         row.appendChild(right);
         list.appendChild(row);
@@ -906,7 +906,7 @@ body > div:first-child { border-radius: 16px; }
     } else if (!STATE.result) {
       var emptyP = document.createElement('div');
       emptyP.className = 'text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
-      emptyP.textContent = sag('noPreview');
+      emptyP.textContent = txt('noPreview');
       area.appendChild(emptyP);
     }
   }
@@ -943,10 +943,10 @@ body > div:first-child { border-radius: 16px; }
   }
 
   function installTool() {
-    if (!API) return renderLog('error', sag('notConnected'));
+    if (!API) return renderLog('error', txt('notConnected'));
     API.settings_install_tool_package().then(function (r) {
-      if (!r || r.abgebrochen) return renderLog('info', sag('addToolAbgebrochen'));
-      renderLog(r.ok ? 'info' : 'error', r.meldung || sag('addTool'));
+      if (!r || r.cancelled) return renderLog('info', txt('addToolCancelled'));
+      renderLog(r.ok ? 'info' : 'error', r.message || txt('addTool'));
       reload();
     }).catch(function (e) {
       renderLog('error', String(e));
@@ -957,7 +957,7 @@ body > div:first-child { border-radius: 16px; }
     var langBtn = document.getElementById('languageBtn');
     if (langBtn) langBtn.onclick = function (ev) {
       ev.stopPropagation();
-      if (!API) return renderLog('error', sag('notConnected'));
+      if (!API) return renderLog('error', txt('notConnected'));
       openMenu(langBtn, [
         { value: 'en', label: 'English' },
         { value: 'de', label: 'Deutsch' }
@@ -968,19 +968,19 @@ body > div:first-child { border-radius: 16px; }
     document.addEventListener('click', closeMenu);
     var setBtn = document.getElementById('settingsBtn');
     if (setBtn) setBtn.onclick = function () {
-      if (!API) return renderLog('error', sag('notConnected'));
+      if (!API) return renderLog('error', txt('notConnected'));
       API.open_settings().then(function (r) {
-        if (r === 'offen') return;
-        renderLog('error', sag('settingsFailed'));
+        if (r === 'open') return;
+        renderLog('error', txt('settingsFailed'));
       });
     };
     var runBtn = document.getElementById('runToolBtn');
     if (runBtn) runBtn.onclick = function () {
-      if (!API) return renderLog('error', sag('notConnected'));
+      if (!API) return renderLog('error', txt('notConnected'));
       var t = currentTool();
-      if (!t) return renderLog('info', sag('fehler.kein_werkzeug'));
-      if (!t.an) return renderLog('info', sag('fehler.werkzeug_aus'));
-      if (!t.bereit) return renderLog('error', t.grund || sag('fehler.nicht_bereit'));
+      if (!t) return renderLog('info', txt('fehler.kein_werkzeug'));
+      if (!t.an) return renderLog('info', txt('fehler.werkzeug_aus'));
+      if (!t.ready) return renderLog('error', t.reason || txt('fehler.nicht_bereit'));
       API.start_tool(t.id).then(function (r) {
         STATE.result = r;
         reload();
@@ -995,10 +995,10 @@ body > div:first-child { border-radius: 16px; }
   function start() {
     bindUi();
     applyStaticLabels();
-    bereit().then(function (api) {
+    ready().then(function (api) {
       API = api;
       if (!api) {
-        renderLog('error', sag('notConnected'));
+        renderLog('error', txt('notConnected'));
         renderSelectedTool();
         return;
       }

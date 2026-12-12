@@ -20,8 +20,8 @@ def config_dir() -> str:
     elif sys.platform == "darwin":
         folder = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "Scrinium")
     else:
-        basis = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
-        folder = os.path.join(basis, "scrinium")
+        base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+        folder = os.path.join(base, "scrinium")
     os.makedirs(folder, exist_ok=True)
     return folder
 
@@ -44,149 +44,149 @@ class Settings:
 
     downloads_auto_apply: bool = False
 
-    sortier_regeln: list = field(default_factory=list)
+    rules: list = field(default_factory=list)
 
-    eigene_werkzeuge: list = field(default_factory=list)
+    own_tools: list = field(default_factory=list)
 
     @classmethod
-    def standard(cls) -> "Settings":
+    def default(cls) -> "Settings":
         e = cls()
-        e.downloads_folder = _standard_downloads()
+        e.downloads_folder = _default_downloads()
         return e
 
     def tool_is_enabled(self, wid: str) -> bool:
         return bool(self.tools_enabled.get(wid, True))
 
-    def toggle_tool(self, wid: str, an: bool) -> None:
-        self.tools_enabled[wid] = an
+    def toggle_tool(self, wid: str, on: bool) -> None:
+        self.tools_enabled[wid] = on
 
-    def regel_hinzufuegen(self, art: str, wert: str, ziel: str) -> dict | None:
-        art = str(art or "").strip().lower()
-        wert = str(wert or "").strip().lower()
-        ziel = str(ziel or "").strip()
+    def rule_add(self, kind: str, value: str, target: str) -> dict | None:
+        kind = str(kind or "").strip().lower()
+        value = str(value or "").strip().lower()
+        target = str(target or "").strip()
 
-        if art not in ("endung", "muster"):
+        if kind not in ("ext", "pattern"):
             return None
-        if not wert or not ziel:
+        if not value or not target:
             return None
-        if art == "endung" and not wert.startswith("."):
-            wert = "." + wert
+        if kind == "ext" and not value.startswith("."):
+            value = "." + value
 
-        for r in self.sortier_regeln:
-            if r.get("art") == art and r.get("wert") == wert:
+        for r in self.rules:
+            if r.get("kind") == kind and r.get("value") == value:
                 return r
 
-        regel = {"art": art, "wert": wert, "ziel": ziel}
-        self.sortier_regeln.append(regel)
-        return regel
+        rule = {"kind": kind, "value": value, "target": target}
+        self.rules.append(rule)
+        return rule
 
-    def regel_entfernen(self, art: str, wert: str) -> bool:
-        art = str(art or "").strip().lower()
-        wert = str(wert or "").strip().lower()
-        if art == "endung" and not wert.startswith("."):
-            wert = "." + wert
-        vorher = len(self.sortier_regeln)
-        self.sortier_regeln = [r for r in self.sortier_regeln
-                               if not (r.get("art") == art
-                                       and r.get("wert") == wert)]
-        return len(self.sortier_regeln) != vorher
+    def rule_remove(self, kind: str, value: str) -> bool:
+        kind = str(kind or "").strip().lower()
+        value = str(value or "").strip().lower()
+        if kind == "ext" and not value.startswith("."):
+            value = "." + value
+        before = len(self.rules)
+        self.rules = [r for r in self.rules
+                               if not (r.get("kind") == kind
+                                       and r.get("value") == value)]
+        return len(self.rules) != before
 
-    def werkzeug_hinzufuegen(self, pfad: str) -> str:
-        pfad = str(pfad or "").strip()
-        if not pfad:
+    def tool_add(self, path: str) -> str:
+        path = str(path or "").strip()
+        if not path:
             return "ORDNER FEHLT"
-        pfad = os.path.abspath(pfad)
-        if not os.path.isdir(pfad):
+        path = os.path.abspath(path)
+        if not os.path.isdir(path):
             return "ORDNER FEHLT"
-        init = os.path.join(pfad, "__init__.py")
+        init = os.path.join(path, "__init__.py")
         if not os.path.isfile(init):
             return "KEIN WERKZEUG"
 
         try:
             with open(init, "r", encoding="utf-8") as fh:
-                quelle = fh.read()
+                source = fh.read()
         except OSError:
             return "NICHT LESBAR"
 
-        if not re.search(r"^\s*def\s+starte?\s*\(", quelle, re.M):
+        if not re.search(r"^\s*def\s+starte?\s*\(", source, re.M):
             return "KEIN WERKZEUG"
-        if not re.search(r"^\s*NAME\s*=", quelle, re.M):
+        if not re.search(r"^\s*NAME\s*=", source, re.M):
             return "KEIN WERKZEUG"
 
-        for eintrag in self.eigene_werkzeuge:
-            if os.path.normcase(os.path.abspath(eintrag["pfad"])) == \
-               os.path.normcase(pfad):
+        for entry in self.own_tools:
+            if os.path.normcase(os.path.abspath(entry["path"])) == \
+               os.path.normcase(path):
                 return "SCHON DABEI"
 
-        name = os.path.basename(pfad.rstrip("\\/")).lstrip("_")
-        self.eigene_werkzeuge.append({"pfad": pfad, "name": name,
-                                      "quelle": "nutzer"})
+        name = os.path.basename(path.rstrip("\\/")).lstrip("_")
+        self.own_tools.append({"path": path, "name": name,
+                                      "source": "user"})
         return "OK"
 
-    def werkzeug_entfernen(self, pfad: str) -> bool:
-        pfad = os.path.abspath(str(pfad or "").strip())
-        vorher = len(self.eigene_werkzeuge)
-        self.eigene_werkzeuge = [e for e in self.eigene_werkzeuge
+    def tool_remove(self, path: str) -> bool:
+        path = os.path.abspath(str(path or "").strip())
+        before = len(self.own_tools)
+        self.own_tools = [e for e in self.own_tools
                                  if os.path.normcase(
-                                     os.path.abspath(e["pfad"]))
-                                 != os.path.normcase(pfad)]
-        return len(self.eigene_werkzeuge) != vorher
+                                     os.path.abspath(e["path"]))
+                                 != os.path.normcase(path)]
+        return len(self.own_tools) != before
 
-    def speichern(self) -> str:
+    def save(self) -> str:
         data = asdict(self)
         text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
-        ziel = config_path()
-        fd, tmp = tempfile.mkstemp(prefix=".scrinium_", dir=os.path.dirname(ziel))
+        target = config_path()
+        fd, tmp = tempfile.mkstemp(prefix=".scrinium_", dir=os.path.dirname(target))
         try:
             with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(text)
-            os.replace(tmp, ziel)
+            os.replace(tmp, target)
         except BaseException:
             try:
                 os.unlink(tmp)
             except OSError:
                 pass
             raise
-        return ziel
+        return target
 
     @classmethod
-    def laden(cls) -> "Settings":
-        standard = cls.standard()
+    def load(cls) -> "Settings":
+        cfg = cls.default()
         try:
             with open(config_path(), "r", encoding="utf-8") as fh:
                 data = json.load(fh)
         except (OSError, ValueError):
-            return standard
+            return cfg
 
         if not isinstance(data, dict):
-            return standard
+            return cfg
 
-        for feld_name in standard.__dataclass_fields__:
-            if feld_name in data:
-                wert = data[feld_name]
-                aktuell = getattr(standard, feld_name)
-                if isinstance(aktuell, bool):
-                    if isinstance(wert, bool):
-                        setattr(standard, feld_name, wert)
-                elif isinstance(aktuell, int):
+        for name in cfg.__dataclass_fields__:
+            if name in data:
+                value = data[name]
+                current = getattr(cfg, name)
+                if isinstance(current, bool):
+                    if isinstance(value, bool):
+                        setattr(cfg, name, value)
+                elif isinstance(current, int):
                     try:
-                        setattr(standard, feld_name, int(wert))
+                        setattr(cfg, name, int(value))
                     except (TypeError, ValueError):
                         pass
-                elif isinstance(aktuell, dict):
-                    if isinstance(wert, dict):
-                        setattr(standard, feld_name, wert)
-                elif isinstance(aktuell, list):
-                    if isinstance(wert, list):
-                        setattr(standard, feld_name, wert)
-                elif isinstance(aktuell, str):
-                    if isinstance(wert, str):
-                        setattr(standard, feld_name, wert)
-        return standard
+                elif isinstance(current, dict):
+                    if isinstance(value, dict):
+                        setattr(cfg, name, value)
+                elif isinstance(current, list):
+                    if isinstance(value, list):
+                        setattr(cfg, name, value)
+                elif isinstance(current, str):
+                    if isinstance(value, str):
+                        setattr(cfg, name, value)
+        return cfg
 
 
-def _standard_downloads() -> str:
+def _default_downloads() -> str:
     try:
         import winreg
 
@@ -194,21 +194,21 @@ def _standard_downloads() -> str:
                       r"\\Explorer\\Shell Folders")
         downloads_id = "{374DE290-123F-4565-9164-39C4925E467B}"
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as k:
-            wert, _ = winreg.QueryValueEx(k, downloads_id)
-            if wert and os.path.isdir(wert):
-                return wert.replace("\\", "/")
+            value, _ = winreg.QueryValueEx(k, downloads_id)
+            if value and os.path.isdir(value):
+                return value.replace("\\", "/")
     except Exception:
         pass
 
-    kandidat = os.path.join(os.path.expanduser("~"), "Downloads")
-    if os.path.isdir(kandidat):
-        return kandidat.replace("\\", "/")
+    candidate = os.path.join(os.path.expanduser("~"), "Downloads")
+    if os.path.isdir(candidate):
+        return candidate.replace("\\", "/")
 
     for var in ("OneDrive", "OneDriveConsumer"):
-        basis = os.environ.get(var)
-        if basis:
-            kandidat = os.path.join(basis, "Downloads")
-            if os.path.isdir(kandidat):
-                return kandidat.replace("\\", "/")
+        base = os.environ.get(var)
+        if base:
+            candidate = os.path.join(base, "Downloads")
+            if os.path.isdir(candidate):
+                return candidate.replace("\\", "/")
 
-    return kandidat.replace("\\", "/")
+    return candidate.replace("\\", "/")
