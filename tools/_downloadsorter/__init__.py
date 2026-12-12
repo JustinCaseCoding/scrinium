@@ -1,14 +1,10 @@
-
 from __future__ import annotations
-
 import os
 import sys
-
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
-
-from logic.rules import (                     # noqa: E402
+from logic.rules import (  # noqa: E402
     plan_folder,
     apply_plan,
     settings,
@@ -18,7 +14,6 @@ from logic.rules import (                     # noqa: E402
     Run,
     CATEGORIES,
 )
-
 NAME = "Downloads-Sortierer"
 BETA = False
 
@@ -30,39 +25,34 @@ def categories() -> list:
 def check() -> tuple:
     folder = settings().downloads_folder
     if not folder:
-        return False, say("downloadsorter.kein_ordner")
+        return False, say("downloadsorter.no_folder")
     if not os.path.isdir(folder):
-        return False, say("downloadsorter.ordner_fehlt", folder=folder)
+        return False, say("downloadsorter.folder_missing", folder=folder)
     return True, ""
 
 
 def start() -> dict:
     ok, why = check()
     if not ok:
-        return {"text": why, "actions": [], "data": {}, "fehler": True}
-
+        return {"text": why, "actions": [], "data": {}, "error": True}
     folder = settings().downloads_folder
     plan = plan_folder(folder, settings())
     if not plan or not plan.files:
         return {
-            "text": say("downloadsorter.keine_dateien"),
+            "text": say("downloadsorter.no_files"),
             "actions": [],
             "data": {"skipped": len(plan.skipped) if plan else 0},
         }
-
     run = apply_plan(plan)
     if run.error:
         return {
-            "text": say("fehler.allgemein", grund=run.error),
-            "actions": [], "data": {}, "fehler": True,
+            "text": say("error.generic", reason=run.error),
+            "actions": [], "data": {}, "error": True,
         }
-
-    text = say("downloadsorter.fertig", anzahl=len(run.moved))
-
+    text = say("downloadsorter.done", count=len(run.moved))
     actions = []
     if run.run_id:
-        actions.append((say("downloadsorter.rueckgaengig"), run.run_id))
-
+        actions.append((say("downloadsorter.undo"), run.run_id))
     return {
         "text": text,
         "actions": actions,
@@ -81,12 +71,10 @@ starte = start
 def preview() -> dict:
     ok, why = check()
     if not ok:
-        return {"dateien": [], "geprueft": 0, "fehler": why}
-
+        return {"files": [], "checked": 0, "error": why}
     plan = plan_folder(settings().downloads_folder, settings())
     if not plan:
-        return {"dateien": [], "geprueft": 0}
-
+        return {"files": [], "checked": 0}
     items = []
     for path in plan.files:
         name = os.path.basename(path.src)
@@ -97,32 +85,29 @@ def preview() -> dict:
             pass
         items.append({
             "name": name,
-            "ziel": dst_dir,
-            "grund": "",
+            "target": dst_dir,
+            "reason": "",
             "size": path.size,
         })
-
     for name, why in plan.skipped:
         if name.startswith("("):
             continue
         items.append({
-            "name": name, "ziel": "", "grund": why, "size": 0,
+            "name": name, "target": "", "reason": why, "size": 0,
         })
-
-    return {"dateien": items, "geprueft": len(items),
-            "moved": len(plan.files),
-            "skipped": len(plan.skipped)}
+    return {"files": items, "checked": len(items),
+        "moved": len(plan.files),
+        "skipped": len(plan.skipped)}
 
 
 def run_action(run_id: str) -> dict:
     run = last_run()
     if run is None or run.run_id != run_id:
         return {"text": "Dieser Run laesst sich nicht mehr rueckgaengig machen.",
-                "actions": [], "data": {}, "fehler": True}
-
+                "actions": [], "data": {}, "error": True}
     count, errors = undo_run(run_id)
     return {
-        "text": say("downloadsorter.zurueck_fertig", anzahl=count),
+        "text": say("downloadsorter.undo_done", count=count),
         "actions": [],
         "data": {"restored": count, "errors": errors},
     }
@@ -147,7 +132,7 @@ def last_action() -> Run | None:
 def undo(run_id: str) -> dict:
     count, errors = undo_run(run_id)
     return {
-        "text": say("downloadsorter.zurueck_fertig", anzahl=count),
+        "text": say("downloadsorter.undo_done", count=count),
         "actions": [],
         "data": {"restored": count, "errors": errors},
     }
@@ -155,7 +140,6 @@ def undo(run_id: str) -> dict:
 
 if __name__ == "__main__":
     import json
-
     ok, why = check()
     result = start() if ok else {"text": why, "actions": [], "data": {}}
     print(json.dumps({"ok": ok, "reason": why, "result": result},
