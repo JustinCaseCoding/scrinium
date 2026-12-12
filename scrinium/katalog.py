@@ -1,4 +1,4 @@
-"""reads the public tool catalogue and downloads packages from tool repos"""
+"""Reads the public tool catalogue and downloads packages from tool repos."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import json
 import os
 import urllib.request
 
-from .paket import MAX_PAKET
+from .paket import MAX_PACKAGE
 
 CATALOG_URL = ("https://raw.githubusercontent.com/"
                "JustinCaseCoding/SCR_index/main/catalog.json")
@@ -114,7 +114,7 @@ def asset_url(entry: dict) -> str:
 
 def download(entry: dict, target: str) -> tuple[bool, str]:
     try:
-        data = _fetch(asset_url(entry), MAX_PAKET)
+        data = _fetch(asset_url(entry), MAX_PACKAGE)
     except Error as err:
         return False, str(err)
     try:

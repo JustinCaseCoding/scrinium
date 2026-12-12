@@ -60,7 +60,7 @@ def tool_bytes(tmp_path):
     (source / "tool.json").write_text(json.dumps(
         {"id": "demo", "name": "Demo", "version": "1.0.0"}), encoding="utf-8")
     target = tmp_path / "demo.tool"
-    paket.packen(str(source), str(target), "1.0.0")
+    paket.pack(str(source), str(target), "1.0.0")
     return target.read_bytes()
 
 
@@ -142,7 +142,7 @@ def test_download_writes_the_file(monkeypatch, tmp_path):
 
 
 def test_download_refuses_an_oversized_package(monkeypatch, tmp_path):
-    big = b"x" * (paket.MAX_PAKET + 1)
+    big = b"x" * (paket.MAX_PACKAGE + 1)
     serve(monkeypatch, pages_for([ENTRY], asset_bytes=big))
     target = tmp_path / "demo.tool"
     ok, message = katalog.download(ENTRY, str(target))

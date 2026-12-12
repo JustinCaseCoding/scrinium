@@ -12,7 +12,7 @@ from scrinium import paket
 
 MANIFEST = {"id": "beispiel", "name": "Beispiel", "version": "1.0.0"}
 
-WERKZEUG = '''
+TOOL = '''
 NAME = "Beispiel"
 BETA = False
 
@@ -24,156 +24,155 @@ def preview(wid, state):
 '''
 
 
-def baue(tmp_path, eintraege, name="paket.tol"):
-    pfad = tmp_path / name
-    with zipfile.ZipFile(pfad, "w") as zf:
-        for datei, inhalt in eintraege.items():
-            zf.writestr(datei, inhalt)
-    return str(pfad)
+def build(tmp_path, entries, name="paket.tol"):
+    path = tmp_path / name
+    with zipfile.ZipFile(path, "w") as zf:
+        for file, content in entries.items():
+            zf.writestr(file, content)
+    return str(path)
 
 
-def gueltig(tmp_path, wurzel="", manifest=None):
-    eintraege = {
-        f"{wurzel}tool.json": json.dumps(manifest or MANIFEST),
-        f"{wurzel}__init__.py": WERKZEUG,
+def valid(tmp_path, root="", manifest=None):
+    entries = {
+        f"{root}tool.json": json.dumps(manifest or MANIFEST),
+        f"{root}__init__.py": TOOL,
     }
-    return baue(tmp_path, eintraege, name="gueltig.tol")
+    return build(tmp_path, entries, name="gueltig.tol")
 
 
 def test_valid_package_passes(tmp_path):
-    ok, meldung, manifest = paket.pruefen(gueltig(tmp_path))
+    ok, message, manifest = paket.check(valid(tmp_path))
     assert ok is True
-    assert meldung == "OK"
+    assert message == "OK"
     assert manifest["id"] == "beispiel"
 
 
 def test_single_top_folder_is_allowed(tmp_path):
-    ok, _, manifest = paket.pruefen(gueltig(tmp_path, wurzel="beispiel/"))
+    ok, _, manifest = paket.check(valid(tmp_path, root="beispiel/"))
     assert ok is True
     assert manifest["id"] == "beispiel"
 
 
 def test_install_unpacks_next_to_others(tmp_path):
-    ziel = tmp_path / "tools"
-    ergebnis = paket.installieren(gueltig(tmp_path), str(ziel))
+    target = tmp_path / "tools"
+    result = paket.install(valid(tmp_path), str(target))
 
-    assert ergebnis["ok"] is True
-    assert ergebnis["id"] == "beispiel"
-    assert os.path.isfile(os.path.join(ergebnis["pfad"], "__init__.py"))
-    assert os.path.isfile(os.path.join(ergebnis["pfad"], "tool.json"))
+    assert result["ok"] is True
+    assert result["id"] == "beispiel"
+    assert os.path.isfile(os.path.join(result["pfad"], "__init__.py"))
+    assert os.path.isfile(os.path.join(result["pfad"], "tool.json"))
 
 
 def test_install_twice_is_refused(tmp_path):
-    ziel = tmp_path / "tools"
-    quelle = gueltig(tmp_path)
-    assert paket.installieren(quelle, str(ziel))["ok"] is True
+    target = tmp_path / "tools"
+    source = valid(tmp_path)
+    assert paket.install(source, str(target))["ok"] is True
 
-    zweite = paket.installieren(quelle, str(ziel))
-    assert zweite["ok"] is False
-    assert zweite["meldung"] == "SCHON INSTALLIERT"
+    second = paket.install(source, str(target))
+    assert second["ok"] is False
+    assert second["meldung"] == "SCHON INSTALLIERT"
 
 
 def test_path_traversal_is_refused(tmp_path):
-    pfad = baue(tmp_path, {
+    path = build(tmp_path, {
         "tool.json": json.dumps(MANIFEST),
-        "__init__.py": WERKZEUG,
+        "__init__.py": TOOL,
         "../../boese.py": "print('nein')",
     })
-    ok, meldung, _ = paket.pruefen(pfad)
+    ok, message, _ = paket.check(path)
     assert ok is False
-    assert meldung == "UNSICHERER PFAD"
+    assert message == "UNSICHERER PFAD"
 
 
 def test_foreign_file_types_are_refused(tmp_path):
-    pfad = baue(tmp_path, {
+    path = build(tmp_path, {
         "tool.json": json.dumps(MANIFEST),
-        "__init__.py": WERKZEUG,
+        "__init__.py": TOOL,
         "helfer.exe": "MZ",
     })
-    ok, meldung, _ = paket.pruefen(pfad)
+    ok, message, _ = paket.check(path)
     assert ok is False
-    assert meldung == "UNERLAUBTE DATEI"
+    assert message == "UNERLAUBTE DATEI"
 
 
 def test_manifest_is_required(tmp_path):
-    pfad = baue(tmp_path, {"__init__.py": WERKZEUG})
-    ok, meldung, _ = paket.pruefen(pfad)
+    path = build(tmp_path, {"__init__.py": TOOL})
+    ok, message, _ = paket.check(path)
     assert ok is False
-    assert meldung == "KEIN MANIFEST"
+    assert message == "KEIN MANIFEST"
 
 
 def test_entry_file_is_required(tmp_path):
-    pfad = baue(tmp_path, {"tool.json": json.dumps(MANIFEST)})
-    ok, meldung, _ = paket.pruefen(pfad)
+    path = build(tmp_path, {"tool.json": json.dumps(MANIFEST)})
+    ok, message, _ = paket.check(path)
     assert ok is False
-    assert meldung == "KEIN WERKZEUG"
+    assert message == "KEIN WERKZEUG"
 
 
-@pytest.mark.parametrize("feld", ["id", "name", "version"])
-def test_manifest_fields_are_required(tmp_path, feld):
+@pytest.mark.parametrize("field", ["id", "name", "version"])
+def test_manifest_fields_are_required(tmp_path, field):
     manifest = dict(MANIFEST)
-    manifest[feld] = ""
-    pfad = gueltig(tmp_path, manifest=manifest)
-    ok, meldung, details = paket.pruefen(pfad)
+    manifest[field] = ""
+    path = valid(tmp_path, manifest=manifest)
+    ok, message, details = paket.check(path)
     assert ok is False
-    assert meldung == "MANIFEST UNVOLLSTAENDIG"
-    assert details["feld"] == feld
+    assert message == "MANIFEST UNVOLLSTAENDIG"
+    assert details["feld"] == field
 
 
 def test_id_must_be_plain(tmp_path):
-    pfad = gueltig(tmp_path, manifest={"id": "../boese", "name": "X", "version": "1"})
-    ok, meldung, details = paket.pruefen(pfad)
+    path = valid(tmp_path, manifest={"id": "../boese", "name": "X", "version": "1"})
+    ok, message, details = paket.check(path)
     assert ok is False
-    assert meldung == "MANIFEST UNVOLLSTAENDIG"
+    assert message == "MANIFEST UNVOLLSTAENDIG"
     assert details["feld"] == "id"
 
 
 def test_plain_file_is_no_package(tmp_path):
-    pfad = tmp_path / "kein.tol"
-    pfad.write_text("nur text")
-    ok, meldung, _ = paket.pruefen(str(pfad))
+    path = tmp_path / "kein.tol"
+    path.write_text("nur text")
+    ok, message, _ = paket.check(str(path))
     assert ok is False
-    assert meldung == "KEIN PAKET"
+    assert message == "KEIN PAKET"
 
 
 def test_missing_file_is_reported(tmp_path):
-    ok, meldung, _ = paket.pruefen(str(tmp_path / "gibtsnicht.tol"))
+    ok, message, _ = paket.check(str(tmp_path / "gibtsnicht.tol"))
     assert ok is False
-    assert meldung == "DATEI FEHLT"
+    assert message == "DATEI FEHLT"
 
 
-def test_packen_roundtrip(tmp_path):
-    quelle = tmp_path / "quellwerkzeug"
-    quelle.mkdir()
-    (quelle / "__init__.py").write_text(WERKZEUG)
-    (quelle / "notiz.md").write_text("doku")
-    (quelle / "bild.exe").write_text("MZ")
+def test_pack_roundtrip(tmp_path):
+    source = tmp_path / "quellwerkzeug"
+    source.mkdir()
+    (source / "__init__.py").write_text(TOOL)
+    (source / "notiz.md").write_text("doku")
+    (source / "bild.exe").write_text("MZ")
 
-    paket_datei = paket.packen(str(quelle), str(tmp_path / "quellwerkzeug.tol"))
-    ok, meldung, manifest = paket.pruefen(paket_datei)
-    assert ok is True, meldung
+    package_file = paket.pack(str(source), str(tmp_path / "quellwerkzeug.tol"))
+    ok, message, manifest = paket.check(package_file)
+    assert ok is True, message
     assert manifest["id"] == "quellwerkzeug"
 
-    with zipfile.ZipFile(paket_datei) as zf:
-        namen = zf.namelist()
-    assert "quellwerkzeug/tool.json" in namen
-    assert "quellwerkzeug/__init__.py" in namen
-    assert not any(n.endswith(".exe") for n in namen)
+    with zipfile.ZipFile(package_file) as zf:
+        names = zf.namelist()
+    assert "quellwerkzeug/tool.json" in names
+    assert "quellwerkzeug/__init__.py" in names
+    assert not any(n.endswith(".exe") for n in names)
 
 
 def test_tool_is_the_canonical_suffix():
-    assert paket.ENDUNGEN[0] == ".tool"
-    # ".tol" stays readable for old packages only.
-    assert ".tol" in paket.ENDUNGEN
+    assert paket.EXTENSIONS[0] == ".tool"
+    assert ".tol" in paket.EXTENSIONS
 
 
 def test_install_accepts_the_tool_suffix(tmp_path):
-    ziel = tmp_path / "tools"
-    quelle = baue(tmp_path, {
+    target = tmp_path / "tools"
+    source = build(tmp_path, {
         "tool.json": json.dumps(MANIFEST),
-        "__init__.py": WERKZEUG,
+        "__init__.py": TOOL,
     }, name="beispiel.tool")
 
-    ergebnis = paket.installieren(quelle, str(ziel))
-    assert ergebnis["ok"] is True, ergebnis["meldung"]
-    assert ergebnis["id"] == "beispiel"
+    result = paket.install(source, str(target))
+    assert result["ok"] is True, result["meldung"]
+    assert result["id"] == "beispiel"

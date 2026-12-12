@@ -1,9 +1,4 @@
-"""Installs ``.tool`` packages: a zip with ``tool.json`` and ``__init__.py``.
-
-A package is unpacked into ``%APPDATA%\\Scrinium\\tools\\<id>`` and then
-registered like any hand-added tool folder. Nothing is executed during the
-install - the frame only reads the manifest and the entry file.
-"""
+"""Installs ``.tool`` packages: a zip with ``tool.json`` and ``__init__.py``."""
 
 from __future__ import annotations
 
@@ -13,164 +8,163 @@ import shutil
 import tempfile
 import zipfile
 
-# ".tool" is the format; ".tol" stays readable for old packages only.
-ENDUNGEN = (".tool", ".tol")
+EXTENSIONS = (".tool", ".tol")
 
-ERLAUBT = (".py", ".json", ".md", ".txt", ".svg", ".png", ".ico", ".csv")
+ALLOWED = (".py", ".json", ".md", ".txt", ".svg", ".png", ".ico", ".csv")
 
-PFLICHT = ("id", "name", "version")
+REQUIRED = ("id", "name", "version")
 
-MAX_PAKET = 8 * 1024 * 1024
+MAX_PACKAGE = 8 * 1024 * 1024
 
 
-def _sicher(rel: str) -> bool:
+def _safe(rel: str) -> bool:
     """No absolute paths, no drive letters, no .., no backslashes."""
     if not rel or rel.startswith("/") or "\\" in rel or ":" in rel:
         return False
     return ".." not in rel.split("/")
 
 
-def _wurzel(namen: list[str]) -> str:
+def _root(names: list[str]) -> str:
     """A package may keep everything in one top folder; that folder goes away."""
-    if not namen:
+    if not names:
         return ""
-    erst = {n.split("/")[0] for n in namen}
-    if len(erst) == 1 and all("/" in n for n in namen):
-        return erst.pop() + "/"
+    first = {n.split("/")[0] for n in names}
+    if len(first) == 1 and all("/" in n for n in names):
+        return first.pop() + "/"
     return ""
 
 
-def _relativ(namen: list[str], wurzel: str) -> list[str]:
+def _relative(names: list[str], root: str) -> list[str]:
     rel = []
-    for name in namen:
-        kurz = name[len(wurzel):] if wurzel and name.startswith(wurzel) else name
-        rel.append(kurz)
+    for name in names:
+        short = name[len(root):] if root and name.startswith(root) else name
+        rel.append(short)
     return rel
 
 
-def pruefen(pfad: str) -> tuple[bool, str, dict]:
-    """Reads the manifest without unpacking. Returns (ok, meldung, manifest)."""
-    pfad = str(pfad or "").strip()
-    if not pfad or not os.path.isfile(pfad):
+def check(path: str) -> tuple[bool, str, dict]:
+    """Reads the manifest without unpacking. Returns (ok, message, manifest)."""
+    path = str(path or "").strip()
+    if not path or not os.path.isfile(path):
         return False, "DATEI FEHLT", {}
-    if os.path.getsize(pfad) > MAX_PAKET:
+    if os.path.getsize(path) > MAX_PACKAGE:
         return False, "PAKET ZU GROSS", {}
-    if not zipfile.is_zipfile(pfad):
+    if not zipfile.is_zipfile(path):
         return False, "KEIN PAKET", {}
 
     try:
-        with zipfile.ZipFile(pfad) as zf:
-            namen = [i.filename for i in zf.infolist() if not i.is_dir()]
-            if sum(i.file_size for i in zf.infolist()) > MAX_PAKET * 4:
+        with zipfile.ZipFile(path) as zf:
+            names = [i.filename for i in zf.infolist() if not i.is_dir()]
+            if sum(i.file_size for i in zf.infolist()) > MAX_PACKAGE * 4:
                 return False, "PAKET ZU GROSS", {}
-            wurzel = _wurzel(namen)
-            rel = _relativ(namen, wurzel)
-            if not all(_sicher(r) for r in rel):
+            root = _root(names)
+            rel = _relative(names, root)
+            if not all(_safe(r) for r in rel):
                 return False, "UNSICHERER PFAD", {}
-            if not all(os.path.splitext(r)[1].lower() in ERLAUBT for r in rel):
+            if not all(os.path.splitext(r)[1].lower() in ALLOWED for r in rel):
                 return False, "UNERLAUBTE DATEI", {}
             if "tool.json" not in rel:
                 return False, "KEIN MANIFEST", {}
             if "__init__.py" not in rel:
                 return False, "KEIN WERKZEUG", {}
-            roh = zf.read(wurzel + "tool.json")
+            raw = zf.read(root + "tool.json")
     except (OSError, zipfile.BadZipFile) as exc:
         return False, "NICHT LESBAR", {"fehler": str(exc)}
 
     try:
-        manifest = json.loads(roh.decode("utf-8"))
+        manifest = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         return False, "KEIN MANIFEST", {}
 
     if not isinstance(manifest, dict):
         return False, "KEIN MANIFEST", {}
-    for feld in PFLICHT:
-        if not str(manifest.get(feld, "")).strip():
-            return False, "MANIFEST UNVOLLSTAENDIG", {"feld": feld}
+    for field in REQUIRED:
+        if not str(manifest.get(field, "")).strip():
+            return False, "MANIFEST UNVOLLSTAENDIG", {"feld": field}
 
-    kennung = str(manifest["id"]).strip()
-    if not kennung.replace("_", "").replace("-", "").isalnum():
+    ident = str(manifest["id"]).strip()
+    if not ident.replace("_", "").replace("-", "").isalnum():
         return False, "MANIFEST UNVOLLSTAENDIG", {"feld": "id"}
     return True, "OK", manifest
 
 
-def installieren(pfad: str, ziel_basis: str) -> dict:
-    """Unpacks a package into ``ziel_basis/<id>`` and returns the result."""
-    ok, meldung, manifest = pruefen(pfad)
+def install(path: str, base: str) -> dict:
+    """Unpacks a package into ``base/<id>`` and returns the result."""
+    ok, message, manifest = check(path)
     if not ok:
-        return {"ok": False, "meldung": meldung, "manifest": manifest}
+        return {"ok": False, "meldung": message, "manifest": manifest}
 
-    kennung = str(manifest["id"]).strip()
-    ziel = os.path.join(ziel_basis, kennung)
-    if os.path.isdir(ziel):
+    ident = str(manifest["id"]).strip()
+    target = os.path.join(base, ident)
+    if os.path.isdir(target):
         return {"ok": False, "meldung": "SCHON INSTALLIERT",
-                "pfad": ziel, "manifest": manifest}
+                "pfad": target, "manifest": manifest}
 
-    os.makedirs(ziel_basis, exist_ok=True)
-    zwischen = tempfile.mkdtemp(prefix=".tol_", dir=ziel_basis)
+    os.makedirs(base, exist_ok=True)
+    temp = tempfile.mkdtemp(prefix=".tol_", dir=base)
     try:
-        with zipfile.ZipFile(pfad) as zf:
-            namen = [i.filename for i in zf.infolist() if not i.is_dir()]
-            wurzel = _wurzel(namen)
-            for name in namen:
-                kurz = name[len(wurzel):] if wurzel and name.startswith(wurzel) else name
-                if not _sicher(kurz) or kurz.startswith("__pycache__"):
+        with zipfile.ZipFile(path) as zf:
+            names = [i.filename for i in zf.infolist() if not i.is_dir()]
+            root = _root(names)
+            for name in names:
+                short = name[len(root):] if root and name.startswith(root) else name
+                if not _safe(short) or short.startswith("__pycache__"):
                     continue
-                ziel_datei = os.path.join(zwischen, kurz.replace("/", os.sep))
-                os.makedirs(os.path.dirname(ziel_datei), exist_ok=True)
-                with zf.open(name) as quelle, open(ziel_datei, "wb") as senke:
-                    shutil.copyfileobj(quelle, senke)
-        os.replace(zwischen, ziel)
+                file_path = os.path.join(temp, short.replace("/", os.sep))
+                os.makedirs(os.path.dirname(file_path), exist_ok=True)
+                with zf.open(name) as source, open(file_path, "wb") as sink:
+                    shutil.copyfileobj(source, sink)
+        os.replace(temp, target)
     except (OSError, zipfile.BadZipFile) as exc:
-        shutil.rmtree(zwischen, ignore_errors=True)
+        shutil.rmtree(temp, ignore_errors=True)
         return {"ok": False, "meldung": "NICHT LESBAR", "fehler": str(exc)}
 
     return {
         "ok": True,
         "meldung": "OK",
-        "pfad": ziel,
-        "id": kennung,
-        "name": str(manifest.get("name", kennung)),
+        "pfad": target,
+        "id": ident,
+        "name": str(manifest.get("name", ident)),
         "version": str(manifest.get("version", "")),
         "beta": bool(manifest.get("beta", False)),
         "manifest": manifest,
     }
 
 
-def packen(quelle: str, ziel_paket: str, version: str = "1.0.0") -> str:
+def pack(source: str, out_path: str, version: str = "1.0.0") -> str:
     """Packs a tool folder into a ``.tool`` file - used by tests and tooling.
 
     A ``tool.json`` inside the folder wins over the generated one, so a tool
     can carry its own id, name and source. The version argument still
     overrides the version in that file.
     """
-    quelle = os.path.abspath(quelle)
-    name = os.path.basename(quelle.rstrip(os.sep)).lstrip("_")
+    source = os.path.abspath(source)
+    name = os.path.basename(source.rstrip(os.sep)).lstrip("_")
     manifest = {"id": name, "name": name, "version": version}
-    eigenes = os.path.join(quelle, "tool.json")
-    if os.path.isfile(eigenes):
+    own = os.path.join(source, "tool.json")
+    if os.path.isfile(own):
         try:
-            with open(eigenes, encoding="utf-8") as fh:
-                roh = json.load(fh)
-            if isinstance(roh, dict):
-                manifest.update(roh)
+            with open(own, encoding="utf-8") as fh:
+                raw = json.load(fh)
+            if isinstance(raw, dict):
+                manifest.update(raw)
         except (OSError, ValueError):
             pass
     manifest["version"] = version
 
-    os.makedirs(os.path.dirname(os.path.abspath(ziel_paket)), exist_ok=True)
-    with zipfile.ZipFile(ziel_paket, "w", zipfile.ZIP_DEFLATED) as zf:
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr(f"{name}/tool.json",
                     json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
-        for wurzel, _ordner, dateien in os.walk(quelle):
-            for datei in sorted(dateien):
-                if datei.endswith(".pyc") or "__pycache__" in wurzel:
+        for root, _dirs, files in os.walk(source):
+            for file in sorted(files):
+                if file.endswith(".pyc") or "__pycache__" in root:
                     continue
-                voll = os.path.join(wurzel, datei)
-                rel = os.path.relpath(voll, quelle).replace(os.sep, "/")
+                full = os.path.join(root, file)
+                rel = os.path.relpath(full, source).replace(os.sep, "/")
                 if rel == "tool.json":
                     continue
-                if os.path.splitext(datei)[1].lower() not in ERLAUBT:
+                if os.path.splitext(file)[1].lower() not in ALLOWED:
                     continue
-                zf.write(voll, f"{name}/{rel}")
-    return ziel_paket
+                zf.write(full, f"{name}/{rel}")
+    return out_path
