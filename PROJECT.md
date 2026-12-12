@@ -100,9 +100,9 @@ Limits are deliberate: index 1 MiB, package 8 MiB, 10 s timeout, ids only
 `[a-z0-9_-]`, package contents only `.py .json .md .txt .svg .png .ico .csv`.
 Bad input yields a status code, never a half-installed tool.
 
-**Not yet proven end to end:** the GUI import of a live catalogue entry has
-only been tested against fixtures. That must be tested against the real
-`SCR_index` before it can be called done.
+**Proven end to end:** the live catalogue entry loads, the release asset of
+`SCR_downloads` 2.0.0 downloads anonymously, installs, imports, and exposes
+the full contract. Verified without opening a window.
 
 ---
 
@@ -144,10 +144,13 @@ a foreign `cffi`. There is no packaged Linux binary; on Linux run
 2. **Two config folders on Linux** — `settings.py` uses `~/.config/Scrinium`,
    `config.py` falls back to `~/Scrinium` when `%APPDATA%` is unset. The CLI
    reads the legacy path.
-3. **Unused modules** — `monitors.py` and `icons.py` are referenced by nothing.
-4. **Naming drift** — `catalog.json` says `Downloads-Sortierer`, index docs
-   once said `Downloads-Sorter`; `downloadsorter/tool.json` still uses the
-   German keys `autor` and `quelle`.
+3. **Tooling without a caller in the app** — `monitors.py` serves the tests
+   (finding a monitor without opening a window), `icons.py` serves `build.bat`
+   (generating `assets/scrinium.ico`). Neither is dead code, neither is used at
+   runtime.
+4. **Tool manifest keys** — `downloadsorter/tool.json` uses `author` and
+   `source` now; nothing reads them yet, only `id`, `name` and `version` are
+   used by `package.py`.
 5. **Screenshots repo** — public but empty; it promises nothing a user could
    check.
 
