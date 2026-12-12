@@ -477,7 +477,7 @@ def werkzeug_paket_installieren(pfad: str) -> dict:
     from .settings import config_dir
 
     ziel_basis = os.path.join(config_dir(), 'tools')
-    ergebnis = paket.installieren(pfad, ziel_basis)
+    ergebnis = paket.install(pfad, ziel_basis)
     if not ergebnis.get('ok'):
         return ergebnis
 
