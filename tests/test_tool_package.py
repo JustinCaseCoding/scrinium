@@ -43,7 +43,7 @@ def valid(tmp_path, root="", manifest=None):
 def test_valid_package_passes(tmp_path):
     ok, message, manifest = package.check(valid(tmp_path))
     assert ok is True
-    assert message == "OK"
+    assert message == "ok"
     assert manifest["id"] == "beispiel"
 
 
@@ -59,8 +59,8 @@ def test_install_unpacks_next_to_others(tmp_path):
 
     assert result["ok"] is True
     assert result["id"] == "beispiel"
-    assert os.path.isfile(os.path.join(result["pfad"], "__init__.py"))
-    assert os.path.isfile(os.path.join(result["pfad"], "tool.json"))
+    assert os.path.isfile(os.path.join(result["path"], "__init__.py"))
+    assert os.path.isfile(os.path.join(result["path"], "tool.json"))
 
 
 def test_install_twice_is_refused(tmp_path):
@@ -70,7 +70,7 @@ def test_install_twice_is_refused(tmp_path):
 
     second = package.install(source, str(target))
     assert second["ok"] is False
-    assert second["meldung"] == "SCHON INSTALLIERT"
+    assert second["message"] == "already_installed"
 
 
 def test_path_traversal_is_refused(tmp_path):
@@ -81,7 +81,7 @@ def test_path_traversal_is_refused(tmp_path):
     })
     ok, message, _ = package.check(path)
     assert ok is False
-    assert message == "UNSICHERER PFAD"
+    assert message == "unsafe_path"
 
 
 def test_foreign_file_types_are_refused(tmp_path):
@@ -92,21 +92,21 @@ def test_foreign_file_types_are_refused(tmp_path):
     })
     ok, message, _ = package.check(path)
     assert ok is False
-    assert message == "UNERLAUBTE DATEI"
+    assert message == "file_not_allowed"
 
 
 def test_manifest_is_required(tmp_path):
     path = build(tmp_path, {"__init__.py": TOOL})
     ok, message, _ = package.check(path)
     assert ok is False
-    assert message == "KEIN MANIFEST"
+    assert message == "no_manifest"
 
 
 def test_entry_file_is_required(tmp_path):
     path = build(tmp_path, {"tool.json": json.dumps(MANIFEST)})
     ok, message, _ = package.check(path)
     assert ok is False
-    assert message == "KEIN WERKZEUG"
+    assert message == "no_tool"
 
 
 @pytest.mark.parametrize("field", ["id", "name", "version"])
@@ -116,16 +116,16 @@ def test_manifest_fields_are_required(tmp_path, field):
     path = valid(tmp_path, manifest=manifest)
     ok, message, details = package.check(path)
     assert ok is False
-    assert message == "MANIFEST UNVOLLSTAENDIG"
-    assert details["feld"] == field
+    assert message == "incomplete_manifest"
+    assert details["field"] == field
 
 
 def test_id_must_be_plain(tmp_path):
     path = valid(tmp_path, manifest={"id": "../boese", "name": "X", "version": "1"})
     ok, message, details = package.check(path)
     assert ok is False
-    assert message == "MANIFEST UNVOLLSTAENDIG"
-    assert details["feld"] == "id"
+    assert message == "incomplete_manifest"
+    assert details["field"] == "id"
 
 
 def test_plain_file_is_no_package(tmp_path):
@@ -174,5 +174,5 @@ def test_install_accepts_the_tool_suffix(tmp_path):
     }, name="beispiel.tool")
 
     result = package.install(source, str(target))
-    assert result["ok"] is True, result["meldung"]
+    assert result["ok"] is True, result["message"]
     assert result["id"] == "beispiel"

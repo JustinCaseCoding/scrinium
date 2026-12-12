@@ -100,28 +100,28 @@ class Settings:
             return "ORDNER FEHLT"
         init = os.path.join(path, "__init__.py")
         if not os.path.isfile(init):
-            return "KEIN WERKZEUG"
+            return "no_tool"
 
         try:
             with open(init, "r", encoding="utf-8") as fh:
                 source = fh.read()
         except OSError:
-            return "NICHT LESBAR"
+            return "unreadable"
 
         if not re.search(r"^\s*def\s+starte?\s*\(", source, re.M):
-            return "KEIN WERKZEUG"
+            return "no_tool"
         if not re.search(r"^\s*NAME\s*=", source, re.M):
-            return "KEIN WERKZEUG"
+            return "no_tool"
 
         for entry in self.own_tools:
             if os.path.normcase(os.path.abspath(entry["path"])) == \
                os.path.normcase(path):
-                return "SCHON DABEI"
+                return "already_installed"
 
         name = os.path.basename(path.rstrip("\\/")).lstrip("_")
         self.own_tools.append({"path": path, "name": name,
                                       "source": "user"})
-        return "OK"
+        return "ok"
 
     def tool_remove(self, path: str) -> bool:
         path = os.path.abspath(str(path or "").strip())

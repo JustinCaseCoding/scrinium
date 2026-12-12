@@ -101,7 +101,7 @@ def test_entries_reject_foreign_shapes(payload):
 def test_load_reads_the_catalog(monkeypatch):
     serve(monkeypatch, pages_for([ENTRY]))
     ok, message, rows = catalog.load()
-    assert (ok, message) == (True, "OK")
+    assert (ok, message) == (True, "ok")
     assert [row["id"] for row in rows] == ["demo"]
 
 
@@ -137,7 +137,7 @@ def test_asset_url_reports_a_missing_package(monkeypatch):
 def test_download_writes_the_file(monkeypatch, tmp_path):
     serve(monkeypatch, pages_for([ENTRY], asset_bytes=b"hello"))
     target = tmp_path / "demo.tool"
-    assert catalog.download(ENTRY, str(target)) == (True, "OK")
+    assert catalog.download(ENTRY, str(target)) == (True, "ok")
     assert target.read_bytes() == b"hello"
 
 

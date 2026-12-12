@@ -41,9 +41,12 @@ def _read_state() -> dict:
     cfg = Settings.load()
     texts.set_language(cfg.language)
     found = core.find_tools()
+    own = {os.path.normcase(os.path.abspath(e.get('path', '')))
+           for e in cfg.own_tools if isinstance(e, dict)}
     STATE['tools'] = [dict(_manifest(w.folder),
                            id=w.id, name=w.name, beta=w.beta, error=w.error,
                            on=cfg.tool_is_enabled(w.id),
+                           own=os.path.normcase(os.path.abspath(w.folder)) in own,
                            ready=w.check()[0], reason=w.check()[1])
                       for w in found]
     STATE['settings'] = {'language': cfg.language,
@@ -65,7 +68,7 @@ def _pack(res) -> dict:
         out['text'] = str(res.get('text') or '')
         out['actions'] = res.get('actions') or []
         out['data'] = res.get('data') or {}
-        out['error'] = bool(res.get('fehler'))
+        out['error'] = bool(res.get('error', res.get('fehler', False)))
     elif res is not None:
         out['text'] = str(res)
     return out
@@ -73,7 +76,7 @@ def _pack(res) -> dict:
 
 def start_tool(wid: str) -> dict:
     if STATE['running']:
-        return {'text': texts.say('fehler.werkzeug_laeuft_nicht'),
+        return {'text': texts.say('error.tool_not_running'),
                 'actions': [], 'data': {}, 'error': True}
     for w in core.find_tools():
         if w.id != wid:
@@ -83,7 +86,7 @@ def start_tool(wid: str) -> dict:
             return {'text': reason, 'actions': [], 'data': {}, 'error': True}
         STATE['running'] = wid
         try:
-            result = _pack(w.starte())
+            result = _pack(w.start())
         finally:
             STATE['running'] = None
         STATE['result'] = result
@@ -144,7 +147,7 @@ def choose_tool_folder() -> str:
 def _tool_folders(w) -> list:
     folders = []
     try:
-        cats = getattr(w.modul, 'categories', None)
+        cats = getattr(w.module, 'categories', None)
         if callable(cats):
             for k in cats():
                 name = getattr(k, 'name', None) or getattr(k, 'folder', None)
@@ -158,7 +161,7 @@ def _tool_folders(w) -> list:
 def settings_texts(lang: str) -> dict:
     texts.set_language(lang)
     return {k: texts.say(k) for k in texts.all_keys()
-            if k.startswith('einstellungen.')}
+            if k.startswith('settings.')}
 
 
 def settings_read() -> dict:
@@ -259,6 +262,32 @@ def settings_tool_remove(path: str) -> dict:
             'tools': _read_state()['tools']}
 
 
+def remove_tool(wid: str) -> dict:
+    import shutil
+
+    from .settings import config_dir
+
+    cfg = Settings.load()
+    target = None
+    for w in core.find_tools():
+        if w.id == wid:
+            target = os.path.abspath(w.folder)
+            break
+    if target is None:
+        return {'ok': False, 'tools': _read_state()['tools']}
+
+    removed = cfg.tool_remove(target)
+    cfg.tools_enabled.pop(wid, None)
+    cfg.save()
+
+    install_root = os.path.abspath(os.path.join(config_dir(), 'tools'))
+    if removed and os.path.dirname(target) == install_root:
+        shutil.rmtree(target, ignore_errors=True)
+
+    core.reload_tools()
+    return {'ok': removed, 'tools': _read_state()['tools']}
+
+
 def refresh() -> None:
     win = _window()
     if win is None:
@@ -274,7 +303,7 @@ def preview(wid: str) -> dict:
     for w in core.find_tools():
         if w.id != wid:
             continue
-        preview_fn = getattr(w.modul, 'preview', None)
+        preview_fn = getattr(w.module, 'preview', None)
         if not callable(preview_fn):
             return {'files': [], 'checked': 0}
         try:
@@ -284,15 +313,15 @@ def preview(wid: str) -> dict:
         if not isinstance(raw, dict):
             return {'files': [], 'checked': 0}
         files = []
-        for d in raw.get('dateien', [])[:200]:
+        for d in (raw.get('files') or raw.get('dateien') or [])[:200]:
             if not isinstance(d, dict):
                 continue
             files.append({'name': str(d.get('name', '')),
-                          'target': d.get('ziel') or '',
-                          'reason': d.get('grund') or '',
+                          'target': d.get('target') or d.get('ziel') or '',
+                          'reason': d.get('reason') or d.get('grund') or '',
                           'size': d.get('size', 0)})
         return {'files': files,
-                'checked': int(raw.get('geprueft', len(files))),
+                'checked': int(raw.get('checked', raw.get('geprueft', len(files)))),
                 'moved': int(raw.get('moved', 0)),
                 'skipped': int(raw.get('skipped', 0))}
     return {'files': [], 'checked': 0}
@@ -302,7 +331,7 @@ def action(wid: str, key: str) -> dict:
     for w in core.find_tools():
         if wid and w.id != wid:
             continue
-        runner = getattr(w.modul, 'run_action', None)
+        runner = getattr(w.module, 'run_action', None)
         if not callable(runner):
             continue
         try:
@@ -311,7 +340,7 @@ def action(wid: str, key: str) -> dict:
             return {'text': str(exc), 'actions': [], 'data': {}, 'error': True}
         if isinstance(result, dict):
             return _pack(result)
-    return {'text': texts.say('fehler.aktion_unbekannt'), 'actions': [],
+    return {'text': texts.say('error.unknown_action'), 'actions': [],
             'data': {}, 'error': True}
 
 
@@ -339,7 +368,7 @@ def open_settings() -> str:
 
     from .window import _bg_color, bridge_api, round_later
 
-    title = texts.say('einstellungen.titel') or 'Einstellungen'
+    title = texts.say('settings.title') or 'Einstellungen'
 
     html = _settings_html()
     if not html:
@@ -494,9 +523,10 @@ def install_tool_package(path: str) -> dict:
         return _pkg(result)
 
     cfg = Settings.load()
-    message = cfg.tool_add(result['pfad'])
-    if message not in ('OK', 'SCHON DABEI'):
-        return {'ok': False, 'message': message, 'path': result['pfad']}
+    where = result.get('path') or result.get('pfad') or ''
+    message = cfg.tool_add(where)
+    if message not in ('ok', 'already_installed'):
+        return {'ok': False, 'message': message, 'path': where}
     cfg.save()
     core.reload_tools()
     out = _pkg(result)

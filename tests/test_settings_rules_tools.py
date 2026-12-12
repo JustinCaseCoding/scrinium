@@ -131,7 +131,7 @@ def test_start_and_starte_valid(tmp_path, start_fn):
     """
     folder = _tool(tmp_path / "w" / "mein", start_fn)
     cfg = Settings.default()
-    assert cfg.tool_add(folder) == "OK"
+    assert cfg.tool_add(folder) == "ok"
     assert len(cfg.own_tools) == 1
 
 
@@ -144,7 +144,7 @@ def test_start_and_starte_valid(tmp_path, start_fn):
 def test_no_tool_rejected(tmp_path, content):
     folder = _tool(tmp_path / "w" / "quatsch", content)
     cfg = Settings.default()
-    assert cfg.tool_add(folder) == "KEIN WERKZEUG"
+    assert cfg.tool_add(folder) == "no_tool"
     assert cfg.own_tools == []
 
 
@@ -158,14 +158,14 @@ def test_folder_without_init(tmp_path):
     folder = tmp_path / "leer"
     folder.mkdir()
     cfg = Settings.default()
-    assert cfg.tool_add(str(folder)) == "KEIN WERKZEUG"
+    assert cfg.tool_add(str(folder)) == "no_tool"
 
 
 def test_same_tool_once(tmp_path):
     folder = _tool(tmp_path / "w" / "mein", 'NAME = "A"\ndef starte():\n    pass\n')
     cfg = Settings.default()
-    assert cfg.tool_add(folder) == "OK"
-    assert cfg.tool_add(folder) == "SCHON DABEI"
+    assert cfg.tool_add(folder) == "ok"
+    assert cfg.tool_add(folder) == "already_installed"
     assert len(cfg.own_tools) == 1
 
 
