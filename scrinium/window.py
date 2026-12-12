@@ -76,15 +76,15 @@ def start(x: int | None = None, y: int | None = None,
           width: int = 1280, height: int = 820,
           focus: bool = True) -> int:
     if sys.platform == "win32" and not webview2_present():
-        print("Scrinium: Windows-Webansicht fehlt.")
-        print("  Oberflaeche: nicht verfuegbar.")
-        print("  Sortieren:    'Scrinium.exe --sortieren' funktioniert trotzdem.")
+        print("scrinium: web view2 is missing.")
+        print("  window: unavailable.")
+        print("  sorting: 'scrinium --once' still works.")
         return 2
 
     try:
         import webview
     except ImportError as e:
-        print(f"Scrinium: pywebview fehlt ({e}).")
+        print(f"scrinium: pywebview missing ({e}).")
         return 3
 
     html = _html_path()
