@@ -601,7 +601,7 @@ body > div:first-child { border-radius: 16px; }
     var list = document.getElementById('settingsToolList');
     if (!list) return;
     list.innerHTML = '';
-    var tools = (dat.bundled_tools || []).concat(dat.own_tools || []);
+    var tools = (dat.tools || []).concat(dat.own_tools || []);
     tools.forEach(function (t) {
       var row = document.createElement('div');
       row.className = 'flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-sm';

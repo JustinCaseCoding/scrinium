@@ -133,15 +133,15 @@ def settings_texts(lang: str) -> dict:
 def settings_read() -> dict:
     cfg = Settings.load()
 
-    bundled = []
+    found = []
     for w in core.find_tools():
-        bundled.append({'id': w.id, 'name': w.name, 'path': w.folder,
-                        'beta': w.beta, 'on': cfg.tool_is_enabled(w.id)})
+        found.append({'id': w.id, 'name': w.name, 'path': w.folder,
+                      'beta': w.beta, 'on': cfg.tool_is_enabled(w.id)})
 
     return {
         'language': cfg.language,
         'theme': cfg.theme,
-        'bundled_tools': bundled,
+        'tools': found,
         'own_tools': [dict(w) for w in cfg.own_tools
                       if isinstance(w, dict)],
         'texts': settings_texts(cfg.language),
