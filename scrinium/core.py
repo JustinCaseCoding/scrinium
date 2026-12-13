@@ -120,7 +120,7 @@ def _normalize(raw: dict) -> dict:
     data = raw.get("data")
     return _result(text, clean_actions,
                    data if isinstance(data, dict) else {},
-                   bool(raw.get("error", raw.get("fehler", False))))
+                   bool(raw.get("error", False)))
 
 
 def _load(folder: str) -> Tool:

@@ -242,7 +242,7 @@ def last_run() -> Run | None:
     rec = runs[0]
     return Run(run_id=rec.get("run_id", ""), when=rec.get("wann", 0) or rec.get("when", 0),
                moved=[tuple(x) for x in rec.get("moved", [])],
-               error=rec.get("error") or rec.get("fehler", ""))
+               error=rec.get("error", ""))
 
 
 def undo_run(run_id: str) -> tuple:
