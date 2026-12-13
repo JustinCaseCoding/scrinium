@@ -509,7 +509,7 @@ def choose_tool_package() -> str:
     except Exception:
         logging.exception('dialog: the choice failed')
         return ''
-    logging.info('dialog: Ergebnis %r', chosen)
+    logging.info('dialog: choice %r', chosen)
 
     if not chosen:
         return ''
