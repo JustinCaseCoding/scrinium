@@ -89,6 +89,8 @@ say "installing $(basename "$WHEEL")"
     --force-reinstall "$WHEEL" || die "pip install failed"
 
 mkdir -p "$BIN"
+# a symlink to an older launcher would be written through, not replaced
+rm -f "$LAUNCHER"
 cat > "$LAUNCHER" <<EOF
 #!/bin/sh
 exec "$DEST/venv/bin/python" -m scrinium "\$@"
