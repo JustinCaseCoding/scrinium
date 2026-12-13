@@ -158,6 +158,23 @@ when it worked, 1 when it did not.
 
 ---
 
+## Releases
+
+Version lives in `scrinium/__init__.py` alone; `pyproject.toml` reads it from
+there. The tag carries the same text with a `v`: `VERSION = "0.1.0-alpha.1"`
+belongs to tag `v0.1.0-alpha.1`. `updater.parse_version` orders them, so
+`-alpha.1` sorts under `-alpha.2` and both under the plain release.
+
+`0.1.0-alpha.1` is out as a pre-release: wheel plus `scripts/install.sh`, both
+attached to the release. The installer is pinned to that version string on
+purpose — a new release means editing one line. Linux only; the Windows build
+waits for #2.
+
+Wheels are built with `python -m pip wheel . --no-deps -w <dir>`, which needs
+no extra tooling on the machine.
+
+---
+
 ## Building
 
 `Scrinium.spec` plus `build.bat` produce `Scrinium.exe` and `Scrinium-Setup.exe`

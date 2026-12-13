@@ -8,6 +8,19 @@ and see what they would do before anything starts.
 
 ---
 
+## Install (alpha, Linux)
+
+```console
+$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.1.0-alpha.1/install.sh | sh
+$ scrinium help
+```
+
+A private environment in `~/.local/share/scrinium`, one launcher in
+`~/.local/bin`, no sudo, no system python touched. `sh install.sh --uninstall`
+takes it back off. Windows is open, see issue #2.
+
+---
+
 ## Documentation
 
 | Repo | Holds |
