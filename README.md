@@ -221,7 +221,7 @@ Proof that a window was created: the WebView2 child process appears in
 ## Credits
 
 * **Original version + leading and idea:** [@JustinCaseCoding](https://github.com/JustinCaseCoding)
-* **Deeper logic and GUI:** DeepSeek v4
+* **Deeper logic and GUI:** DeepSeek v4 Flash, DeepSeek v4.1 Flash (thanks to [NousResearch](https://github.com/NousResearch) and their [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 * **v2 interface:** pywebview + WebView2, HTML/CSS, Material Design (thanks to [@Google](https://github.com/google))
 
 ## License
