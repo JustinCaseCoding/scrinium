@@ -7,6 +7,7 @@ import json
 
 from .. import settings as settings_mod
 
+from ..i18n import t
 from .output import err_out, out, table
 from .shared import (EDITABLE, LANGUAGE_WORDS, OWN_COMMAND, THEMES,
                      _FIELD_ALIAS, _coerce, _summary)
@@ -20,7 +21,7 @@ def _print_settings(cfg) -> None:
     rows.append(["tools", len(data["tools"])])
     table([["SETTING", "VALUE"]] + rows, gap=4)
     out()
-    out(f"file  {settings_mod.config_path()}")
+    out(t("console.file_entry", path=settings_mod.config_path()))
 
 
 def settings_main(argv: list[str]) -> int:
@@ -51,11 +52,11 @@ def settings_main(argv: list[str]) -> int:
                 continue
             key = _FIELD_ALIAS.get(word, word)
             if key not in EDITABLE:
-                err_out(f"unknown setting: {word}")
+                err_out(t("console.unknown_setting", key=word))
                 err_out("settings: " + ", ".join(EDITABLE))
                 return 2
             if i + 1 >= len(words):
-                err_out(f"{word} needs a value: {word} <value>")
+                err_out(t("console.setting_needs_value", key=word))
                 return 2
             pairs.append(f"{key}={words[i + 1]}")
             i += 2
@@ -63,29 +64,32 @@ def settings_main(argv: list[str]) -> int:
             key, sep, value = pair.partition("=")
             key = _FIELD_ALIAS.get(key.strip(), key.strip())
             if not sep or not key:
-                err_out(f"expected FIELD=VALUE: {pair}")
+                err_out(t("console.expected_pair", pair=pair))
                 return 2
             if key in OWN_COMMAND:
-                err_out(f"{key} has its own command: {OWN_COMMAND[key]}")
+                err_out(t("console.own_command", key=key,
+                          command=OWN_COMMAND[key]))
                 return 2
             kind = EDITABLE.get(key)
             if kind is None:
-                err_out(f"unknown setting: {key}")
+                err_out(t("console.unknown_setting", key=key))
                 err_out("settings: " + ", ".join(EDITABLE))
                 return 2
             if key == "theme" and value.strip().lower() not in THEMES:
-                err_out(f"theme is {' or '.join(THEMES)}, not {value}")
+                err_out(t("console.theme_choices", choices=" or ".join(THEMES),
+                              value=value))
                 return 2
             if key == "language":
                 code = LANGUAGE_WORDS.get(value.strip().lower())
                 if code is None:
-                    err_out(f"language is german or english, not {value}")
+                    err_out(t("console.language_choices", value=value))
                     return 2
                 value = code
             try:
                 setattr(cfg, key, _coerce(kind, value))
             except ValueError:
-                err_out(f"{key} expects a {kind.__name__}: {value}")
+                err_out(t("console.value_kind", key=key, kind=kind.__name__,
+                            value=value))
                 return 2
             changed = True
         if changed:

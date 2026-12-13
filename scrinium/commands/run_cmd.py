@@ -7,6 +7,7 @@ import json
 from .. import runner
 from .. import settings as settings_mod
 
+from ..i18n import t
 from .output import err_out, out
 from .shared import _one_line, _resolve_installed, _tool_id
 
@@ -37,7 +38,7 @@ def run_main(argv: list[str]) -> int:
             pairs[key.strip()] = raw
             continue
         if tool_id:
-            err_out(f"one tool at a time: {tool_id} and {word}")
+            err_out(t("console.one_tool_at_a_time", first=tool_id, second=word))
             return 2
         tool_id = word
 
@@ -46,14 +47,14 @@ def run_main(argv: list[str]) -> int:
     if tool_id:
         entry = _resolve_installed(cfg, tool_id)
         if entry is None:
-            err_out(f"not installed: {tool_id}")
+            err_out(t("console.not_installed", id=tool_id))
             return 2
         picks = [entry]
     else:
         picks = [e for e in cfg.own_tools if cfg.tool_is_enabled(_tool_id(e))]
         if not picks:
-            err_out("no enabled tools")
-            err_out("see: scrinium catalog list")
+            err_out(t("console.no_enabled_tools"))
+            err_out(t("console.see_catalog"))
             return 1
 
     plan = []
@@ -94,7 +95,7 @@ def run_main(argv: list[str]) -> int:
                            indent=2, ensure_ascii=False))
         else:
             for item in problems:
-                err_out(f"  {item['id']}: {item['error']}")
+                err_out(t("console.run_error", id=item["id"], error=item["error"]))
         return 2
 
     results = []
@@ -115,7 +116,8 @@ def run_main(argv: list[str]) -> int:
         if not good and code == 0:
             code = 1
         if not args.as_json:
-            out(f"  {name:<20} {'ok' if good else 'failed':<8} {text}")
+            status_word = t("console.status_ok" if good else "console.status_failed")
+            out(f"  {name:<20} {status_word:<8} {text}")
             for item in pairs_out:
                 out(f"  {'':<20} {'':<8} [{item['key']}] {item['label']}")
 

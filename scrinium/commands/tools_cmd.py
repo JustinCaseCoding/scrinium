@@ -7,6 +7,7 @@ import os
 from .. import package
 
 from .catalog_cmd import catalog_main
+from ..i18n import t
 from .output import err_out, out
 from .shared import _own_version
 
@@ -26,7 +27,7 @@ def tools_main(argv: list[str]) -> int:
         args = p.parse_args(argv[1:])
         source = os.path.abspath(os.path.expanduser(args.folder))
         if not os.path.isdir(source):
-            err_out(f"no such folder: {source}")
+            err_out(t("console.no_such_folder", path=source))
             return 2
         name = os.path.basename(source.rstrip(os.sep)).lstrip("_")
         target_file = args.out or os.path.join(os.getcwd(), f"{name}.tool")
@@ -34,16 +35,16 @@ def tools_main(argv: list[str]) -> int:
                                args.version or _own_version(source))
         ok, message, manifest = package.check(written)
         if not ok:
-            err_out(f"packed file is broken: {message}")
+            err_out(t("console.broken_package", message=message))
             return 1
         if args.as_json:
             out(json.dumps({"path": written, "manifest": manifest},
                            indent=2, ensure_ascii=False))
         else:
-            out(f"packed {manifest.get('id')} {manifest.get('version')} "
-                f"to {written}")
+            out(t("console.packed", id=manifest.get("id"),
+                  version=manifest.get("version"), path=written))
         return 0
     if not argv or argv[0] == "list":
         return catalog_main(["list"] + list(argv[1:]))
-    err_out(f"tools {argv[0]}: use scrinium catalog instead")
+    err_out(t("console.tools_use_catalog", name=argv[0]))
     return 2

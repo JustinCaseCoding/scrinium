@@ -11,6 +11,7 @@ from .. import catalog
 from .. import package
 from .. import settings as settings_mod
 
+from ..i18n import t
 from .output import _plural, err_out, out, table
 from .shared import _cache_dir, _cached_package, _catalog_rows, _find_tool, _resolve_installed, _rows, _size, _tool_id, _tools_base
 
@@ -41,7 +42,7 @@ def catalog_main(argv: list[str]) -> int:
             out(json.dumps(files, indent=2, ensure_ascii=False))
             return 0
         if not files:
-            out("no packages cached")
+            out(t("console.no_packages_cached"))
             return 0
         table([["PACKAGE", "SIZE"]] +
               [[f, _size(os.path.join(folder, f))] for f in files])
@@ -49,7 +50,7 @@ def catalog_main(argv: list[str]) -> int:
 
     ok, message, rows = _catalog_rows(refresh=args.action == "update")
     if not ok:
-        err_out(f"catalogue unreachable: {message}")
+        err_out(t("console.catalogue_unreachable", message=message))
         return 1
 
     managed = _rows(rows, cfg)
@@ -61,13 +62,13 @@ def catalog_main(argv: list[str]) -> int:
                                 "tools": len(managed)},
                                indent=2, ensure_ascii=False))
             else:
-                err_out("offline: could not reach the catalogue, "
-                        f"the old copy with {_plural(len(managed))} is used")
+                err_out(t("console.catalogue_offline_old",
+                        count=_plural(len(managed))))
             return 1
         if args.as_json:
             out(json.dumps(managed, indent=2, ensure_ascii=False))
             return 0
-        out(f"catalogue updated: {_plural(len(managed))}")
+        out(t("console.catalogue_updated", count=_plural(len(managed))))
         return 0
 
     if args.action == "list":
@@ -80,23 +81,24 @@ def catalog_main(argv: list[str]) -> int:
             if args.as_json:
                 out(json.dumps(picks, indent=2, ensure_ascii=False))
             else:
-                out(f"{label}: {', '.join(picks) if picks else '-'}")
+                out(t("console.catalog_filter_line", label=label,
+                    ids=", ".join(picks) if picks else "-"))
             return 0
         if wanted not in ("all", "available"):
-            err_out(f"list filter is all, enabled or disabled, not {wanted}")
+            err_out(t("console.bad_filter", value=wanted))
             return 2
         if args.as_json:
             out(json.dumps(managed, indent=2, ensure_ascii=False))
             return 0
         if message == "cache":
-            err_out("catalogue: offline, showing the copy kept on disk")
+            err_out(t("console.catalogue_disk_copy"))
         if not managed:
-            out("catalogue is empty")
+            out(t("console.catalogue_empty"))
             return 0
         if wanted == "available":
             managed = [r for r in managed if not r["installed"]]
         if not managed:
-            out("nothing left to install")
+            out(t("console.nothing_to_install"))
             return 0
         table([["ID", "VERSION", "STATE", "NAME"]] +
               [[r["id"], r["version"] or "-",
@@ -106,7 +108,7 @@ def catalog_main(argv: list[str]) -> int:
         return 0
 
     if not args.words:
-        err_out(f"{args.action} needs a tool id")
+        err_out(t("console.action_needs_id", action=args.action))
         return 2
     target = args.words[0]
 
@@ -119,7 +121,7 @@ def catalog_main(argv: list[str]) -> int:
             row = next((r for r in managed if r["id"].lower() == target.lower()),
                        None)
         if row is None:
-            err_out(f"no such entry: {target}")
+            err_out(t("console.no_such_entry", target=target))
             return 2
         entry = _find_tool(cfg, row["id"])
         fields = [
@@ -147,13 +149,15 @@ def catalog_main(argv: list[str]) -> int:
     if args.action in ("enable", "disable"):
         entry = _resolve_installed(cfg, target)
         if entry is None:
-            err_out(f"not installed: {target}")
+            err_out(t("console.not_installed", id=target))
             err_out("install it first: scrinium catalog install " + target)
             return 2
         tool_id = _tool_id(entry)
         cfg.toggle_tool(tool_id, args.action == "enable")
         cfg.save()
-        out(f"{tool_id} {'enabled' if args.action == 'enable' else 'disabled'}")
+        state = t("console.enabled" if args.action == "enable"
+                          else "console.disabled")
+        out(t("console.tool_state", id=tool_id, state=state))
         return 0
 
     if args.action == "uninstall":
@@ -167,9 +171,9 @@ def catalog_main(argv: list[str]) -> int:
         cfg.save()
         if args.purge and where and os.path.isdir(where):
             shutil.rmtree(where, ignore_errors=True)
-            out(f"uninstalled {tool_id}, files deleted")
+            out(t("console.uninstalled_deleted", id=tool_id))
         else:
-            out(f"uninstalled {tool_id}, files kept")
+            out(t("console.uninstalled_kept", id=tool_id))
         return 0
 
     return 2
@@ -196,12 +200,12 @@ def _install(cfg, target: str, as_json: bool) -> int:
         return _install_file(cfg, kept, as_json, origin="cache")
 
     if not ok:
-        err_out("catalogue unreachable and nothing cached")
+        err_out(t("console.catalogue_unreachable_empty"))
         return 1
     err_out(f"no such entry: {target}")
     known = ", ".join(str(r.get("id")) for r in rows[:12])
     if known:
-        err_out(f"known ids: {known}")
+        err_out(t("console.known_ids", ids=known))
     return 2
 
 
@@ -209,15 +213,15 @@ def _install_download(cfg, row: dict, tool_id: str, version: str,
                       as_json: bool) -> int:
     url = catalog.asset_url(row)
     if not url:
-        err_out("entry has no download asset")
+        err_out(t("console.no_download_asset"))
         return 1
     folder = _cache_dir()
     with tempfile.TemporaryDirectory(prefix="scrinium_") as tmp:
         target_file = os.path.join(tmp, f"{tool_id}.tool")
         ok, message = catalog.download(row, target_file)
         if not ok:
-            err_out(f"download failed: {message}")
-            err_out("nothing cached for this tool, so it needs the network once")
+            err_out(t("console.download_failed", message=message))
+            err_out(t("console.needs_network_once"))
             return 1
         keep = os.path.join(folder, f"{tool_id}-{version}.tool")
         if os.path.isfile(target_file):
@@ -230,7 +234,7 @@ def _install_download(cfg, row: dict, tool_id: str, version: str,
 def _install_file(cfg, path: str, as_json: bool, origin: str) -> int:
     result = package.install(path, _tools_base())
     if not result.get("ok"):
-        err_out(str(result.get("message") or "install failed"))
+        err_out(str(result.get("message") or t("console.install_failed")))
         return 1
     cfg = settings_mod.Settings.load()
     listed = cfg.tool_add(result.get("path") or "")
@@ -248,9 +252,9 @@ def _install_file(cfg, path: str, as_json: bool, origin: str) -> int:
                        indent=2, ensure_ascii=False))
         return 0
     if listed == "already_installed":
-        out(f"{result.get('id')} is already installed "
-            f"({result.get('version')})")
+        out(t("console.already_installed", id=result.get("id"),
+              version=result.get("version")))
         return 0
-    out(f"installed {result.get('id')} {result.get('version')} "
-        f"({origin}), enabled")
+    out(t("console.installed", id=result.get("id"),
+              version=result.get("version"), origin=origin))
     return 0

@@ -7,6 +7,7 @@ import json
 from .. import runner
 from .. import settings as settings_mod
 
+from ..i18n import t
 from .output import err_out, out, table
 from .shared import _one_line, _resolve_installed, _tool_id
 
@@ -28,12 +29,13 @@ def tool_main(argv: list[str]) -> int:
     cfg = settings_mod.Settings.load()
     entry = _resolve_installed(cfg, args.target)
     if entry is None:
-        err_out(f"not installed: {args.target}")
+        err_out(t("console.not_installed", id=args.target))
         return 2
     tool_id = _tool_id(entry)
     tool = runner.load(tool_id)
     if tool is None:
-        err_out(f"{tool_id} did not load: {getattr(tool, 'error', '')}")
+        err_out(t("console.tool_did_not_load", id=tool_id,
+                     error=getattr(tool, "error", "")))
         return 1
 
     pairs, words = runner.parse_words(args.words)
@@ -45,7 +47,7 @@ def tool_main(argv: list[str]) -> int:
         name = words[0]
         own = runner.commands(tool)
         if name not in own:
-            err_out(f"{tool_id} has no command {name}()")
+            err_out(t("console.tool_has_no_command", id=tool_id, name=name))
             if own:
                 err_out("commands: " + ", ".join(sorted(own)))
             err_out("to run the tool: scrinium run " + tool_id)
@@ -55,7 +57,8 @@ def tool_main(argv: list[str]) -> int:
         if args.as_json:
             out(json.dumps(result, indent=2, ensure_ascii=False, default=str))
         else:
-            out(f"{tool_id} {name}: {_one_line(runner.describe(result))}")
+            out(t("console.tool_result", id=tool_id, name=name,
+              text=_one_line(runner.describe(result))))
         return 0 if result.get("ok") else 1
 
     written = runner.write_settings(tool, tool_id, pairs)
@@ -65,7 +68,8 @@ def tool_main(argv: list[str]) -> int:
             err_out("settings: " + ", ".join(written["known"]))
         return 2
     for key in sorted(pairs):
-        out(f"  {key:<16} {written['values'].get(key)}")
+        out(t("console.setting_value", key=key,
+                  value=written["values"].get(key)))
     return 0
 
 
@@ -90,13 +94,13 @@ def _show_tool(tool_id: str, tool, as_json: bool) -> int:
                  entry[2] or ""] for key, entry in sorted(schema.items())]
         table([["SETTING", "VALUE", "TYPE", "WHAT IT DOES"]] + rows)
     else:
-        out("no settings - this tool needs none")
+        out(t("console.tool_no_settings"))
     out()
     if own:
         table([["COMMAND", "WHAT IT DOES"]] +
               [[name, spec[1] or "-"] for name, spec in sorted(own.items())])
     else:
-        out(f"no own commands - start it with: scrinium run {tool_id}")
+        out(t("console.tool_no_commands", id=tool_id))
     out()
-    out(f"file  {runner.settings_path(tool_id)}")
+    out(t("console.file_entry", path=runner.settings_path(tool_id)))
     return 0

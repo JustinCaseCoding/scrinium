@@ -42,10 +42,11 @@ class T:
     def __init__(self, lang: str = FALLBACK):
         self.lang = lang if lang in STRINGS else FALLBACK
 
-    def __call__(self, key: str, **kw) -> str:
-        text = table(self.lang).get(key)
+    def __call__(self, text_key: str, **kw) -> str:
+        text = table(self.lang).get(text_key)
         if text is None:
-            text = table(FALLBACK).get(key) or table("de").get(key) or key
+            text = (table(FALLBACK).get(text_key)
+                    or table("de").get(text_key) or text_key)
         if kw:
             try:
                 return text.format(**kw)
@@ -64,8 +65,8 @@ class T:
 _TR = T(FALLBACK)
 
 
-def t(key: str, **kw) -> str:
-    return _TR(key, **kw)
+def t(text_key: str, **kw) -> str:
+    return _TR(text_key, **kw)
 
 
 def set_lang(lang: str) -> None:
