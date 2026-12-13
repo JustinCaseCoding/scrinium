@@ -69,7 +69,7 @@ def _pack(res) -> dict:
         out['text'] = str(res.get('text') or '')
         out['actions'] = res.get('actions') or []
         out['data'] = res.get('data') or {}
-        out['error'] = bool(res.get('error', res.get('fehler', False)))
+        out['error'] = bool(res.get('error', False))
     elif res is not None:
         out['text'] = str(res)
     return out
@@ -527,7 +527,7 @@ def install_tool_package(path: str) -> dict:
         return _pkg(result)
 
     cfg = Settings.load()
-    where = result.get('path') or result.get('pfad') or ''
+    where = result.get('path') or ''
     message = cfg.tool_add(where)
     if message not in ('ok', 'already_installed'):
         return {'ok': False, 'message': message, 'path': where}
@@ -539,14 +539,7 @@ def install_tool_package(path: str) -> dict:
 
 
 def _pkg(result: dict) -> dict:
-    out = dict(result)
-    if 'meldung' in out:
-        out['message'] = out.pop('meldung')
-    if 'pfad' in out:
-        out['path'] = out.pop('pfad')
-    if 'fehler' in out:
-        out['error'] = out.pop('fehler')
-    return out
+    return dict(result)
 
 
 def catalog_read() -> dict:
