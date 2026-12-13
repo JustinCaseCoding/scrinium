@@ -402,6 +402,20 @@ def tools_main(argv: list[str]) -> int:
     return 2
 
 
+def _resolve_installed(cfg, target: str, rows=None):
+    """An installed tool, named by id or by its repo name."""
+    entry = _find_tool(cfg, target)
+    if entry is not None:
+        return entry
+    if rows is None:
+        ok, _message, loaded = _catalog_rows()
+        if not ok:
+            return None
+        rows = loaded
+    row = catalog.find(rows, target)
+    return _find_tool(cfg, str(row.get("id"))) if row else None
+
+
 def _find_tool(cfg, target: str):
     wanted = str(target or "").strip().lower()
     for entry in cfg.own_tools:
@@ -443,25 +457,36 @@ def _rows(rows: list[dict], cfg) -> list[dict]:
     return result
 
 
+def _plural(count: int) -> str:
+    return f"{count} tool" if count == 1 else f"{count} tools"
+
+
+def _saved_rows(path: str) -> list[dict] | None:
+    """The catalogue copy kept on disk, when it is readable."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            saved = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    rows = saved.get("tools") if isinstance(saved, dict) else saved
+    return rows if isinstance(rows, list) else None
+
+
 def _catalog_rows(refresh: bool = False) -> tuple[bool, str, list[dict]]:
     """Read the catalogue, from the local copy first so it works offline."""
     path = os.path.join(_cache_dir(), "catalog.json")
-    if not refresh and os.path.isfile(path):
-        try:
-            with open(path, encoding="utf-8") as fh:
-                saved = json.load(fh)
-            rows = saved.get("tools") if isinstance(saved, dict) else saved
-            if isinstance(rows, list):
-                return True, "cache", rows
-        except (OSError, ValueError):
-            pass
+    if not refresh:
+        saved = _saved_rows(path)
+        if saved is not None:
+            return True, "disk", saved
     try:
         ok, message, rows = catalog.load()
     except Exception as exc:  # noqa: BLE001 - offline is a normal state
         ok, message, rows = False, str(exc), []
     if not ok:
-        if os.path.isfile(path):
-            return True, "cache", rows or []
+        saved = _saved_rows(path)
+        if saved is not None:
+            return True, "cache", saved
         return False, message, []
     try:
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
@@ -469,7 +494,7 @@ def _catalog_rows(refresh: bool = False) -> tuple[bool, str, list[dict]]:
             fh.write("\n")
     except OSError:
         pass
-    return True, message, rows
+    return True, "online", rows
 
 
 def _cached_package(tool_id: str, version: str = "") -> str:
@@ -535,12 +560,12 @@ def catalog_main(argv: list[str]) -> int:
                                indent=2, ensure_ascii=False))
             else:
                 err_out("offline: could not reach the catalogue, "
-                        f"the old copy with {len(managed)} tools is used")
+                        f"the old copy with {_plural(len(managed))} is used")
             return 1
         if args.as_json:
             out(json.dumps(managed, indent=2, ensure_ascii=False))
             return 0
-        out(f"catalogue updated: {len(managed)} tools")
+        out(f"catalogue updated: {_plural(len(managed))}")
         return 0
 
     if args.action == "list":
@@ -584,7 +609,13 @@ def catalog_main(argv: list[str]) -> int:
     target = args.words[0]
 
     if args.action == "desc":
-        row = next((r for r in managed if r["id"].lower() == target.lower()), None)
+        hit = catalog.find(rows, target)
+        row = None
+        if hit:
+            row = next((r for r in managed if r["id"] == hit["id"]), None)
+        if row is None:
+            row = next((r for r in managed if r["id"].lower() == target.lower()),
+                       None)
         if row is None:
             err_out(f"no such entry: {target}")
             return 2
@@ -612,7 +643,7 @@ def catalog_main(argv: list[str]) -> int:
         return _install(cfg, target, args.as_json)
 
     if args.action in ("enable", "disable"):
-        entry = _find_tool(cfg, target)
+        entry = _resolve_installed(cfg, target)
         if entry is None:
             err_out(f"not installed: {target}")
             err_out("install it first: scrinium catalog install " + target)
@@ -624,7 +655,7 @@ def catalog_main(argv: list[str]) -> int:
         return 0
 
     if args.action == "uninstall":
-        entry = _find_tool(cfg, target)
+        entry = _resolve_installed(cfg, target)
         if entry is None:
             err_out(f"not installed: {target}")
             return 2
@@ -654,25 +685,33 @@ def _install(cfg, target: str, as_json: bool) -> int:
     if os.path.isfile(local):
         return _install_file(cfg, local, as_json, origin="file")
 
-    offline = _cached_package(target)
-    if offline:
-        return _install_file(cfg, offline, as_json, origin="cache")
-
     ok, _message, rows = _catalog_rows()
+    row = catalog.find(rows, target) if ok else None
+
+    if row is not None:
+        tool_id = str(row.get("id"))
+        version = str(row.get("version") or "")
+        cached = _cached_package(tool_id, version) or _cached_package(tool_id)
+        if cached:
+            return _install_file(cfg, cached, as_json, origin="cache")
+        return _install_download(cfg, row, tool_id, version, as_json)
+
+    kept = _cached_package(target)
+    if kept:
+        return _install_file(cfg, kept, as_json, origin="cache")
+
     if not ok:
         err_out("catalogue unreachable and nothing cached")
         return 1
-    row = next((r for r in rows if str(r.get("id")).lower() == target.lower()), None)
-    if row is None:
-        err_out(f"no such entry: {target}")
-        return 2
+    err_out(f"no such entry: {target}")
+    known = ", ".join(str(r.get("id")) for r in rows[:12])
+    if known:
+        err_out(f"known ids: {known}")
+    return 2
 
-    tool_id = str(row.get("id"))
-    version = str(row.get("version") or "")
-    cached = _cached_package(tool_id, version)
-    if cached:
-        return _install_file(cfg, cached, as_json, origin="cache")
 
+def _install_download(cfg, row: dict, tool_id: str, version: str,
+                      as_json: bool) -> int:
     url = catalog.asset_url(row)
     if not url:
         err_out("entry has no download asset")
@@ -754,7 +793,7 @@ def run_main(argv: list[str]) -> int:
     cfg = settings_mod.Settings.load()
 
     if tool_id:
-        entry = _find_tool(cfg, tool_id)
+        entry = _resolve_installed(cfg, tool_id)
         if entry is None:
             err_out(f"not installed: {tool_id}")
             return 2
@@ -844,8 +883,8 @@ def tool_main(argv: list[str]) -> int:
         prog="scrinium tool",
         description="Change what one tool does, without running it.",
         epilog="scrinium tool scr_downloads            show settings\n"
-               "scrinium tool scr_downloads file='.zip'  set one\n"
-               "run a tool with: scrinium run scr_downloads",
+               "scrinium tool <id> file='.zip'  set one\n"
+               "run a tool with: scrinium run <id>",
     )
     p.add_argument("target", help="tool id")
     p.add_argument("words", nargs="*", metavar="[KEY=VALUE | COMMAND]")
@@ -853,7 +892,7 @@ def tool_main(argv: list[str]) -> int:
     args = p.parse_args(argv)
 
     cfg = settings_mod.Settings.load()
-    entry = _find_tool(cfg, args.target)
+    entry = _resolve_installed(cfg, args.target)
     if entry is None:
         err_out(f"not installed: {args.target}")
         return 2

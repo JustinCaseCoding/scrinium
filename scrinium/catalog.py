@@ -30,9 +30,9 @@ def _fetch(url: str, max_bytes: int) -> bytes:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as res:
             data = res.read(max_bytes + 1)
     except Exception as exc:
-        raise Error("NETZ") from exc
+        raise Error("net") from exc
     if len(data) > max_bytes:
-        raise Error("ZU GROSS")
+        raise Error("too_large")
     return data
 
 
@@ -42,10 +42,10 @@ def _text(value: object) -> str:
 
 def entries(data: object) -> list[dict]:
     if not isinstance(data, dict):
-        raise Error("FORMAT")
+        raise Error("format")
     rows = data.get("tools")
     if not isinstance(rows, list):
-        raise Error("FORMAT")
+        raise Error("format")
 
     clean: list[dict] = []
     seen: set[str] = set()
@@ -90,26 +90,42 @@ def load(url: str = CATALOG_URL) -> tuple[bool, str, list[dict]]:
     except Error as err:
         return False, str(err), []
     except (ValueError, UnicodeDecodeError):
-        return False, "FORMAT", []
+        return False, "format", []
+
+
+def find(rows: list[dict], token: str) -> dict | None:
+    """One entry by id, by repo name or by owner/repo, case does not matter."""
+    wanted = str(token or "").strip().lower()
+    for suffix in (".tool", ".git"):
+        if wanted.endswith(suffix):
+            wanted = wanted[: -len(suffix)]
+    if not wanted:
+        return None
+    for row in rows:
+        ident = str(row.get("id") or "").lower()
+        repo = str(row.get("repo") or "").lower()
+        if wanted in (ident, repo, repo.rsplit("/", 1)[-1]):
+            return row
+    return None
 
 
 def asset_url(entry: dict) -> str:
     repo = _text(entry.get("repo"))
     asset = _text(entry.get("asset"))
     if not repo or not asset:
-        raise Error("FORMAT")
+        raise Error("format")
     try:
         data = json.loads(_fetch(RELEASE_URL.format(repo=repo),
                                  MAX_INDEX).decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
-        raise Error("FORMAT")
+        raise Error("format")
     for item in data.get("assets") or []:
         if not isinstance(item, dict) or item.get("name") != asset:
             continue
         url = item.get("browser_download_url")
         if isinstance(url, str) and url.startswith("https://"):
             return url
-    raise Error("KEIN ASSET")
+    raise Error("missing_asset")
 
 
 def download(entry: dict, target: str) -> tuple[bool, str]:

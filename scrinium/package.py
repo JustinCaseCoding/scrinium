@@ -47,17 +47,17 @@ def check(path: str) -> tuple[bool, str, dict]:
     """Reads the manifest without unpacking. Returns (ok, message, manifest)."""
     path = str(path or "").strip()
     if not path or not os.path.isfile(path):
-        return False, "DATEI FEHLT", {}
+        return False, "missing_file", {}
     if os.path.getsize(path) > MAX_PACKAGE:
-        return False, "PAKET ZU GROSS", {}
+        return False, "package_too_large", {}
     if not zipfile.is_zipfile(path):
-        return False, "KEIN PAKET", {}
+        return False, "not_a_package", {}
 
     try:
         with zipfile.ZipFile(path) as zf:
             names = [i.filename for i in zf.infolist() if not i.is_dir()]
             if sum(i.file_size for i in zf.infolist()) > MAX_PACKAGE * 4:
-                return False, "PAKET ZU GROSS", {}
+                return False, "package_too_large", {}
             root = _root(names)
             rel = _relative(names, root)
             if not all(_safe(r) for r in rel):
@@ -97,9 +97,7 @@ def install(path: str, base: str) -> dict:
 
     ident = str(manifest["id"]).strip()
     target = os.path.join(base, ident)
-    if os.path.isdir(target):
-        return {"ok": False, "message": "already_installed",
-                "path": target, "manifest": manifest}
+    repeated = os.path.isdir(target)
 
     os.makedirs(base, exist_ok=True)
     temp = tempfile.mkdtemp(prefix=".tol_", dir=base)
@@ -115,6 +113,8 @@ def install(path: str, base: str) -> dict:
                 os.makedirs(os.path.dirname(file_path), exist_ok=True)
                 with zf.open(name) as source, open(file_path, "wb") as sink:
                     shutil.copyfileobj(source, sink)
+        if repeated:
+            shutil.rmtree(target, ignore_errors=True)
         os.replace(temp, target)
     except (OSError, zipfile.BadZipFile) as exc:
         shutil.rmtree(temp, ignore_errors=True)
