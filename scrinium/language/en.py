@@ -212,6 +212,7 @@ TEXTS = {
     "window.tools": "My tools",
     "window.uninstall": "Uninstall",
     "picker.title": "Install a tool package",
+    "picker.installing": "Installing …",
     "picker.hint": "Pick a .tool file. It is copied into your own config folder.",
     "picker.up": "Up",
     "picker.home": "Home",

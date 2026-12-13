@@ -212,6 +212,7 @@ TEXTS = {
     "window.tools": "Meine Werkzeuge",
     "window.uninstall": "Deinstallieren",
     "picker.title": "Werkzeugpaket installieren",
+    "picker.installing": "Wird installiert …",
     "picker.hint": "Wähle eine .tool-Datei. Sie wird in deinen eigenen Konfigurationsordner kopiert.",
     "picker.up": "Nach oben",
     "picker.home": "Benutzerordner",
