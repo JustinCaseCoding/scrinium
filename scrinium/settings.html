@@ -2,7 +2,7 @@
 <html lang="de" class="dark">
 <head>
 <meta charset="utf-8">
-<title>Einstellungen</title>
+<title></title>
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; padding: 0; }
@@ -330,7 +330,7 @@ html.dark select option {
 .pkg-uninstall-btn:hover::after { opacity: 0.08; }
 
 
-/* --- Ergänzt: Utilities, die das Stylesheet nicht hatte (Menü war unsichtbar) --- */
+/* extra utilities the stylesheet lacks - the menu was invisible */
 .fixed { position: fixed; }
 .relative { position: relative; }
 .block { display: block; }
@@ -344,7 +344,7 @@ html.dark select option {
 .min-w-\[150px\] { min-width: 150px; }
 .shadow-xl { box-shadow: 0 10px 28px rgba(0, 0, 0, .3); }
 
-/* Das Auswahlmenü: eigener Name statt Tailwind-Raterei. */
+/* the select menu gets its own name instead of guessing tailwind */
 .scrinium-menu {
   position: fixed;
   z-index: 100;
@@ -362,7 +362,7 @@ button.theme-pill[aria-pressed="true"] { background-color: #D5E3FF; color: #1031
 html.dark button.theme-pill[aria-pressed="true"] { background-color: #A8C7FA; color: #103158; }
 button.theme-pill[aria-pressed="true"] .ico { color: #103158; }
 
-/* Die Checkbox war abgeschnitten, weil sie nur die rohen Browser-Maße hatte. */
+/* the checkbox was clipped by raw browser sizes */
 #settingsAutoApply {
   appearance: none;
   -webkit-appearance: none;
@@ -406,12 +406,12 @@ body > div:first-child { border-radius: 16px; }
         <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Back to Main Window" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
           <svg class="ico text-[22px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         </button>
-        <h1 data-design-text-token="headline-md" data-i18n="settingsTitle" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Settings</h1>
+        <h1 data-design-text-token="headline-md" data-i18n="settings.title" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"></h1>
       </div>
 
       <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest">
         <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-        <span data-design-text-token="label-lg" data-i18n="backClose">Back / Close</span>
+        <span data-design-text-token="label-lg" data-i18n="settings.back"></span>
       </button>
     </header>
 
@@ -421,7 +421,7 @@ body > div:first-child { border-radius: 16px; }
 
         <!-- Section 1: General -->
         <section aria-labelledby="generalHeading" class="flex flex-col gap-gutter-md">
-          <h2 id="generalHeading" data-design-text-token="title-lg" data-i18n="generalSection" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">General</h2>
+          <h2 id="generalHeading" data-design-text-token="title-lg" data-i18n="settings.general" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface"></h2>
 
           <div class="rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
             <!-- Language Selector Row -->
@@ -431,8 +431,8 @@ body > div:first-child { border-radius: 16px; }
                   <svg class="ico text-[22px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
                 </div>
                 <div class="flex flex-col gap-0.5">
-                  <span data-design-text-token="title-md" data-i18n="languageLabel" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Language</span>
-                  <span data-design-text-token="body-md" data-i18n="languageDesc" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Display language for Scrinium menus and system messages</span>
+                  <span data-design-text-token="title-md" data-i18n="settings.language" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface"></span>
+                  <span data-design-text-token="body-md" data-i18n="settings.language_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
                 </div>
               </div>
 
@@ -449,23 +449,23 @@ body > div:first-child { border-radius: 16px; }
                   <svg class="ico text-[22px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
                 </div>
                 <div class="flex flex-col gap-0.5">
-                  <span data-design-text-token="title-md" data-i18n="themeLabel" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Theme</span>
-                  <span data-design-text-token="body-md" data-i18n="themeDesc" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Choose dark mode default, light mode, or follow your OS</span>
+                  <span data-design-text-token="title-md" data-i18n="settings.appearance" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface"></span>
+                  <span data-design-text-token="body-md" data-i18n="settings.appearance_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
                 </div>
               </div>
 
               <div role="radiogroup" aria-label="Theme" class="inline-flex items-center p-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant gap-1">
                 <button type="button" data-theme-choice="system" class="theme-pill inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors duration-state-change">
                   <svg class="ico text-[18px]" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-                  <span data-design-text-token="label-lg" data-i18n="themeSystem">System</span>
+                  <span data-design-text-token="label-lg" data-i18n="settings.system"></span>
                 </button>
                 <button type="button" data-theme-choice="dark" class="theme-pill inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full font-label text-label-lg bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change">
                   <svg class="ico text-[18px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                  <span data-design-text-token="label-lg" data-i18n="themeDark">Dark</span>
+                  <span data-design-text-token="label-lg" data-i18n="settings.dark"></span>
                 </button>
                 <button type="button" data-theme-choice="light" class="theme-pill inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors duration-state-change">
                   <svg class="ico text-[18px]" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-                  <span data-design-text-token="label-lg" data-i18n="themeLight">Light</span>
+                  <span data-design-text-token="label-lg" data-i18n="settings.light"></span>
                 </button>
               </div>
             </div>
@@ -474,15 +474,15 @@ body > div:first-child { border-radius: 16px; }
 
         <!-- Section 1b: Automatic Sorting -->
         <section aria-labelledby="autoHeading" class="flex flex-col gap-gutter-md">
-          <h2 id="autoHeading" data-design-text-token="title-lg" data-i18n="autoSection" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Automatik</h2>
+          <h2 id="autoHeading" data-design-text-token="title-lg" data-i18n="settings.auto" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface"></h2>
           <div class="flex flex-wrap items-center justify-between gap-gutter-md rounded-lg border border-light-outline-variant dark:border-dark-outline-variant" style="padding: 12px 16px;">
             <div class="flex flex-col gap-1">
-              <span data-i18n="autoApplyLabel" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Neue Downloads selbst einsortieren</span>
-              <span data-i18n="autoApplyHint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Sortiert erst, wenn eine Datei fertig geladen ist und die Wartezeit verstrichen ist.</span>
+              <span data-i18n="settings.auto_on" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface"></span>
+              <span data-i18n="settings.auto_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
             </div>
             <label class="inline-flex items-center gap-gutter-sm cursor-pointer font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
               <input id="settingsAutoApply" type="checkbox" style="width:18px;height:18px;cursor:pointer;">
-              <span data-i18n="autoApplyOn">An</span>
+              <span data-i18n="settings.auto_switch"></span>
             </label>
           </div>
         </section>
@@ -490,11 +490,11 @@ body > div:first-child { border-radius: 16px; }
         <!-- Section 2: Tool Management -->
         <section aria-labelledby="toolMgmtHeading" class="flex flex-col gap-gutter-md">
           <div class="flex flex-wrap items-center justify-between gap-gutter-md">
-            <h2 id="toolMgmtHeading" data-design-text-token="title-lg" data-i18n="toolMgmtSection" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Tool Management</h2>
+            <h2 id="toolMgmtHeading" data-design-text-token="title-lg" data-i18n="settings.tools" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface"></h2>
 
             <button id="settingsAddToolBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
               <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              <span data-design-text-token="label-lg" data-i18n="addTool">+ Add Tool (.tool)</span>
+              <span data-design-text-token="label-lg" data-i18n="settings.add_tool"></span>
             </button>
           </div>
 
@@ -506,24 +506,22 @@ body > div:first-child { border-radius: 16px; }
           <!-- Subtle Trust & Offline Note -->
           <div class="flex items-center gap-gutter-sm px-gutter-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <svg class="ico text-[18px] text-light-primary dark:text-dark-primary shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <p data-design-text-token="body-md" data-i18n="trustNote" class="font-body text-body-md">
-              Tools run locally and offline. Only install .tool packages you trust.
-            </p>
+            <p data-design-text-token="body-md" data-i18n="settings.trust" class="font-body text-body-md"></p>
           </div>
         </section>
 
         <!-- Section 3: Tool catalogue -->
         <section aria-labelledby="catalogHeading" class="flex flex-col gap-gutter-md">
           <div class="flex flex-wrap items-center justify-between gap-gutter-md">
-            <h2 id="catalogHeading" data-design-text-token="title-lg" data-i18n="catalogSection" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Tool catalogue</h2>
+            <h2 id="catalogHeading" data-design-text-token="title-lg" data-i18n="settings.catalog" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface"></h2>
 
             <button id="settingsCatalogBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
               <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg>
-              <span data-design-text-token="label-lg" data-i18n="catalogLoad">Load catalogue</span>
+              <span data-design-text-token="label-lg" data-i18n="settings.catalog_load"></span>
             </button>
           </div>
 
-          <p id="settingsCatalogNote" data-design-text-token="body-md" data-i18n="catalogHint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Tools published by the community. Every entry names the repository it is downloaded from.</p>
+          <p id="settingsCatalogNote" data-design-text-token="body-md" data-i18n="settings.catalog_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
 
           <div id="settingsCatalogList" class="hidden rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
             <!-- Populated by inline script -->
@@ -721,32 +719,10 @@ body > div:first-child { border-radius: 16px; }
     list.classList.remove('hidden');
   }
 
-  var I18N = {
-    settingsTitle: 'settings.title',
-    backClose: 'settings.back',
-    generalSection: 'settings.general',
-    languageLabel: 'settings.language',
-    languageDesc: 'settings.language_hinweis',
-    themeLabel: 'settings.appearance',
-    themeDesc: 'settings.appearance_hinweis',
-    themeSystem: 'settings.system',
-    themeDark: 'settings.dark',
-    themeLight: 'settings.light',
-    autoSection: 'settings.auto',
-    autoApplyLabel: 'settings.auto_on',
-    autoApplyHint: 'settings.auto_hint',
-    autoApplyOn: 'settings.auto_switch',
-    toolMgmtSection: 'settings.tools',
-    addTool: 'settings.add_tool',
-    catalogSection: 'settings.catalog',
-    catalogLoad: 'settings.catalog_load',
-    catalogHint: 'settings.catalog_hint',
-    trustNote: 'settings.trust'
-  };
 
   function applyI18n() {
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
-      var key = I18N[el.getAttribute('data-i18n')];
+      var key = el.getAttribute('data-i18n');
       if (key) el.textContent = txt(key);
     });
   }
@@ -756,27 +732,19 @@ body > div:first-child { border-radius: 16px; }
     API.settings_read().then(function (dat) {
       renderTools(dat);
       applyI18n();
+      document.title = txt('settings.title');
       var box = document.getElementById('settingsAutoApply');
       if (box) box.checked = !!(dat && dat.auto_apply);
     });
   }
 
+  var PKG_CODES = {
+    'no_tool': 'no_init'
+  };
+
   function pkgMessage(code) {
-    var messages = {
-      'unsafe_path': 'Das Paket enthält unzulässige Pfade.',
-      'file_not_allowed': 'Das Paket enthält Dateien, die nicht erlaubt sind.',
-      'no_manifest': 'Es fehlt tool.json.',
-      'no_tool': 'Es fehlt __init__.py.',
-      'incomplete_manifest': 'In tool.json fehlen Angaben (id, name, version).',
-      'already_installed': 'Dieses Werkzeug ist schon installiert.',
-      'unreadable': 'Das Paket ließ sich nicht lesen.',
-      'NETZ': 'Keine Verbindung zum Server.',
-      'ZU GROSS': 'Die Datei ist zu groß.',
-      'FORMAT': 'Der Katalog ist nicht lesbar.',
-      'KEIN ASSET': 'Im Repo liegt kein passendes Paket.',
-      'UNBEKANNT': 'Dieses Werkzeug steht nicht im Katalog.'
-    };
-    return messages[code] || code;
+    var key = 'error.package.' + (PKG_CODES[code] || code);
+    return txt(key);
   }
 
   var MENU = null;
