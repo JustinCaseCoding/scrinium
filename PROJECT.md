@@ -184,6 +184,28 @@ The exe stays in this repository on purpose: the project began as that sorter,
 and the first release should not be moved away from where it was published. That
 is why the release carries notes of its own instead of being deleted.
 
+### Windows build
+
+`.github/workflows/windows.yml` runs `build.bat installer` on `windows-latest`
+and uploads `dist/Scrinium.exe` plus `dist/Scrinium-Setup.exe` as an artifact.
+It triggers on pushes that touch the package, `main.pyw`, a spec, `build.bat` or
+`assets/`, and on dispatch. The artifact is attached to the release by hand
+(`gh release upload <tag> <files>`), not by the workflow - #21 is the same
+problem on the Linux side.
+
+Two things break the build if they are changed carelessly:
+
+- `Scrinium.spec` and `Installer.spec` are hand-written but were ignored by
+  `*.spec` in `.gitignore`. They are exceptions now; without them CI fails with
+  "spec file not found".
+- PyInstaller pulls `setuptools`, and its `_distutils_hack` makes
+  `hook-distutils` alias `distutils` onto an already excluded module:
+  `Target module "distutils" already imported as ExcludedModule('distutils',)`.
+  The workflow uninstalls `setuptools` after installing, which is enough.
+
+Tests are not in the repository (`tests/` is ignored), so CI builds but runs no
+tests. A red suite therefore cannot block a release; only the build can.
+
 ---
 
 ## Building

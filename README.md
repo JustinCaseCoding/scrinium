@@ -8,7 +8,7 @@ and see what they would do before anything starts.
 
 ---
 
-## Install (alpha, Linux)
+## Install (alpha)
 
 ```console
 $ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.1.0-alpha.1/install.sh | sh
@@ -17,9 +17,13 @@ $ scrinium help
 
 A private environment in `~/.local/share/scrinium`, one launcher in
 `~/.local/bin`, no sudo, no system python touched. `sh install.sh --uninstall`
-takes it back off. There is no Windows build of this alpha yet (issue #2); the
-older release `v0.0.3-beta.1` carries the September `scrinium.exe`, which is the
-sorter the project started as, with its own release notes saying so.
+takes it back off.
+
+Windows needs no install: `Scrinium.exe` from the same release is a single
+window app built on `windows-latest` by the `windows` workflow, `Scrinium-Setup.exe`
+is the same thing with a start menu entry and an uninstaller. Both are unsigned,
+so Windows warns about an unknown publisher. The older `v0.0.3-beta.1` still
+carries the September sorter exe; its release notes say what that file is.
 
 ---
 
