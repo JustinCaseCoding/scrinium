@@ -22,3 +22,6 @@ Desktop.ini
 # tests stay local, they are not part of the distributed repo
 tests/
 pytest.ini
+
+# the maintainer keeps this locally, it is not published
+PROJECT.md
