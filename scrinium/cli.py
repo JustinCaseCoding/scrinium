@@ -275,11 +275,23 @@ def _print_plan(plan: engine.Plan, lang: str) -> None:
             out("    " + T("more_files", count=len(plan.skipped) - MAX_PRINT).lstrip())
 
 
+def _close_stdout() -> None:
+    """A closed pipe (scrinium commands | head) must not end in a traceback."""
+    try:
+        sys.stdout.flush()
+    except (BrokenPipeError, ValueError):
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        os.close(devnull)
+
+
 def run_cli(argv: list[str] | None = None) -> int:
     try:
         return main(argv)
     except KeyboardInterrupt:
         return 130
+    finally:
+        _close_stdout()
 
 
 if __name__ == "__main__":
