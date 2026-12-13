@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import tempfile
 import zipfile
@@ -83,7 +84,7 @@ def check(path: str) -> tuple[bool, str, dict]:
             return False, "incomplete_manifest", {"field": field}
 
     ident = str(manifest["id"]).strip()
-    if not ident.replace("_-", "").replace("-", "").isalnum():
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", ident):
         return False, "incomplete_manifest", {"field": "id"}
     return True, "ok", manifest
 
