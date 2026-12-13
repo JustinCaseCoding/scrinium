@@ -44,7 +44,7 @@ def catalog_main(argv: list[str]) -> int:
         if not files:
             out(t("console.no_packages_cached"))
             return 0
-        table([["PACKAGE", "SIZE"]] +
+        table([[t("table.head.package"), t("table.head.size")]] +
               [[f, _size(os.path.join(folder, f))] for f in files])
         return 0
 
@@ -100,7 +100,7 @@ def catalog_main(argv: list[str]) -> int:
         if not managed:
             out(t("console.nothing_to_install"))
             return 0
-        table([["ID", "VERSION", "STATE", "NAME"]] +
+        table([[t("table.head.id"), t("table.head.version"), t("table.head.state"), t("table.head.name")]] +
               [[r["id"], r["version"] or "-",
                 "enabled" if r["enabled"] else
                 ("disabled" if r["installed"] else "available"),

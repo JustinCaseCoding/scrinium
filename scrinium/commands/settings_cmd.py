@@ -19,7 +19,7 @@ def _print_settings(cfg) -> None:
     rows = [[key, "" if data[key] is None else data[key]] for key in EDITABLE]
     rows.append(["rules", len(data["rules"])])
     rows.append(["tools", len(data["tools"])])
-    table([["SETTING", "VALUE"]] + rows, gap=4)
+    table([[t("table.head.setting"), t("table.head.value")]] + rows, gap=4)
     out()
     out(t("console.file_entry", path=settings_mod.config_path()))
 
