@@ -27,7 +27,7 @@ def build(lang: str) -> str:
         '<!DOCTYPE html><html lang="%s"><head><meta charset="utf-8">\n'
         "<title>Scrinium</title>\n<style>%s</style></head><body>"
         '<div class="card">\n  <h1>%s</h1>\n  <p>%s</p>\n  <p>%s</p>\n'
-        '  <p class="small">%s<br>\n     <code>scrinium --once</code></p>\n'
+        '  <p class="small">%s<br>\n     <code>scrinium commands</code></p>\n'
         "</div></body></html>"
     ) % (lang, _STYLE, tr("errorpage.title"), tr("errorpage.body1"),
          tr("errorpage.body2"), tr("errorpage.hint"))
