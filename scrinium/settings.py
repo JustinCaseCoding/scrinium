@@ -110,7 +110,7 @@ class Settings:
         except OSError:
             return "unreadable"
 
-        if not re.search(r"^\s*def\s+starte?\s*\(", source, re.M):
+        if not re.search(r"^\s*def\s+start\s*\(", source, re.M):
             return "no_tool"
         if not re.search(r"^\s*NAME\s*=", source, re.M):
             return "no_tool"

@@ -7,9 +7,6 @@ import inspect
 import json
 import os
 
-LEGACY = {"start": "starte"}
-
-
 def load(tool_id: str):
     from . import core
 
@@ -21,10 +18,9 @@ def load(tool_id: str):
 
 
 def _fn(module, action: str):
-    name = action if hasattr(module, action) else LEGACY.get(action, "")
-    if not name or not hasattr(module, name):
+    if not hasattr(module, action):
         return None
-    fn = getattr(module, name)
+    fn = getattr(module, action)
     return fn if callable(fn) else None
 
 

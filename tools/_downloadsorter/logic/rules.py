@@ -15,25 +15,25 @@ class Category:
     exts: tuple
 
 CATEGORIES: tuple = (
-    Category("Bilder", "Bilder",
+    Category("Images", "Images",
              ("jpg", "jpeg", "png", "gif", "bmp", "webp", "svg", "tif", "tiff",
               "heic", "avif", "ico", "raw", "cr2", "nef", "arw", "dng")),
     Category("Videos", "Videos",
              ("mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "mpeg", "mpg",
               "m4v", "3gp", "vob", "mts", "m2ts")),
-    Category("Musik", "Musik",
+    Category("Music", "Music",
              ("mp3", "wav", "flac", "aac", "ogg", "m4a", "opus", "wma", "alac")),
-    Category("Dokumente", "Dokumente",
+    Category("Documents", "Documents",
              ("pdf", "doc", "docx", "odt", "rtf", "txt", "md", "xls", "xlsx",
               "ppt", "pptx", "csv", "pages")),
-    Category("Archive", "Archive",
+    Category("Archives", "Archives",
              ("zip", "rar", "7z", "tar", "gz", "bz2", "xz", "iso", "cab")),
-    Category("Programme", "Programme",
+    Category("Applications", "Applications",
              ("exe", "msi", "bat", "cmd", "ps1", "apk", "deb", "rpm", "jar")),
     Category("Code", "Code",
              ("py", "js", "ts", "html", "css", "json", "yaml", "yml", "toml",
               "c", "cpp", "h", "java", "go", "rs", "php", "rb", "sh")),
-    Category("Schriften", "Schriften",
+    Category("Fonts", "Fonts",
              ("ttf", "otf", "woff", "woff2", "eot")),
 )
 
@@ -94,7 +94,7 @@ def category_for(filename: str):
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext:
         return EXT_TO_CATEGORY.get(ext)
-    if "screenshot" in filename.lower() or "bildschirmfoto" in filename.lower():
+    if "screenshot" in filename.lower() or "screenshot" in filename.lower():
         return CATEGORIES[0]
     return None
 
@@ -108,19 +108,19 @@ def is_too_new(path: str, min_age: int) -> tuple:
     try:
         age = time.time() - os.path.getmtime(path)
     except OSError:
-        return False, "nicht lesbar"
+        return False, "not readable"
     if age < min_age:
-        return False, f"zu neu ({int(age)}s)"
+        return False, f"too new ({int(age)}s)"
     return True, ""
 
 
 def check_folder(folder: str) -> tuple:
     if not folder:
-        return False, "kein Ordner eingestellt"
+        return False, "no folder set"
     if not os.path.isdir(folder):
-        return False, f"Ordner nicht gefunden: {folder}"
+        return False, f"folder not found: {folder}"
     if not os.access(folder, os.W_OK):
-        return False, f"Kein Schreibzugriff: {folder}"
+        return False, f"no write access: {folder}"
     return True, ""
 
 
@@ -141,7 +141,7 @@ def plan_folder(folder: str, cfg=None) -> Plan | None:
         if not os.path.isfile(path):
             continue
         if is_incomplete(name):
-            plan.skipped.append((name, "Download laeuft noch"))
+            plan.skipped.append((name, "download still running"))
             continue
         ok, why = is_too_new(path, min_age)
         if not ok:
@@ -149,7 +149,7 @@ def plan_folder(folder: str, cfg=None) -> Plan | None:
             continue
         cat = category_for(name)
         if cat is None:
-            plan.skipped.append((name, "keine Kategorie"))
+            plan.skipped.append((name, "no category"))
             continue
         dst = os.path.join(folder, cat.folder, name)
         renamed = False

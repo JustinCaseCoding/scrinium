@@ -75,7 +75,7 @@ class Tool:
             return _result(i18n.t("error.cannot_start", msg=self.error),
                            error=True)
 
-        start = getattr(self.module, "start", None) or getattr(self.module, "starte", None)
+        start = getattr(self.module, "start", None)
         if not callable(start):
             return _result(
                 i18n.t("error.no_start_fn", name=self.name), error=True)
