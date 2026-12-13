@@ -1,43 +1,63 @@
 # Scrinium
 
-Sorts your **Downloads** folder into category subfolders — automatically,
-visibly, and always reversibly.
+A quiet frame for small tools: run them from a real window or from a terminal,
+see every step before it happens, take every run back.
 
-> We do not want to know what you are downloading. Everything happens on your
-> machine, nothing is uploaded, ever.
+> Everything happens on your machine. Nothing is uploaded, ever.
+
+---
+
+## Documentation
+
+| Repo | Holds |
+|---|---|
+| [`SCR_docs`](https://github.com/JustinCaseCoding/SCR_docs) | every command, and how to write your own tool and publish it |
+| [`SCR_index`](https://github.com/JustinCaseCoding/SCR_index) | `catalog.json`, the public list of installable tools |
+| [`SCR_screenshots`](https://github.com/JustinCaseCoding/SCR_screenshots) | screenshots of the window |
 
 ---
 
 ## What it is
 
-Scrinium is a **frame plus tools**. The frame is the program; the tools are
-folders you can add, remove or switch off.
+Scrinium is a **frame plus tools**. The frame is the program and carries the
+window, the console, the language files and the catalogue. Every tool is a
+folder you can add, remove or switch off — the frame knows none of them by
+name.
 
 ```
-Scrinium/
-  scrinium/             <- what Scrinium itself needs
-    core.py             <- finds the tools, knows none of them
-    bridge.py           <- connection between window and tools
-    window.py           <- starts the real window
-    window.html         <- the interface
-    texts.py            <- all visible text, in one place
-    language/de.py, en.py
-    settings.py         <- what the user configured
-    catalog.py          <- reads the public tool catalogue
-    package.py          <- installs .tool packages
-    updater.py          <- version check against released packages
-    cli.py              <- headless interface
+scrinium/
+  scrinium/                <- the frame
+    __main__.py            <- entry point, window or console
+    core.py                <- finds the tools, knows none of them
+    bridge.py              <- connection between window and tools
+    window.py, window.html <- the real window and its interface
+    settings.html          <- its settings page
+    texts.py, i18n.py      <- all visible text, in one place
+    language/en.py, de.py  <- one table per language
+    settings.py            <- what the user configured
+    catalog.py             <- reads the public tool catalogue
+    package.py             <- installs and verifies .tool packages
+    installer.py           <- install, update, uninstall
+    updater.py             <- version check against released packages
+    runner.py, launcher.py <- start a tool, keep the frame alive
+    monitors.py, platform_win.py
+    monitor.py, errorpage.py, icons.py, util.py, config.py
+    cli.py                 <- headless interface
+    commands/              <- one module per console command
+      run_cmd.py, catalog_cmd.py, tool_cmd.py, rules_cmd.py,
+      tools_cmd.py, settings_cmd.py, help_cmd.py, output.py, shared.py
     engine.py, rules.py, categories.py, history.py, watcher.py
   tools/
-    _downloadsorter/    <- a tool
-      __init__.py       <- NAME, check(), start(), preview()
-      logic/rules.py    <- the actual decision
+    <id>/                  <- a tool, nothing else
+      __init__.py          <- NAME, check(), start(), preview()
+  docs/tool_api.md         <- the tool contract, in full
+  PROJECT.md               <- structure, debt and the task board
 ```
 
-A tool is a folder with these things:
+A tool is a folder with an `__init__.py`:
 
 ```python
-NAME  = "Downloads-Sortierer"
+NAME = "My Tool"                   # optional, shown in the window
 
 def check() -> tuple[bool, str]:   # may I start?
 def start() -> dict:               # what I do - always the same shape
@@ -50,44 +70,45 @@ def preview() -> dict:             # what I would do, moves nothing
 {"text": "...", "actions": [...], "data": {...}}
 ```
 
-**That is the whole contract.** The frame displays `text` and offers
-`actions` as buttons — it does not know what a duplicate finder does. So a
-new tool is a new folder. No code change anywhere else.
+**That is the whole contract.** The frame displays `text` and offers `actions`
+as buttons. It does not know what the tool does, so a new tool is a new folder
+and no change anywhere else. Details, extra hooks and the exact status codes:
+[`docs/tool_api.md`](docs/tool_api.md).
 
 ---
 
-## Tool catalogue
+## Tools from the catalogue
 
 Tools are distributed as `.tool` packages: a zip with `tool.json` and
-`__init__.py`. Scrinium reads `catalog.json` from the public index repo, then
-downloads the matching release asset of the tool repo.
+`__init__.py`. Scrinium reads `catalog.json` from `SCR_index`, then downloads
+the matching release asset of the tool repository.
+
+```bash
+python -m scrinium catalog list                          # what is available, what is on
+python -m scrinium catalog install <id>                  # by id
+python -m scrinium catalog install <owner>/<repo>        # or by repository name
+python -m scrinium catalog enable <id>                   # switch on and off
+python -m scrinium catalog uninstall <id>                # remove again
+```
 
 Guard rails: index capped at 1 MiB, package at 8 MiB, download timeout 10 s,
 ids restricted to `[a-z0-9_-]`, and package contents limited to `.py`,
 `.json`, `.md`, `.txt`, `.svg`, `.png`, `.ico`, `.csv`. A package that is
 unsafe, incomplete or already installed is rejected with a named status
-instead of half-installed.
-
-| Repo | Role |
-|---|---|
-| [`SCR_index`](https://github.com/JustinCaseCoding/SCR_index) | `catalog.json` and the tool README template |
-| [`SCR_downloads`](https://github.com/JustinCaseCoding/SCR_downloads) | the Downloads-Sortierer tool and its release asset |
-| [`SCR_screenshots`](https://github.com/JustinCaseCoding/SCR_screenshots) | screenshots, not published yet |
+instead of half-installed. Once a tool is installed it also works offline.
 
 ---
 
-## What makes it different
+## What the frame gives every tool
 
 | | |
 |---|---|
-| **Preview before every move** | The window shows exactly which file goes where, *then* you click. Nothing moves until then. |
-| **Full undo** | Every move is written to a journal. `python -m scrinium --undo <run_id>` puts everything back. |
-| **Never grabs half-downloads** | `.crdownload`, `.part`, `~$` locks and files younger than 30 s are skipped — automatically. |
-| **Never overwrites** | Name conflicts become `name_01`, `name_02`. The existing file is never touched. |
-| **Idempotent** | Running it twice moves nothing the second time. |
-| **Your folders stay German** | Switching the interface to English never renames `Dokumente` or `Bilder`. |
-| **Headless CLI** | The whole engine works without a window — for Task Scheduler, cron or scripts. |
+| **Preview before every change** | The window shows the plan first, then you click. Nothing happens until then. |
+| **Journal and undo** | Every run is written down. `python -m scrinium undo <run_id>` takes one run back. |
+| **No window needed** | Everything the window can do also works in a terminal, over SSH, in cron. |
 | **A real window** | Not a browser tab. No URL bar, no tabs. Alt+F4 closes it, Ctrl+C does not. |
+| **Two languages, one code** | English by default; `settings lang german` switches the whole interface. |
+| **No third-party server** | No fonts, scripts or styles are fetched from anywhere. |
 
 ---
 
@@ -100,82 +121,77 @@ git clone https://github.com/JustinCaseCoding/scrinium
 cd scrinium
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m scrinium            # window
-.venv/bin/python -m scrinium --dry-run  # CLI
+.venv/bin/python -m scrinium              # window
+.venv/bin/python -m scrinium --dry-run    # console only, changes nothing
 ```
 
-On Windows use `.venv\Scripts\` instead of `.venv/bin/`. There is no
-packaged binary for Linux yet; `Scrinium.exe` and `Scrinium-Setup.exe` are
-built from `Scrinium.spec` with `build.bat`.
+On Windows use `.venv\Scripts\` instead of `.venv/bin/`, or just double-click
+`start.bat`. `Scrinium.exe` and `Scrinium-Setup.exe` are built from
+`Scrinium.spec` with `build.bat`.
 
 The window needs pywebview and a web view engine: WebView2 on Windows,
-GTK/WebKit on Linux. If it is missing, Scrinium says so and the CLI still
-works.
+GTK/WebKit on Linux. If it is missing, Scrinium says so and the console
+interface still works.
 
 ---
 
 ## The window
 
-Three columns: tools on the left, work in the middle, folder and safety
-notes on the right.
+Three columns: tools on the left, work in the middle, its own settings on the
+right.
 
 Designed for someone who is 80 and has never seen this program:
 
 - Type never below 13 px, mostly 17–34 px
 - No button without a label (except the three window controls)
 - Click areas at least 48 px high
-- Material Design, dark or light
+- Material Design, dark or light, following the system theme
 - Measured at four window sizes: nothing overflows, nothing gets cut off
 
 ---
 
-## CLI
+## The console
 
-The window is optional:
+The window is optional. `scrinium` is a console program with subcommands, and
+it speaks English unless told otherwise.
 
 ```bash
-python -m scrinium --dry-run                 # preview only, moves nothing
-python -m scrinium --once                    # sort now
-python -m scrinium --once --json             # machine readable
-python -m scrinium --source ~/Other          # sort a different folder
-python -m scrinium --lang en --dry-run       # English labels
-python -m scrinium --history                 # recent runs
-python -m scrinium --undo 20261004-101530    # undo a run
-python -m scrinium --stats                   # lifetime totals
-python -m scrinium --check-update            # ask the index for a newer tool
+python -m scrinium                   # start the window
+python -m scrinium run               # run a tool by id
+python -m scrinium run dry           # show the plan, change nothing
+python -m scrinium settings          # every setting and its value
+python -m scrinium settings lang german
+python -m scrinium catalog list
+python -m scrinium tool <id>         # one tool: status, settings, commands
+python -m scrinium history           # what the last runs did
+python -m scrinium undo <run_id>     # take one run back
+python -m scrinium commands          # every command there is
 ```
 
-Every run prints its `run_id`; keep it if you might want to undo.
+Every command prints named status codes and accepts `--json` for scripts.
+The full table, exit codes and examples: [`SCR_docs`](https://github.com/JustinCaseCoding/SCR_docs).
 
 ---
 
 ## Configuration
 
-Written to `%APPDATA%\Scrinium\` on Windows and to `~/.config/Scrinium/`
-on Linux, never into the program folder — that way you can put Scrinium
-anywhere, including a USB stick.
+Written to `%APPDATA%\Scrinium\` on Windows, to
+`~/Library/Application Support/Scrinium/` on macOS and to
+`~/.config/scrinium/` on Linux. Never into the program folder — that way
+Scrinium can live anywhere, including a USB stick. `$XDG_CONFIG_HOME` is
+respected, so `XDG_CONFIG_HOME=/tmp/try python -m scrinium settings` works on
+a throwaway file.
 
-| File | Purpose |
+| Path | Holds |
 |---|---|
-| `config.json` | Settings. Written atomically. |
-| `laeufe.json` | The sort runs, with everything needed for undo. |
-| `update-check.json` | When the update check last ran. |
-
-> **Known problems:**
-> - The old core (`engine.py`) keeps its journal in `history.jsonl`, the tool
->   in `tools/_downloadsorter/` uses `laeufe.json`. Two journals, one program.
-> - `config.py` still falls back to `~/Scrinium` when `%APPDATA%` is unset, so
->   the CLI and the window can end up with two different config folders on
->   Linux.
+| `config.json` | Settings, written atomically, shared by window and console |
+| `tools/<id>/` | installed tools |
+| `history.jsonl` | the runs, everything needed for `history` and `undo` |
+| `cache/` | downloaded `.tool` packages |
+| `update-check.json` | when the version check last ran |
+| `~/Scrinium/` | old location, read once to adopt old runs |
 
 ---
-
-## Tools
-
-Scrinium is a host, not one program. A tool is a folder with an
-`__init__.py` that offers `check()` and `start()`; the window, the CLI and the
-language files come from the host. The contract is written down in
-[`docs/tool_api.md`](docs/tool_api.md).
 
 ## Development
 
