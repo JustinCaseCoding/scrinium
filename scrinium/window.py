@@ -89,6 +89,7 @@ def start(x: int | None = None, y: int | None = None,
         x=int(x), y=int(y),
         min_size=(900, 620),
         background_color=_bg_color(),
+        transparent=True,
         text_select=False,
         focus=bool(focus),
     )

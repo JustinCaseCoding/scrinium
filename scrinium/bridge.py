@@ -387,7 +387,7 @@ def open_settings() -> str:
         webview.create_window(
             title, html, js_api=bridge_api(),
             width=900, height=820, min_size=(700, 600),
-            background_color=_bg_color())
+            background_color=_bg_color(), transparent=True)
         round_later()
     except Exception as e:
         print(texts.say("bridge.settings_error", err=e))
