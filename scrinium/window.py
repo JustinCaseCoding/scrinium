@@ -11,7 +11,7 @@ from . import bridge
 ERROR_HTML = """<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
 <title>Scrinium</title>
 <style>
-  body { font-family: "Segoe UI", system-ui, sans-serif; background: #141218;
+  body { font-family: system-ui, "Cantarell", "Noto Sans", sans-serif; background: #141218;
          color: #e6e1e5; display: grid; place-items: center; height: 100vh;
          margin: 0; padding: 2rem; box-sizing: border-box; }
   .card { max-width: 620px; text-align: center; }
