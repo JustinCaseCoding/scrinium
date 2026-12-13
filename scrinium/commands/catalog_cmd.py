@@ -13,7 +13,9 @@ from .. import settings as settings_mod
 
 from ..i18n import t
 from .output import _plural, err_out, out, table
-from .shared import _cache_dir, _cached_package, _catalog_rows, _find_tool, _resolve_installed, _rows, _size, _tool_id, _tools_base
+from .shared import (_cache_dir, _cached_package, _catalog_rows,
+                     _find_tool, _orphan_folder, _resolve_installed, _rows,
+                     _size, _tool_id, _tools_base)
 
 
 
@@ -162,19 +164,32 @@ def catalog_main(argv: list[str]) -> int:
 
     if args.action == "uninstall":
         entry = _resolve_installed(cfg, target)
-        if entry is None:
-            err_out(f"not installed: {target}")
-            return 2
-        tool_id = _tool_id(entry)
-        where = str(entry.get("path") or "")
-        cfg.tool_remove(where)
-        cfg.save()
-        if args.purge and where and os.path.isdir(where):
-            shutil.rmtree(where, ignore_errors=True)
-            out(t("console.uninstalled_deleted", id=tool_id))
-        else:
-            out(t("console.uninstalled_kept", id=tool_id))
-        return 0
+        row = catalog.find(rows, target)
+        tool_id = _tool_id(entry) if entry else str((row or {}).get("id") or "")
+        folder = (str(entry.get("path") or "") if entry
+                  else _orphan_folder(target, rows))
+        tool_id = tool_id or os.path.basename(folder)
+
+        changed = False
+        if tool_id and tool_id in cfg.tools_enabled:
+            cfg.tools_enabled.pop(tool_id)
+            changed = True
+        if entry:
+            cfg.tool_remove(folder)
+            changed = True
+        if changed:
+            cfg.save()
+
+        if entry or folder:
+            if args.purge and folder and os.path.isdir(folder):
+                shutil.rmtree(folder, ignore_errors=True)
+                out(t("console.uninstalled_deleted", id=tool_id))
+            else:
+                out(t("console.uninstalled_kept", id=tool_id))
+            return 0
+
+        err_out(t("console.not_installed", id=target))
+        return 2
 
     return 2
 
