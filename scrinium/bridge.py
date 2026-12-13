@@ -4,7 +4,7 @@ import json
 import os
 import sys
 
-from . import core, texts
+from . import core, i18n, texts
 from .settings import Settings
 
 STATE = {'tools': [], 'settings': {}, 'running': None, 'result': None}
@@ -32,14 +32,27 @@ def _manifest(folder) -> dict:
             if data.get(k)}
 
 
+def _tool_name(w) -> str:
+    """The name the tool ships for the current language, else its own."""
+    key = f"{w.id}.name"
+    lang_table = i18n.table(i18n.get_lang())
+    if key in lang_table:
+        return lang_table[key]
+    return w.name
+
+
 def _read_state() -> dict:
     cfg = Settings.load()
     texts.set_language(cfg.language)
     found = core.find_tools()
+    i18n.reset_tools()
+    for w in found:
+        i18n.add_tool(w.folder, w.id)
     own = {os.path.normcase(os.path.abspath(e.get('path', '')))
            for e in cfg.own_tools if isinstance(e, dict)}
     STATE['tools'] = [dict(_manifest(w.folder),
-                           id=w.id, name=w.name, beta=w.beta, error=w.error,
+                           id=w.id, name=_tool_name(w), beta=w.beta,
+                           error=w.error,
                            on=cfg.tool_is_enabled(w.id),
                            own=os.path.normcase(os.path.abspath(w.folder)) in own,
                            ready=w.check()[0], reason=w.check()[1])
