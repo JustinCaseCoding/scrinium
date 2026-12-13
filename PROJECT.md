@@ -61,7 +61,7 @@ configuration nor undo history. Unifying them is the largest open task.
 ## Tool contract
 
 ```python
-NAME = "Downloads-Sortierer"
+NAME = "Download Sorter"
 
 def check() -> tuple[bool, str]   # may I start?
 def start() -> dict               # always {"text", "actions", "data"}
@@ -119,8 +119,8 @@ screen.
 ## Tests
 
 The suite lives outside the repository on purpose: the distributed repo
-carries no test code. Locally it sits in `tests/`, 17 files, ~264 test
-functions, currently **384 passed, 13 skipped**.
+carries no test code. Locally it sits in `tests/`, 17 files, currently **435 passed,
+13 skipped**.
 
 `tests/test_ui_contract.py` is the important one: it checks the HTML text
 tables against the language files, which is why translation changes survive
@@ -164,3 +164,28 @@ a foreign `cffi`. There is no packaged Linux binary; on Linux run
 3. Test the live catalogue import end to end in the window.
 4. Unify the two cores, starting with the journal.
 5. Move `config.py` onto `settings.config_dir()` and migrate existing files.
+
+---
+
+## Task board
+
+Three places, three audiences. `PROJECT.md` (this file) explains the
+architecture and the contract. `.hermes.md` holds the rules for whoever works
+in the repository. The **task board** is the public one:
+<https://github.com/users/JustinCaseCoding/projects/1>
+
+Every open task exists as an issue in the repository it touches, and every
+issue has an item on the board; the item carries the status. Title in English,
+one sentence of body, no essays.
+
+| Status | Means |
+|---|---|
+| Backlog | blocked, or waiting for a decision by the maintainer |
+| Ready | can be started without asking |
+| In progress | being worked on right now |
+| In review | change is open, needs a human look |
+| Done | merged **and** checked |
+
+The board is a view, not a source of truth: closing an issue does not move the
+card, so the status is set explicitly. Issues from `SCR_index`,
+`SCR_downloads` and the app repository all land on the same board.
