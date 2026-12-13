@@ -110,6 +110,10 @@ a = Analysis(
         "darkdetect",
         "matplotlib", "numpy", "pandas", "PIL", "pillow",
         "scipy", "pytest", "tkinter.test", "unittest",
+        # setuptools is a build tool, not a runtime dependency: keeping it in
+        # makes hook-distutils alias distutils and the analysis dies with
+        # "Target module distutils already imported as ExcludedModule"
+        "setuptools", "pkg_resources",
         # do not exclude distutils: pythonnet imports it at runtime and the
         # build fails with "Target module distutils already imported as ExcludedModule"
         "pydoc_data", "lib2to3",
