@@ -263,6 +263,7 @@ def settings_tool_remove(path: str) -> dict:
     removed = cfg.tool_remove(path)
     cfg.save()
     core.reload_tools()
+    refresh()
     return {'ok': removed, 'own_tools': cfg.own_tools,
             'tools': _read_state()['tools']}
 
@@ -290,6 +291,7 @@ def remove_tool(wid: str) -> dict:
         shutil.rmtree(target, ignore_errors=True)
 
     core.reload_tools()
+    refresh()
     return {'ok': removed, 'tools': _read_state()['tools']}
 
 
@@ -536,6 +538,7 @@ def install_tool_package(path: str) -> dict:
     core.reload_tools()
     out = _pkg(result)
     out['tools'] = _read_state()['tools']
+    refresh()
     return out
 
 
