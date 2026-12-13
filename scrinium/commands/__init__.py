@@ -8,6 +8,7 @@ from .. import i18n
 from .. import settings as settings_mod
 from .catalog_cmd import catalog_main
 from .help_cmd import commands_main
+from ..i18n import t
 from .output import err_out, out
 from .rules_cmd import rules_main
 from .run_cmd import run_main
@@ -52,7 +53,7 @@ def _flag(name: str):
 
 def _undo(argv: list[str]) -> int:
     if len(argv) != 1:
-        err_out("undo needs a run id")
+        err_out(t("console.undo_needs_id"))
         return 2
     from ..cli import main as cli_main
 
@@ -68,7 +69,7 @@ def _folder(argv: list[str]) -> int:
     cfg = settings_mod.Settings.load()
     where = str(cfg.downloads_folder or "").strip()
     if not where or not os.path.isdir(where):
-        err_out(f"no downloads folder: {where or '?'}")
+        err_out(t("console.no_downloads_folder", path=where or "?"))
         return 2
     out(where)
     if argv and argv[0] in ("open", "--open"):
@@ -78,6 +79,6 @@ def _folder(argv: list[str]) -> int:
             subprocess.Popen(["xdg-open", where], stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL)
         except OSError as exc:
-            err_out(f"cannot open the folder: {exc}")
+            err_out(t("console.cannot_open_folder", error=exc))
             return 1
     return 0
