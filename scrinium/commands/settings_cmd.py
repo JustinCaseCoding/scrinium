@@ -17,7 +17,6 @@ from .shared import (EDITABLE, LANGUAGE_WORDS, OWN_COMMAND, THEMES,
 def _print_settings(cfg) -> None:
     data = _summary(cfg)
     rows = [[key, "" if data[key] is None else data[key]] for key in EDITABLE]
-    rows.append(["rules", len(data["rules"])])
     rows.append(["tools", len(data["tools"])])
     table([[t("table.head.setting"), t("table.head.value")]] + rows, gap=4)
     out()
@@ -28,7 +27,7 @@ def settings_main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
         prog="scrinium settings",
         description="Show or change settings without the window.",
-        epilog="short forms: lang, theme, folder, min-age, auto",
+        epilog="short forms: lang, theme",
     )
     p.add_argument("words", nargs="*", metavar="FIELD=VALUE")
     p.add_argument("--json", action="store_true", dest="as_json")
@@ -102,13 +101,3 @@ def settings_main(argv: list[str]) -> int:
     _print_settings(cfg)
     return 0
 
-
-def config_main(argv: list[str]) -> int:
-    """Old name for settings, kept so scripts do not break."""
-    words = list(argv)
-    if words and words[0] == "path":
-        out(settings_mod.config_path())
-        return 0
-    if words and words[0] in ("show", "set"):
-        words = words[1:]
-    return settings_main(words)

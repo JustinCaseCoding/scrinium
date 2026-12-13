@@ -99,12 +99,12 @@ def install(source_exe: str, target_dir: str = DEFAULT_DIR,
         log(f"note: autostart not set ({exc})")
 
     try:
-        from scrinium import config as C
+        from scrinium import settings as S
 
-        cfg = C.load_config()
-        C.save_config(cfg)
+        cfg = S.Settings.load()
+        cfg.save()
         if not quiet:
-            log(f"Config ready: {C.cfg_path()}")
+            log(f"Config ready: {S.config_path()}")
     except Exception as exc:
         log(f"ERROR: config init failed: {exc}")
         return 1

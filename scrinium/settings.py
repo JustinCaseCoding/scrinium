@@ -5,7 +5,7 @@ import json
 import os
 import re
 import tempfile
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 
 CONFIG_NAME = "config.json"
 
@@ -39,59 +39,17 @@ class Settings:
 
     tools_enabled: dict = field(default_factory=dict)
 
-    downloads_folder: str = ""
-    downloads_interval: int = 30
-    downloads_on_new_files: bool = True
-    downloads_min_age: int = 30
-
-    downloads_auto_apply: bool = False
-
-    rules: list = field(default_factory=list)
-
     own_tools: list = field(default_factory=list)
 
     @classmethod
     def default(cls) -> "Settings":
-        e = cls()
-        e.downloads_folder = _default_downloads()
-        return e
+        return cls()
 
     def tool_is_enabled(self, wid: str) -> bool:
         return bool(self.tools_enabled.get(wid, True))
 
     def toggle_tool(self, wid: str, on: bool) -> None:
         self.tools_enabled[wid] = on
-
-    def rule_add(self, kind: str, value: str, target: str) -> dict | None:
-        kind = str(kind or "").strip().lower()
-        value = str(value or "").strip().lower()
-        target = str(target or "").strip()
-
-        if kind not in ("ext", "pattern"):
-            return None
-        if not value or not target:
-            return None
-        if kind == "ext" and not value.startswith("."):
-            value = "." + value
-
-        for r in self.rules:
-            if r.get("kind") == kind and r.get("value") == value:
-                return r
-
-        rule = {"kind": kind, "value": value, "target": target}
-        self.rules.append(rule)
-        return rule
-
-    def rule_remove(self, kind: str, value: str) -> bool:
-        kind = str(kind or "").strip().lower()
-        value = str(value or "").strip().lower()
-        if kind == "ext" and not value.startswith("."):
-            value = "." + value
-        before = len(self.rules)
-        self.rules = [r for r in self.rules
-                               if not (r.get("kind") == kind
-                                       and r.get("value") == value)]
-        return len(self.rules) != before
 
     def tool_add(self, path: str) -> str:
         path = str(path or "").strip()
@@ -194,31 +152,3 @@ class Settings:
                     if isinstance(value, str):
                         setattr(cfg, name, value)
         return cfg
-
-
-def _default_downloads() -> str:
-    try:
-        import winreg
-
-        key = (r"SOFTWARE\\Microsoft\\Windows\\CurrentVersion"
-                      r"\\Explorer\\Shell Folders")
-        downloads_id = "{374DE290-123F-4565-9164-39C4925E467B}"
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as k:
-            value, _ = winreg.QueryValueEx(k, downloads_id)
-            if value and os.path.isdir(value):
-                return value.replace("\\", "/")
-    except Exception:
-        pass
-
-    candidate = os.path.join(os.path.expanduser("~"), "Downloads")
-    if os.path.isdir(candidate):
-        return candidate.replace("\\", "/")
-
-    for var in ("OneDrive", "OneDriveConsumer"):
-        base = os.environ.get(var)
-        if base:
-            candidate = os.path.join(base, "Downloads")
-            if os.path.isdir(candidate):
-                return candidate.replace("\\", "/")
-
-    return candidate.replace("\\", "/")

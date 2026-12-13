@@ -23,11 +23,6 @@ HELP = [
     ("tool", "tool <ID> [--json]", "help.tool_show"),
     ("tool", "tool <ID> key=value", "help.tool_set"),
     ("tool", "tool <ID> <command> [args]", "help.tool_call"),
-    ("rules", "rules [list|add KIND VALUE [TARGET]|remove KIND VALUE]", "help.rules"),
-    ("history", "history [--json]", "help.history"),
-    ("undo", "undo <RUN ID>", "help.undo"),
-    ("stats", "stats [--json]", "help.stats"),
-    ("folder", "folder [open]", "help.folder"),
     ("path", "path", "help.path"),
     ("commands", "commands [--json]", "help.commands"),
 ]
