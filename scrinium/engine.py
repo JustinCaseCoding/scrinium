@@ -222,7 +222,8 @@ def plan(
         key = cls.category
         if not resolver.is_enabled(key):
             result.skipped.append(
-                SkippedItem(name, f"{cat_mod.label(key)} deaktiviert",
+                SkippedItem(name, i18n.t("status.category_disabled",
+                                         category=cat_mod.label(key)),
                             _safe_size(path), "", key)
             )
             continue
