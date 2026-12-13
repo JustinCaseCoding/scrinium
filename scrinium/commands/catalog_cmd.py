@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import shutil
 import tempfile
+from . import parsers
 from .. import catalog
 from .. import package
 from .. import settings as settings_mod
@@ -20,7 +20,7 @@ from .shared import (_cache_dir, _cached_package, _catalog_rows,
 
 
 def catalog_main(argv: list[str]) -> int:
-    p = argparse.ArgumentParser(
+    p = parsers.parser(
         prog="scrinium catalog",
         description="Browse the catalogue, install and switch tools.",
         epilog="works offline: the last catalogue and every installed "

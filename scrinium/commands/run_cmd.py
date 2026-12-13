@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import argparse
 import json
+from . import parsers
 from .. import runner
 from .. import settings as settings_mod
 
@@ -14,7 +14,7 @@ from .shared import _one_line, _resolve_installed, _tool_id
 
 
 def run_main(argv: list[str]) -> int:
-    p = argparse.ArgumentParser(
+    p = parsers.parser(
         prog="scrinium run",
         description="Run one tool or every enabled tool.",
         epilog="run dry            show what every enabled tool would do\n"

@@ -3,10 +3,10 @@
 Kept tiny on purpose: everything lives in the ``scrinium`` package, so this
 file stays readable and the PyInstaller spec has one obvious entry point.
 
-Run headless from a shortcut or Task Scheduler by passing CLI flags::
+Without words it opens the window, with words it runs the console cli::
 
-    main.pyw --dry-run          # preview only
-    main.pyw --once --json      # sort now, machine readable
+    main.pyw help
+    main.pyw settings lang de
 """
 
 import os
@@ -19,16 +19,11 @@ if not getattr(sys, "frozen", False):
 
 
 def main() -> int:
-    if len(sys.argv) > 1:
-        from scrinium.cli import run_cli
-
-        return run_cli(sys.argv[1:])
-
-    # Without flags: the window. The entry lives in scrinium.launcher so that
-    # main.pyw, python -m scrinium and the frozen exe share one path.
+    # The window belongs to the double-click launcher, the console goes
+    # through the same cli as ``scrinium``.
     from scrinium.launcher import main as start
 
-    return start()
+    return start(gui_when_bare=True)
 
 
 if __name__ == "__main__":
