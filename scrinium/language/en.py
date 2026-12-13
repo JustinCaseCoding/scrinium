@@ -146,6 +146,8 @@ TEXTS = {
     "core.list_head": "Tools in {dir}:",
     "core.none": "  (none)",
     "core.ready": "ready",
+    "dialog.all_files": "All files (*.*)",
+    "dialog.tool_packages": "Tool packages (*.tool;*.tol)",
     "disabled": "Disabled categories",
     "dl_missing": "The download folder {dir} does not exist.\nPlease choose another folder.",
     "downloadsorter.check_ok": "ready",
