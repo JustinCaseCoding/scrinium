@@ -183,7 +183,7 @@ Tests live outside the repository on purpose: the distributed repo carries no
 test code. Locally the suite is run with
 
 ```bash
-.venv/bin/python -m pytest tests -q     # 384 passed, 13 skipped
+.venv/bin/python -m pytest tests -q     # the full suite
 build.bat --test                        # Windows: test, then build the exe
 build.bat installer                     # Windows: also build Scrinium-Setup.exe
 ```
