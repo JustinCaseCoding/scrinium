@@ -169,9 +169,8 @@ a foreign `cffi`. There is no packaged Linux binary; on Linux run
 
 ## Task board
 
-Three places, three audiences. `PROJECT.md` (this file) explains the
-architecture and the contract. `.hermes.md` holds the rules for whoever works
-in the repository. The **task board** is the public one:
+`PROJECT.md` (this file) explains the architecture and the contract. The
+**task board** is the public one:
 <https://github.com/users/JustinCaseCoding/projects/1>
 
 Every open task exists as an issue in the repository it touches, and every
