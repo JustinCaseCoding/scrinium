@@ -121,6 +121,10 @@ def main(argv: list[str] | None = None) -> int:
     i18n.set_lang(lang)
     if argv and argv[0] in commands.NAMES:
         return commands.dispatch(argv)
+    if argv and not argv[0].startswith("-"):
+        err_out(i18n.t("console.unknown_command", name=argv[0]))
+        err_out(i18n.t("console.command_hint"))
+        return 2
     args = build_parser().parse_args(argv)
     from . import VERSION
 
