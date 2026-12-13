@@ -92,8 +92,8 @@ def start_tool(wid: str) -> dict:
             STATE['running'] = None
         STATE['result'] = result
         return result
-    return {'text': f'Unbekanntes Tool: {wid}', 'actions': [], 'data': {},
-            'error': True}
+    return {'text': texts.say('error.unknown_tool', id=wid), 'actions': [],
+            'data': {}, 'error': True}
 
 
 def toggle_tool(wid: str, on: bool) -> dict:
@@ -235,7 +235,7 @@ def settings_rule_add(kind: str, value: str, target: str) -> dict:
     cfg = Settings.load()
     rule = cfg.rule_add(kind, value, target)
     if rule is None:
-        return {'ok': False, 'error': 'UNGUELTIG'}
+        return {'ok': False, 'error': 'invalid'}
     cfg.save()
     return {'ok': True, 'rule': rule, 'rules': cfg.rules}
 
