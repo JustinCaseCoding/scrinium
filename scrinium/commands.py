@@ -524,6 +524,15 @@ def catalog_main(argv: list[str]) -> int:
     managed = _rows(rows, cfg)
 
     if args.action == "update":
+        if message == "cache":
+            if args.as_json:
+                out(json.dumps({"updated": False, "error": "offline",
+                                "tools": len(managed)},
+                               indent=2, ensure_ascii=False))
+            else:
+                err_out("offline: could not reach the catalogue, "
+                        f"the old copy with {len(managed)} tools is used")
+            return 1
         if args.as_json:
             out(json.dumps(managed, indent=2, ensure_ascii=False))
             return 0
@@ -548,6 +557,8 @@ def catalog_main(argv: list[str]) -> int:
         if args.as_json:
             out(json.dumps(managed, indent=2, ensure_ascii=False))
             return 0
+        if message == "cache":
+            err_out("catalogue: offline, showing the copy kept on disk")
         if not managed:
             out("catalogue is empty")
             return 0
