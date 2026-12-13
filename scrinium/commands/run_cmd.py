@@ -18,8 +18,8 @@ def run_main(argv: list[str]) -> int:
         prog="scrinium run",
         description="Run one tool or every enabled tool.",
         epilog="run dry            show what every enabled tool would do\n"
-               "        run scr_downloads  run one tool\n"
-               "        run dry scr_downloads  preview one tool",
+               "        run <id>           run one tool\n"
+               "        run dry <id>       preview one tool",
     )
     p.add_argument("words", nargs="*", metavar="[dry] [ID] [action=KEY]")
     p.add_argument("--json", action="store_true", dest="as_json")

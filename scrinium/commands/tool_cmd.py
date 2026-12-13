@@ -17,7 +17,7 @@ def tool_main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
         prog="scrinium tool",
         description="Change what one tool does, without running it.",
-        epilog="scrinium tool scr_downloads            show settings\n"
+        epilog="scrinium tool <id>                    show settings\n"
                "scrinium tool <id> file='.zip'  set one\n"
                "run a tool with: scrinium run <id>",
     )
