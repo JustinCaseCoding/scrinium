@@ -20,8 +20,4 @@ def __getattr__(name):
         from .cli import run_cli
 
         return run_cli
-    if name == "load_config":
-        from .config import load_config
-
-        return load_config
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
