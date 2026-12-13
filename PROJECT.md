@@ -173,6 +173,14 @@ waits for #2.
 Wheels are built with `python -m pip wheel . --no-deps -w <dir>`, which needs
 no extra tooling on the machine.
 
+`v0.0.3-beta.1` is the older release, and it holds exactly one asset:
+`scrinium.exe`, 31.9 MB, built in September. Three things disagree there: the
+tag says `0.0.3-beta.1`, the code at that tag says `VERSION = "2.0.0"`, and the
+tag sits on a December commit while the exe was uploaded in September. The exe
+therefore reports 2.0.0, which is newer than every 0.x release, so its own
+update check never fires. Do not take that tag as a statement about the code -
+take it as "the Windows binary that runs".
+
 ---
 
 ## Building
