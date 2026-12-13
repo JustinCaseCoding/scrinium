@@ -3,20 +3,20 @@
 The working document for this project: what it is, how it is built, what is
 broken, and what comes next. Written for the maintainer, not as release notes.
 
-Status: 12 December 2026, version 2.0.0.
+Status: 13 December 2026, version 0.0.1.
 
 ---
 
 ## What this is
 
-A frame for small tools that never act blindly. It shows the plan first,
-moves on click, journals every move, and can undo a whole run. Everything
-happens locally; no file, name or path ever leaves the machine. Scrinium is
+A frame for small tools that never act blindly. A tool shows its plan first
+and acts on click; the frame only renders what the tool returns. Scrinium is
 the host: which tools it runs is a matter of what is installed, not of what
-Scrinium is.
+Scrinium is. The frame carries no tool of its own.
 
-Two surfaces, one engine: a pywebview window for normal use, and a headless
-CLI for cron jobs and scripts.
+Two surfaces, one core: a pywebview window for normal use, and a headless CLI
+for cron jobs and scripts. Both read the same configuration and the same tool
+folders.
 
 ---
 
@@ -28,12 +28,11 @@ tools. Adding a tool means adding a folder.
 ```
 scrinium/          the frame
   core.py          discovery: finds tools, validates their contract
-  bridge.py        the JS <-> Python API, largest module (~600 lines)
+  bridge.py        the JS <-> Python API
   window.py        starts pywebview, HTML lives next to it
   window.html      the interface, with its own text table
   settings.html    the settings pane, with its own text table
-  settings.py      user configuration (XDG on Linux)
-  config.py        legacy configuration reader
+  settings.py      user configuration (XDG on Linux, %APPDATA% on Windows)
   package.py       installs .tool packages
   catalog.py       reads catalog.json, resolves release assets
   updater.py       version comparison against released packages
@@ -41,20 +40,19 @@ scrinium/          the frame
   texts.py         loads language/de.py and language/en.py
   i18n.py          the translation table used by the CLI
   cli.py           headless interface
-  engine.py        legacy sort engine used by the CLI
-  rules.py, categories.py, history.py, watcher.py
-                   legacy engine parts: 17 categories, history.jsonl journal
+  launcher.py      entry point for window and console
+  runner.py        runs a tool in-process, collects its result
+  commands/        one module per cli command
   platform_win.py, monitors.py
                    Windows-only platform bits (ctypes)
   icons.py         icon generation
-tools/
+tools/             installed tools, one folder each (empty in the repo)
 ```
 
-**The honest structural debt:** tools keep their own logic and their own
-journal inside the tool folder; the old flat cli still runs the built-in
-`engine.py` with its own journal in `history.jsonl`. They share neither
-configuration nor undo history. Moving the cli onto the tool contract is the
-largest open task.
+The frame ships no tool of its own. Everything a tool does lives in its own
+repository, is installed into `tools/`, and is read through `tool.json` plus
+`__init__.py`. The cli and the window both go through the same `core.py`
+discovery, so they cannot disagree about which tools exist.
 
 ---
 
@@ -122,9 +120,9 @@ screen.
 
 ## Tests
 
-The suite lives outside the repository on purpose: the distributed repo
-carries no test code. Locally it sits in `tests/`, 17 files, currently **435 passed,
-13 skipped**.
+The suite lives in `tests/`, one file per area, gitignored and never shipped.
+Currently **214 passed, 13 skipped**. Run it with
+`.venv-linux/bin/python -m pytest tests -q`.
 
 `tests/test_ui_contract.py` is the important one: it checks the HTML text
 tables against the language files, which is why translation changes survive
@@ -143,19 +141,14 @@ a foreign `cffi`. There is no packaged Linux binary; on Linux run
 
 ## Open problems
 
-1. **Two cores, two journals** — see above. The CLI and the window can report
-   different histories for the same folder.
-2. **Two config folders on Linux** — `settings.py` uses `~/.config/Scrinium`,
-   `config.py` falls back to `~/Scrinium` when `%APPDATA%` is unset. The CLI
-   reads the legacy path.
-3. **Tooling without a caller in the app** — `monitors.py` serves the tests
-   (finding a monitor without opening a window), `icons.py` serves `build.bat`
-   (generating `assets/scrinium.ico`). Neither is dead code, neither is used at
-   runtime.
-4. **Tool manifest keys** — `downloadsorter/tool.json` uses `author` and
-   `source` now; nothing reads them yet, only `id`, `name` and `version` are
-   used by `package.py`.
-5. **Screenshots repo** — public but empty; it promises nothing a user could
+1. **`monitors.py` and `icons.py` without a runtime caller** — the first serves
+   the tests (finding a monitor without opening a window), the second serves
+   `build.bat` (generating `assets/scrinium.ico`). Neither is dead code,
+   neither is used at run time.
+2. **Tool manifest keys** — `tool.json` carries `version`, `author` and
+   `sha256`; `_manifest()` in `bridge.py` reads them, `package.py` only checks
+   `id`, `name` and `version`. One contract for both would be cleaner.
+3. **Screenshots repo** — public but empty; it promises nothing a user could
    check.
 
 ---
@@ -164,10 +157,8 @@ a foreign `cffi`. There is no packaged Linux binary; on Linux run
 
 1. Decide how tool repos and anonymous downloads coexist long term (asset
    mirror in an index release, token at install time, or staying public).
-2. Make `tool.json` keys English and resolve the display-name drift.
-3. Test the live catalogue import end to end in the window.
-4. Unify the two cores, starting with the journal.
-5. Move `config.py` onto `settings.config_dir()` and migrate existing files.
+2. Test the live catalogue import end to end in the window.
+3. Build `SCR_downloads` from scratch as a plain tool against `tool_api.md`.
 
 ---
 
