@@ -181,6 +181,10 @@ therefore reports 2.0.0, which is newer than every 0.x release, so its own
 update check never fires. Do not take that tag as a statement about the code -
 take it as "the Windows binary that runs".
 
+The exe stays in this repository on purpose: the project began as that sorter,
+and the first release should not be moved away from where it was published. That
+is why the release carries notes of its own instead of being deleted.
+
 ---
 
 ## Building

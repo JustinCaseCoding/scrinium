@@ -17,7 +17,9 @@ $ scrinium help
 
 A private environment in `~/.local/share/scrinium`, one launcher in
 `~/.local/bin`, no sudo, no system python touched. `sh install.sh --uninstall`
-takes it back off. Windows is open, see issue #2.
+takes it back off. There is no Windows build of this alpha yet (issue #2); the
+older release `v0.0.3-beta.1` carries the September `scrinium.exe`, which is the
+sorter the project started as, with its own release notes saying so.
 
 ---
 
