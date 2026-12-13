@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import os
+
+from .. import i18n
+from .. import settings as settings_mod
 from .catalog_cmd import catalog_main
 from .help_cmd import commands_main
 from .output import err_out, out
@@ -33,6 +37,7 @@ def dispatch(argv: list[str]) -> int:
         "path": _path,
         "commands": commands_main,
     }[argv[0]]
+    i18n.set_lang(settings_mod.Settings.load().language)
     return handler(argv[1:])
 
 

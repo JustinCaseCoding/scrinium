@@ -8,7 +8,8 @@ import json
 from .. import settings as settings_mod
 
 from .output import err_out, out, table
-from .shared import EDITABLE, OWN_COMMAND, THEMES, _FIELD_ALIAS, _coerce, _summary
+from .shared import (EDITABLE, LANGUAGE_WORDS, OWN_COMMAND, THEMES,
+                     _FIELD_ALIAS, _coerce, _summary)
 
 
 
@@ -75,9 +76,12 @@ def settings_main(argv: list[str]) -> int:
             if key == "theme" and value.strip().lower() not in THEMES:
                 err_out(f"theme is {' or '.join(THEMES)}, not {value}")
                 return 2
-            if key == "language" and value.strip().lower() not in ("de", "en"):
-                err_out(f"language is de or en, not {value}")
-                return 2
+            if key == "language":
+                code = LANGUAGE_WORDS.get(value.strip().lower())
+                if code is None:
+                    err_out(f"language is german or english, not {value}")
+                    return 2
+                value = code
             try:
                 setattr(cfg, key, _coerce(kind, value))
             except ValueError:

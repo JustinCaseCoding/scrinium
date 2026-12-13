@@ -21,6 +21,11 @@ EDITABLE = {
 
 THEMES = ("system", "dark", "light")
 
+LANGUAGE_WORDS = {
+    "de": "de", "german": "de", "deutsch": "de",
+    "en": "en", "english": "en", "englisch": "en",
+}
+
 OWN_COMMAND = {
     "rules": "scrinium rules",
     "own_tools": "scrinium catalog install",

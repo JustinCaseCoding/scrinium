@@ -33,7 +33,7 @@ def config_path() -> str:
 @dataclass
 class Settings:
 
-    language: str = "de"
+    language: str = "en"
 
     theme: str = "system"
 

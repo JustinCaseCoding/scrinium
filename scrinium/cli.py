@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     cfg = cfg_mod.load_config()
-    lang = args.lang or cfg.get("lang", "de")
+    lang = args.lang or cfg.get("lang", "en")
     i18n.set_lang(lang)
     T = i18n.T(lang)
     hist = history.History(cfg_mod.cfg_dir())
