@@ -10,6 +10,31 @@ HISTORY_CAP = 200
 JOURNAL_CAP = 4000
 
 
+def _adopt_old_history(cfg_dir: str, path: str, index_path: str) -> None:
+    """Runs from the old home folder move over once, so undo keeps working."""
+    import shutil
+
+    from .settings import config_dir as home_dir
+
+    old = os.path.join(os.path.expanduser("~"), "Scrinium")
+    if os.path.normcase(os.path.abspath(old)) == \
+       os.path.normcase(os.path.abspath(cfg_dir)):
+        return
+    if os.path.normcase(os.path.abspath(cfg_dir)) != \
+       os.path.normcase(os.path.abspath(home_dir())):
+        return
+    if os.path.exists(path) or os.path.exists(index_path):
+        return
+    for name, target in (("history.json", index_path),
+                         ("history.jsonl", path)):
+        source = os.path.join(old, name)
+        if os.path.isfile(source):
+            try:
+                shutil.copy2(source, target)
+            except OSError:
+                pass
+
+
 @dataclass
 class HistoryEntry:
     run_id: str
@@ -69,6 +94,7 @@ class History:
         self.path = os.path.join(cfg_dir, "history.jsonl")
         self.index_path = os.path.join(cfg_dir, "history.json")
         os.makedirs(cfg_dir, exist_ok=True)
+        _adopt_old_history(cfg_dir, self.path, self.index_path)
         self.entries: list[HistoryEntry] = self._load_index()
 
     def _load_index(self) -> list[HistoryEntry]:

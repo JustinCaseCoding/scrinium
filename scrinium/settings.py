@@ -133,7 +133,15 @@ class Settings:
         return len(self.own_tools) != before
 
     def save(self) -> str:
-        data = asdict(self)
+        data: dict = {}
+        try:
+            with open(config_path(), "r", encoding="utf-8") as fh:
+                old = json.load(fh)
+            if isinstance(old, dict):
+                data = old
+        except (OSError, ValueError):
+            data = {}
+        data.update(asdict(self))
         text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
         target = config_path()

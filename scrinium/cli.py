@@ -57,6 +57,7 @@ def err_out(text: str = "") -> None:
 _force_utf8_stdio()
 
 from . import categories as cat_mod
+from . import commands
 from . import config as cfg_mod
 from . import engine, history
 from . import rules as rules_mod
@@ -70,6 +71,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="scrinium",
         description="Sort your downloads into category folders.",
+        epilog=("console subcommands: %s. "
+                "each one takes --json and --help on its own."
+                % ", ".join(commands.NAMES)),
     )
     p.add_argument("--once", action="store_true",
                    help="run one sort pass (default when no mode is given)")
@@ -103,6 +107,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in commands.NAMES:
+        return commands.dispatch(argv)
     args = build_parser().parse_args(argv)
     from . import VERSION
 

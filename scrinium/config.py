@@ -11,10 +11,9 @@ CFG_VERSION = 2
 
 
 def cfg_dir() -> str:
-    base = os.environ.get("APPDATA") or os.path.expanduser("~")
-    d = os.path.join(base, "Scrinium")
-    os.makedirs(d, exist_ok=True)
-    return d
+    from .settings import config_dir
+
+    return config_dir()
 
 
 def cfg_path() -> str:
@@ -175,11 +174,34 @@ def _migrate_legacy_file(cfg: dict) -> dict:
     return cfg
 
 
+ENGINE_ONLY = ("paths", "custom_ext", "collide", "recursive",
+               "disabled_categories", "use_patterns")
+
+
+def _from_settings(cfg: dict) -> dict:
+    """The window keeps its settings in the same file; they win."""
+    try:
+        from .settings import Settings
+
+        st = Settings.load()
+    except Exception:
+        return cfg
+    if st.downloads_folder:
+        cfg["dl"] = st.downloads_folder
+    cfg["lang"] = st.language
+    cfg["min_age_s"] = st.downloads_min_age
+    cfg["interval_min"] = st.downloads_interval
+    cfg["watch_enabled"] = st.downloads_on_new_files
+    cfg["rules"] = [dict(r) for r in st.rules if isinstance(r, dict)]
+    return cfg
+
+
 def load_config() -> dict:
     cfg = default_config()
     data = read_json(cfg_path())
     if isinstance(data, dict):
         cfg.update(data)
+    cfg = _from_settings(cfg)
     cfg = _migrate_v1(cfg)
     cfg = _migrate_legacy_file(cfg)
     cfg.pop("_migrated_from", None)
@@ -187,8 +209,21 @@ def load_config() -> dict:
 
 
 def save_config(cfg: dict) -> str:
+    data = _sanitize(cfg)
     path = cfg_path()
-    atomic_write_json(path, _sanitize(cfg))
+    stored = read_json(path)
+    if not isinstance(stored, dict):
+        stored = {}
+    stored.update({key: data[key] for key in ENGINE_ONLY})
+    stored.update({
+        "language": data["lang"],
+        "downloads_folder": data["dl"],
+        "downloads_interval": data["interval_min"],
+        "downloads_on_new_files": data["watch_enabled"],
+        "downloads_min_age": data["min_age_s"],
+        "rules": [dict(r) for r in data["rules"]],
+    })
+    atomic_write_json(path, stored)
     return path
 
 
