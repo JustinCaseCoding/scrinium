@@ -125,9 +125,14 @@ git clone https://github.com/JustinCaseCoding/scrinium
 cd scrinium
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -e .                # gives you the scrinium command
 .venv/bin/python -m scrinium              # window
 .venv/bin/python -m scrinium --dry-run    # console only, changes nothing
 ```
+
+After `pip install -e .` the command `scrinium` works from any folder:
+`scrinium` alone opens the window, `scrinium commands` lists everything.
+Copy or link `.venv/bin/scrinium` into a folder on your `PATH` to keep it.
 
 On Windows use `.venv\Scripts\` instead of `.venv/bin/`, or just double-click
 `start.bat`. `Scrinium.exe` and `Scrinium-Setup.exe` are built from
