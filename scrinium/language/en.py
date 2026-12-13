@@ -191,6 +191,7 @@ TEXTS = {
     "error.tool_not_running": "The tool is not running.",
     "error.tool_off": "This tool is switched off.",
     "error.unknown_action": "This action is no longer available.",
+    "error.unknown_tool": "This tool does not exist: {id}",
     "errorpage.body1": "Scrinium draws its window with the Windows web view. This machine does not have it.",
     "errorpage.body2": "You can install it for free; Scrinium then starts without a restart.",
     "errorpage.hint": "Sorting also runs without a window:",

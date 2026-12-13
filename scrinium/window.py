@@ -72,7 +72,7 @@ def start(x: int | None = None, y: int | None = None,
     html = _html_path()
     if not os.path.isfile(html):
         missing = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                               "_fehlt.html")
+                               "_missing.html")
         with open(missing, "w", encoding="utf-8") as fh:
             fh.write(errorpage.build(i18n.get_lang()))
         html = missing
