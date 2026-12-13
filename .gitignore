@@ -7,6 +7,8 @@ venv/
 build/
 dist/
 *.spec
+!Scrinium.spec
+!Installer.spec
 .pytest_cache/
 .tox/
 .mypy_cache/
