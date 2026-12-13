@@ -1,0 +1,65 @@
+# -*- mode: python ; coding: utf-8 -*-
+"""PyInstaller spec for the Scrinium *installer* (Scrinium-Setup.exe).
+
+Self-contained: the payload is added as a binary so a single file carries both
+the installer and the app. Run `build.bat installer` (or build_installer.bat)
+to produce it - it reuses dist/Scrinium.exe, so build the app first.
+"""
+
+import os
+
+
+def _find_project() -> str:
+    for base in (os.environ.get("SCRINIUM_SRC", ""), os.getcwd(),
+                 os.path.dirname(os.getcwd())):
+        if base and os.path.isfile(os.path.join(base, "main.pyw")) and \
+                os.path.isdir(os.path.join(base, "scrinium")):
+            return os.path.abspath(base)
+    raise SystemExit("Installer.spec: project root not found (main.pyw + scrinium/).")
+
+
+PROJECT = _find_project()
+PAYLOAD = os.path.join(PROJECT, "dist", "Scrinium.exe")
+
+if not os.path.exists(PAYLOAD):
+    raise SystemExit(
+        f"Installer.spec: {PAYLOAD} not found - build the app first "
+        f"(python -m PyInstaller Scrinium.spec)."
+    )
+
+a = Analysis(
+    [os.path.join(PROJECT, "scrinium", "installer.py")],
+    pathex=[PROJECT],
+    binaries=[(PAYLOAD, ".")],           # the app ships inside the installer
+    datas=[],
+    hiddenimports=["scrinium", "scrinium.config", "scrinium.platform_win",
+                   "scrinium.updater", "scrinium.installer"],
+    hookspath=[],
+    runtime_hooks=[],
+    excludes=["PyQt5", "PyQt6", "PySide2", "PySide6", "matplotlib", "numpy",
+              "pandas", "PIL", "pillow", "scipy", "pytest", "customtkinter",
+              "tkinter", "pydoc_data", "lib2to3", "distutils"],
+    noarchive=False,
+)
+pyz = PYZ(a.pure)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    a.binaries,
+    a.datas,
+    [],
+    name="Scrinium-Setup",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=False,
+    console=False,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+    icon=os.path.join(PROJECT, "assets", "scrinium.ico")
+    if os.path.exists(os.path.join(PROJECT, "assets", "scrinium.ico")) else None,
+)
