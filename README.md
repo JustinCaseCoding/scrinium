@@ -1,9 +1,10 @@
 # Scrinium
 
 A quiet frame for small tools: run them from a real window or from a terminal,
-see every step before it happens, take every run back.
+and see what they would do before anything starts.
 
-> Everything happens on your machine. Nothing is uploaded, ever.
+> Tools run on the machine you are on. Only the catalogue and the tool packages
+> are fetched; nothing you process is ever uploaded.
 
 ---
 
@@ -41,20 +42,17 @@ scrinium/
     updater.py             <- version check against released packages
     runner.py, launcher.py <- start a tool, keep the frame alive
     monitors.py, platform_win.py
-    monitor.py, errorpage.py, icons.py, util.py, config.py
+    monitor.py, errorpage.py, icons.py, util.py
     cli.py                 <- headless interface
     commands/              <- one module per console command
-      run_cmd.py, catalog_cmd.py, tool_cmd.py, rules_cmd.py,
+      run_cmd.py, catalog_cmd.py, tool_cmd.py,
       tools_cmd.py, settings_cmd.py, help_cmd.py, output.py, shared.py
-    engine.py, rules.py, categories.py, history.py, watcher.py
-  tools/
-    <id>/                  <- a tool, nothing else
-      __init__.py          <- NAME, check(), start(), preview()
   docs/tool_api.md         <- the tool contract, in full
   PROJECT.md               <- structure, debt and the task board
 ```
 
-A tool is a folder with an `__init__.py`:
+The frame ships no tool of its own. A tool is a `.tool` package - a zip with
+`tool.json` and an `__init__.py`:
 
 ```python
 NAME = "My Tool"                   # optional, shown in the window
@@ -108,11 +106,11 @@ instead of half-installed. Once a tool is installed it also works offline.
 | | |
 |---|---|
 | **Preview before every change** | The window shows the plan first, then you click. Nothing happens until then. |
-| **Journal and undo** | Every run is written down. `python -m scrinium undo <run_id>` takes one run back. |
+| **Install from the catalogue** | The window lists every tool of `SCR_index` and installs it in one click. |
 | **No window needed** | Everything the window can do also works in a terminal, over SSH, in cron. |
 | **A real window** | Not a browser tab. No URL bar, no tabs. Alt+F4 closes it, Ctrl+C does not. |
 | **Two languages, one code** | English by default; `settings lang german` switches the whole interface. |
-| **No third-party server** | No fonts, scripts or styles are fetched from anywhere. |
+| **No third-party server** | No fonts, scripts or styles are fetched. The catalogue and the packages are the only network calls. |
 
 ---
 
@@ -127,7 +125,7 @@ python -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/pip install -e .                # gives you the scrinium command
 .venv/bin/python -m scrinium              # window
-.venv/bin/python -m scrinium --dry-run    # console only, changes nothing
+
 ```
 
 After `pip install -e .` the command `scrinium` works from any folder:
@@ -171,9 +169,8 @@ python -m scrinium run dry           # show the plan, change nothing
 python -m scrinium settings          # every setting and its value
 python -m scrinium settings lang german
 python -m scrinium catalog list
-python -m scrinium tool <id>         # one tool: status, settings, commands
-python -m scrinium history           # what the last runs did
-python -m scrinium undo <run_id>     # take one run back
+python -m scrinium tool <id>         # one tool: settings and commands
+python -m scrinium path              # where the config file lives
 python -m scrinium commands          # every command there is
 ```
 
@@ -195,20 +192,16 @@ a throwaway file.
 |---|---|
 | `config.json` | Settings, written atomically, shared by window and console |
 | `tools/<id>/` | installed tools |
-| `history.jsonl` | the runs, everything needed for `history` and `undo` |
-| `cache/` | downloaded `.tool` packages |
-| `update-check.json` | when the version check last ran |
-| `~/Scrinium/` | old location, read once to adopt old runs |
+| `cache/` | downloaded `.tool` packages and the last `catalog.json` |
 
 ---
 
 ## Development
 
-Tests live outside the repository on purpose: the distributed repo carries no
-test code. Locally the suite is run with
+The suite is gitignored and never shipped. Run it with
 
 ```bash
-.venv/bin/python -m pytest tests -q     # the full suite
+.venv-linux/bin/python -m pytest tests -q    # the full suite
 build.bat --test                        # Windows: test, then build the exe
 build.bat installer                     # Windows: also build Scrinium-Setup.exe
 ```

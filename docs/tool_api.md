@@ -1,7 +1,8 @@
 # Tool api
 
-Scrinium is a host. A tool is one folder with an `__init__.py`; the host
-loads it, asks it `check()`, calls `start()` and shows what comes back.
+Scrinium is a host. A tool is a `.tool` package - a zip with `tool.json` and
+an `__init__.py` - installed into the config directory. The host loads the
+module, asks it `check()`, calls `start()` and shows what comes back.
 Nothing else is required, and nothing else is allowed: no imports from
 the host beyond `scrinium.texts`.
 
@@ -9,11 +10,23 @@ the host beyond `scrinium.texts`.
 
 | place | who puts it there |
 | --- | --- |
-| `tools/<id>/` | bundled with Scrinium |
-| `<config dir>/tools/<id>/` | installed from the catalogue, or added by hand |
+| `<config dir>/tools/<id>/` | installed from the catalogue, from a `.tool` file, or by hand |
 
-The folder name is the id, case does not matter. A leading underscore is
-dropped, so `tools/_example` has the id `example`.
+The frame ships no tool. The folder name is the id, case does not matter.
+
+## The package
+
+`id.tool` is a zip, flat or with one top folder:
+
+```
+tool.json      id, name, version; author and description are optional
+__init__.py    NAME, check(), start(), preview()
+```
+
+The host rejects escaping paths, unknown file types, a missing `tool.json`
+or `__init__.py`, and a `tool.json` without `id`, `name` and `version`.
+`id`, `name` and `version` are always shown; the tool card falls back to
+`NAME` only when `tool.json` has no name.
 
 ## The module
 
@@ -109,8 +122,9 @@ escaping paths, for `tool.json`, `__init__.py` and for the fields `id`,
 
 ## Checklist for a new tool
 
-- folder `tools/_<id>/` with `__init__.py` and `tool.json`
+- a repo that ships `<id>.tool` as its release asset
+- `tool.json` with `id`, `name` and `version`
 - `NAME` set, `start()` returning a dict with a non-empty english `text`
-- keys `<id>.*` in both language files, no german anywhere else
+- every visible text as `<id>.*` key, german only in `de.py`
 - `preview()` if a dry run makes sense
 - a test that runs `start()` against a temp folder
