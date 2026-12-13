@@ -102,7 +102,7 @@ def preview() -> dict:
 def run_action(run_id: str) -> dict:
     run = last_run()
     if run is None or run.run_id != run_id:
-        return {"text": "Dieser Run laesst sich nicht mehr rueckgaengig machen.",
+        return {"text": "This run can no longer be undone.",
                 "actions": [], "data": {}, "error": True}
     count, errors = undo_run(run_id)
     return {
