@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import argparse
 import json
 
+from . import parsers
+from .. import i18n
 from .. import settings as settings_mod
 
 from ..i18n import t
@@ -24,7 +25,7 @@ def _print_settings(cfg) -> None:
 
 
 def settings_main(argv: list[str]) -> int:
-    p = argparse.ArgumentParser(
+    p = parsers.parser(
         prog="scrinium settings",
         description="Show or change settings without the window.",
         epilog="short forms: lang, theme",
@@ -94,6 +95,7 @@ def settings_main(argv: list[str]) -> int:
         if changed:
             cfg.save()
             cfg = settings_mod.Settings.load()
+            i18n.set_lang(cfg.language)
 
     if args.as_json:
         out(json.dumps(_summary(cfg), indent=2, ensure_ascii=False))

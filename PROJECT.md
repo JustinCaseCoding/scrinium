@@ -137,6 +137,27 @@ without losing text. Any language work goes through it.
 
 ---
 
+## Console
+
+The console has words, not flags: `scrinium help` prints the command list,
+`scrinium help <command>` prints one of them, and no command carries a `-h`.
+`--json` and `--version` are the only flags left on the root.
+
+The language is a setting, not a flag: `scrinium settings lang de` switches
+window and console together and takes effect in the output of the very call
+that changes it. `german`, `deutsch` and `english` are accepted as words too.
+
+A bare `scrinium` prints the help; it never opens the window. The window is
+`scrinium window`, and the double-click launcher `main.pyw` which calls the
+same entry with the window as its default.
+
+`scrinium update check` asks GitHub for a newer release, `scrinium update`
+pulls it: a git checkout is fast-forwarded, Windows uses the release installer.
+The check exits 2 when a newer release exists, 0 when not; the pull exits 0
+when it worked, 1 when it did not.
+
+---
+
 ## Building
 
 `Scrinium.spec` plus `build.bat` produce `Scrinium.exe` and `Scrinium-Setup.exe`

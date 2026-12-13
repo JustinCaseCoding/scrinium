@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 
@@ -61,28 +60,15 @@ from . import i18n
 from . import settings as settings_mod
 
 
-def _wanted_lang(argv: list[str]) -> str:
-    """Language before the parser runs, so --help shows the right words."""
-    for i, word in enumerate(argv):
-        if word == "--lang" and i + 1 < len(argv):
-            return argv[i + 1]
-        if word.startswith("--lang="):
-            return word.split("=", 1)[1]
-    return settings_mod.Settings.load().language
-
-
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="scrinium",
         description=i18n.t("cli.description"),
         epilog=i18n.t("cli.epilog", names=", ".join(commands.NAMES)),
+        add_help=False,
     )
-    p.add_argument("--lang", choices=("de", "en"),
-                   help=i18n.t("cli.lang"))
     p.add_argument("--json", action="store_true", dest="json",
                    help=i18n.t("cli.json"))
-    p.add_argument("--check-update", action="store_true", dest="check_update",
-                   help=i18n.t("cli.check_update"))
     p.add_argument("--version", "-V", action="store_true",
                    help=i18n.t("cli.version"))
     return p
@@ -90,8 +76,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    lang = _wanted_lang(argv)
-    i18n.set_lang(lang)
+    i18n.set_lang(settings_mod.Settings.load().language)
     if argv and argv[0] in commands.NAMES:
         return commands.dispatch(argv)
     if argv and not argv[0].startswith("-"):
@@ -106,22 +91,7 @@ def main(argv: list[str] | None = None) -> int:
         out(f"Scrinium {VERSION}")
         return 0
 
-    lang = args.lang or lang
-    i18n.set_lang(lang)
-
-    if args.check_update:
-        from . import updater
-
-        info = updater.check_for_update(settings_mod.config_dir(), force=True)
-        if args.json:
-            out(json.dumps(info, indent=2, ensure_ascii=False))
-        else:
-            out(updater.describe(info, lang))
-            if info.get("available") and info.get("url"):
-                out(f"  {info['url']}")
-        return 0 if not info.get("available") else 2
-
-    parser.print_help()
+    commands.show_help()
     return 0
 
 

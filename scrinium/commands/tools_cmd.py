@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import argparse
 import os
+from . import parsers
 from .. import package
 
 from .catalog_cmd import catalog_main
@@ -19,7 +19,7 @@ def tools_main(argv: list[str]) -> int:
         rename = {"remove": "uninstall"}
         return catalog_main([rename.get(argv[0], argv[0])] + list(argv[1:]))
     if argv and argv[0] == "pack":
-        p = argparse.ArgumentParser(prog="scrinium tools pack")
+        p = parsers.parser(prog="scrinium tools pack")
         p.add_argument("folder")
         p.add_argument("--out")
         p.add_argument("--version")
