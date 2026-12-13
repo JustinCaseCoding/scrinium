@@ -116,12 +116,17 @@ the text tables inside `window.html` and `settings.html`. Each of those files
 carries its own table; editing `language/de.py` alone leaves raw keys on
 screen.
 
+Every tool carries its own pair as well: `language/en.py` and
+`language/de.py` inside the `.tool` package, keys prefixed with the tool id.
+The host merges them when a tool loads, so tool text never enters this repo
+and a tool without tables still runs with its own `NAME`.
+
 ---
 
 ## Tests
 
 The suite lives in `tests/`, one file per area, gitignored and never shipped.
-Currently **214 passed, 13 skipped**. Run it with
+Currently **216 passed, 13 skipped**. Run it with
 `.venv-linux/bin/python -m pytest tests -q`.
 
 `tests/test_ui_contract.py` is the important one: it checks the HTML text

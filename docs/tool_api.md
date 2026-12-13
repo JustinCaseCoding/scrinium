@@ -90,7 +90,15 @@ Optional. Called before a run to show what would happen:
 
 ## Texts
 
-The code is english, the display is not. A tool asks the host:
+The code is english, the display is not. Every tool carries its own pair
+of language files inside the package:
+
+```
+language/en.py    TEXTS = {"example.name": "Example Tool", "example.done": "{count} sorted"}
+language/de.py    TEXTS = {"example.name": "Beispielwerkzeug", "example.done": "{count} sortiert"}
+```
+
+The host merges them at load, so the tool itself asks:
 
 ```python
 def say(key: str, **tokens) -> str:
@@ -100,10 +108,12 @@ def say(key: str, **tokens) -> str:
 say("example.done", count=12)
 ```
 
-Every key lives in `scrinium/language/en.py` and `de.py`, prefixed with
-the tool id, and both files carry the same keys - a test enforces it.
-German exists only inside `de.py`; identifiers, keys and comments in the
-code stay english and lowercase.
+Rules: keys are lowercase and prefixed with the tool id; `en.py` and
+`de.py` carry the same keys; german lives only inside `de.py`, code,
+identifiers and keys stay english. The tool name shown in the window is
+`<id>.name` from the language file, and falls back to `NAME` in
+`__init__.py`. A tool without `language/` still runs, it just has no
+translation of its own.
 
 ## The catalogue
 
@@ -125,6 +135,7 @@ escaping paths, for `tool.json`, `__init__.py` and for the fields `id`,
 - a repo that ships `<id>.tool` as its release asset
 - `tool.json` with `id`, `name` and `version`
 - `NAME` set, `start()` returning a dict with a non-empty english `text`
+- `language/en.py` and `language/de.py` with the same `<id>.*` keys
 - every visible text as `<id>.*` key, german only in `de.py`
 - `preview()` if a dry run makes sense
 - a test that runs `start()` against a temp folder
