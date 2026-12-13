@@ -19,10 +19,10 @@ class Category:
     name_hints: tuple[str, ...] = field(default=())
 
     def label(self, lang: str) -> str:
-        return self.name_en if lang == "en" else self.name_de
+        return self.name_en if lang != "de" else self.name_de
 
     def folder(self, lang: str) -> str:
-        return self.folder_en if lang == "en" else self.folder_de
+        return self.folder_en if lang != "de" else self.folder_de
 
 
 CATEGORIES: tuple[Category, ...] = (
@@ -259,12 +259,12 @@ def get(key: str) -> Category | None:
     return BY_KEY.get(str(key or "").strip())
 
 
-def label(key: str, lang: str = "de") -> str:
+def label(key: str, lang: str = "en") -> str:
     cat = get(key)
     return cat.label(lang) if cat else str(key)
 
 
-def folder_name(key: str, lang: str = "de") -> str:
+def folder_name(key: str, lang: str = "en") -> str:
     cat = get(key)
     return cat.folder_de if cat else str(key)
 

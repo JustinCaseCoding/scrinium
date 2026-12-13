@@ -196,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
             err_out(T("unknown_category", names=", ".join(sorted(unknown))))
             return 2
 
-    resolver = rules_mod.Resolver.from_config(cfg)
+    resolver = rules_mod.Resolver.from_config(cfg, lang)
     if only:
         resolver.disabled = set(resolver.disabled) | {
             k for k in cat_mod.BY_KEY if k not in only

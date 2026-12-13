@@ -6,6 +6,7 @@ import shutil
 from dataclasses import dataclass, field, asdict
 
 from . import categories as cat_mod
+from . import i18n
 from . import rules as rules_mod
 from .util import human_size, is_inside, same_path, ts_iso
 
@@ -87,18 +88,12 @@ class Plan:
             key=lambda t: (-t[1], cat_mod.label(t[0])),
         )
 
-    def summary(self, lang: str = "de") -> str:
+    def summary(self, lang: str = "en") -> str:
+        tr = i18n.T(lang)
         if not self.moves:
-            return {
-                "de": "Nichts zu sortieren – alle Dateien sind bereits einsortiert.",
-                "en": "Nothing to sort - every file is already filed.",
-            }[lang]
-        return {
-            "de": f"{len(self.moves)} Datei(en) einsortieren ({self.total_bytes_h}), "
-                  f"{len(self.skipped)} übersprungen.",
-            "en": f"File {len(self.moves)} to file ({self.total_bytes_h}), "
-                  f"{len(self.skipped)} skipped.",
-        }[lang]
+            return tr("summary.nothing")
+        return tr("summary.plan", moves=len(self.moves),
+                  size=self.total_bytes_h, skipped=len(self.skipped))
 
     def to_dict(self) -> dict:
         return {
@@ -137,20 +132,18 @@ def plan(
     *,
     min_age_s: float = 30.0,
     collide: str = COLLIDE_RENAME,
-    lang: str = "de",
+    lang: str = "en",
     recursive: bool = False,
     max_files: int = 0,
     cancel=None,
     progress=None,
 ) -> Plan:
-    resolver = resolver or rules_mod.Resolver()
+    resolver = resolver or rules_mod.Resolver(lang=lang)
+    t = i18n.T(lang)
     result = Plan(source_dir=source_dir)
 
     if not source_dir or not os.path.isdir(source_dir):
-        result.errors.append(
-            {"de": f"Ordner nicht gefunden: {source_dir}",
-             "en": f"Folder not found: {source_dir}"}[lang]
-        )
+        result.errors.append(i18n.t("error.no_folder", dir=source_dir))
         return result
 
     import time as _time
@@ -213,14 +206,14 @@ def plan(
 
         cls = resolver.classify(name)
 
-        stable, why = rules_mod.is_stable(path, now_ts, min_age_s)
+        stable, why = rules_mod.is_stable(path, now_ts, min_age_s, lang)
         if not stable:
             result.skipped.append(
                 SkippedItem(name, why, _safe_size(path), "", cls.category)
             )
             continue
         if cls.skip or cls.category is None:
-            reason = cls.reason or "keine Category"
+            reason = cls.reason or t("plan.no_category")
             result.skipped.append(
                 SkippedItem(name, reason, _safe_size(path), "", cls.category)
             )
@@ -236,7 +229,8 @@ def plan(
 
         folder = target_for(key)
         if not folder:
-            result.skipped.append(SkippedItem(name, "kein Zielordner", _safe_size(path), "", key))
+            result.skipped.append(SkippedItem(name, t("plan.no_target_folder"),
+                               _safe_size(path), "", key))
             continue
 
         dst_dir = os.path.abspath(folder)
@@ -244,12 +238,14 @@ def plan(
         if same_path(dst_dir, os.path.dirname(src_abs)):
             continue
         if is_inside(dst_dir, src_abs):
-            result.skipped.append(SkippedItem(name, "Ziel liegt in der Datei", _safe_size(path), "", key))
+            result.skipped.append(SkippedItem(name, t("plan.target_inside_file"),
+                                  _safe_size(path), "", key))
             continue
 
         dst = os.path.join(dst_dir, name)
         if collide == COLLIDE_SKIP and (os.path.exists(dst) or _norm(dst) in claimed):
-            result.skipped.append(SkippedItem(name, "Ziel existiert bereits", _safe_size(path), "", key))
+            result.skipped.append(SkippedItem(name, t("plan.target_exists"),
+                                  _safe_size(path), "", key))
             continue
         dst, renamed = resolve_collision(dst, collide)
         nk = _norm(dst)

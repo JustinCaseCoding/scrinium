@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, field
 
 from . import categories as cat_mod
+from . import i18n
 
 TEMP_SUFFIXES = (
     ".crdownload", ".part", ".partial", ".tmp", ".temp", ".download",
@@ -37,12 +38,12 @@ class Rule:
     target: str
     case_sensitive: bool = False
 
-    def describe(self, lang: str = "de") -> str:
+    def describe(self, lang: str = "en") -> str:
         if self.kind == "ext":
             return f"*.{self.value} → {self.target}"
         if self.kind == "extglob":
             return f"{self.value} → {self.target}"
-        return f"Name {_bold(self.value)} → {self.target}"
+        return i18n.t("rule.name_to", value=_bold(self.value), target=self.target)
 
     def matches(self, filename: str) -> bool:
         name = filename if self.case_sensitive else filename.lower()
@@ -111,20 +112,22 @@ def is_protected(name: str) -> bool:
     return False
 
 
-def is_stable(path: str, now_ts: float, min_age_s: float) -> tuple[bool, str]:
+def is_stable(path: str, now_ts: float, min_age_s: float,
+              lang: str = "en") -> tuple[bool, str]:
+    tr = i18n.T(lang)
     name = os.path.basename(path)
     if looks_temporary(name):
-        return False, "unvollständig (.crdownload/.part/…)"
+        return False, tr("rule.incomplete")
     if looks_locked(name):
-        return False, "gesperrt (~$/.lock)"
+        return False, tr("rule.locked")
     try:
         mtime = os.path.getmtime(path)
     except OSError:
-        return False, "nicht lesbar"
+        return False, tr("rule.not_readable")
     age = max(0.0, now_ts - mtime)
     if age < min_age_s:
-        return False, f"zu neu ({int(age)}s < {int(min_age_s)}s)"
-    return True, f"stabil ({int(age)}s alt)"
+        return False, tr("rule.too_new", age=int(age), min=int(min_age_s))
+    return True, tr("rule.settled", age=int(age))
 
 
 def normalize_ext(value: str) -> str:
@@ -139,11 +142,12 @@ class Resolver:
     custom_ext: dict[str, str] = field(default_factory=dict)
     disabled: set[str] = field(default_factory=set)
     use_patterns: bool = True
+    lang: str = "en"
     _glob: list[Rule] = field(default_factory=list, repr=False)
     _plain: list[Rule] = field(default_factory=list, repr=False)
 
     @classmethod
-    def from_config(cls, cfg: dict) -> "Resolver":
+    def from_config(cls, cfg: dict, lang: str = "en") -> "Resolver":
         rules: list[Rule] = []
         for entry in cfg.get("rules", []) or []:
             try:
@@ -176,6 +180,7 @@ class Resolver:
             custom_ext=custom_ext,
             disabled=disabled,
             use_patterns=bool(cfg.get("use_patterns", True)),
+            lang=lang,
         )
 
     def __post_init__(self) -> None:
@@ -189,38 +194,44 @@ class Resolver:
         return key not in self.disabled
 
     def category_of(self, filename: str) -> tuple[str | None, str, str, bool]:
+        tr = i18n.T(self.lang)
         if self.use_patterns:
             for rule in self._glob:
                 if rule.matches(filename):
                     if rule.target == "!skip":
-                        return None, "pattern", f"Regel »{rule.value}«", True
-                    return rule.target, "pattern", f"Name passt zu »{rule.value}«", False
+                        return None, "pattern", tr("rule.custom_rule", value=rule.value), True
+                    return (rule.target, "pattern",
+                            tr("rule.name_matches", value=rule.value), False)
         for rule in self._plain:
             if rule.matches(filename):
                 if rule.target == "!skip":
-                    return None, "ext", f"Regel *.{rule.value}", True
-                return rule.target, "ext", f"Eigene Erweiterung *.{rule.value}", False
+                    return None, "ext", tr("rule.rule_ext", value=rule.value), True
+                return (rule.target, "ext",
+                        tr("rule.own_extension", value=rule.value), False)
 
         ext = os.path.splitext(filename)[1].lstrip(".").lower()
         if ext and ext in self.custom_ext:
             target = self.custom_ext[ext]
             if target == "!skip":
-                return None, "custom_ext", f"Eigene Endung *.{ext}", True
-            return target, "custom_ext", f"Eigene Endung *.{ext}", False
+                return None, "custom_ext", tr("rule.own_extension", value=ext), True
+            return (target, "custom_ext",
+                    tr("rule.own_extension", value=ext), False)
 
         if ext:
             key = cat_mod.EXT_MAP.get(ext)
             if key:
                 if not self.is_enabled(key):
-                    return None, "builtin", f"{cat_mod.label(key)} deaktiviert", False
-                return key, "builtin", f"Endung *.{ext}", False
+                    return (None, "builtin",
+                            tr("rule.label_off",
+                               label=cat_mod.label(key, self.lang)), False)
+                return key, "builtin", tr("rule.extension", ext=ext), False
 
         low = filename.lower()
         for cat in cat_mod.CATEGORIES:
             for hint in cat.name_hints:
                 if hint in low and self.is_enabled(cat.key):
-                    return cat.key, "hint", f"Name enthält »{hint}«", False
-        return None, "none", "keine Regel", False
+                    return cat.key, "hint", tr("rule.name_contains", hint=hint), False
+        return None, "none", tr("rule.no_rule"), False
 
     def classify(self, filename: str) -> Classification:
         if is_protected(filename):
