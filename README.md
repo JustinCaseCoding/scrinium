@@ -170,6 +170,13 @@ anywhere, including a USB stick.
 
 ---
 
+## Tools
+
+Scrinium is a host, not one program. A tool is a folder with an
+`__init__.py` that offers `check()` and `start()`; the window, the CLI and the
+language files come from the host. The contract is written down in
+[`docs/tool_api.md`](docs/tool_api.md).
+
 ## Development
 
 Tests live outside the repository on purpose: the distributed repo carries no
