@@ -4,7 +4,6 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-import threading
 
 from . import bridge
 from . import errorpage
@@ -60,7 +59,7 @@ def start(x: int | None = None, y: int | None = None,
     if sys.platform == "win32" and not webview2_present():
         print("scrinium: web view2 is missing.")
         print("  window: unavailable.")
-        print("  sorting: 'scrinium --once' still works.")
+        print("  console: use 'scrinium commands'.")
         return 2
 
     try:
@@ -187,15 +186,6 @@ def bridge_api():
         def set_language(self, language):
             return bridge.set_language(language)
 
-        def set_downloads_folder(self, path):
-            return bridge.set_downloads_folder(path)
-
-        def choose_folder(self):
-            return bridge.choose_folder()
-
-        def open_folder(self):
-            return bridge.open_folder()
-
         def open_settings(self):
             return bridge.open_settings()
 
@@ -205,18 +195,6 @@ def bridge_api():
         def settings_set_language(self, lang):
             return bridge.settings_set_language(lang)
 
-        def settings_set_folder(self, path):
-            return bridge.settings_set_folder(path)
-
-        def settings_set_min_age(self, seconds):
-            return bridge.settings_set_min_age(seconds)
-
-        def settings_add_rule(self, kind, value, target):
-            return bridge.settings_rule_add(kind, value, target)
-
-        def settings_remove_rule(self, kind, value):
-            return bridge.settings_rule_remove(kind, value)
-
         def settings_add_tool(self, path):
             return bridge.settings_tool_add(path)
 
@@ -225,9 +203,6 @@ def bridge_api():
 
         def remove_tool(self, wid):
             return bridge.remove_tool(str(wid))
-
-        def settings_pick_folder(self):
-            return bridge.choose_folder(pick_only=True)
 
         def settings_pick_tool_folder(self):
             return bridge.choose_tool_folder()
@@ -243,9 +218,6 @@ def bridge_api():
 
         def settings_catalog_install(self, ident):
             return bridge.catalog_install(str(ident))
-
-        def settings_set_auto(self, on):
-            return bridge.settings_set_auto(bool(on))
 
         def close_settings(self):
             return bridge.close_settings_window()
