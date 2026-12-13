@@ -6,17 +6,11 @@ import json
 import os
 from .. import catalog
 from .. import settings as settings_mod
-from .. import categories as cat_mod
 
 
 EDITABLE = {
     "language": str,
     "theme": str,
-    "downloads_folder": str,
-    "downloads_interval": int,
-    "downloads_on_new_files": bool,
-    "downloads_min_age": int,
-    "downloads_auto_apply": bool,
 }
 
 THEMES = ("system", "dark", "light")
@@ -27,7 +21,6 @@ LANGUAGE_WORDS = {
 }
 
 OWN_COMMAND = {
-    "rules": "scrinium rules",
     "own_tools": "scrinium catalog install",
     "tools_enabled": "scrinium catalog enable",
 }
@@ -38,12 +31,6 @@ FALSE_WORDS = ("0", "false", "off", "no")
 
 _FIELD_ALIAS = {
     "lang": "language",
-    "folder": "downloads_folder",
-    "min-age": "downloads_min_age",
-    "min_age": "downloads_min_age",
-    "interval": "downloads_interval",
-    "auto": "downloads_auto_apply",
-    "on-new": "downloads_on_new_files",
 }
 
 
@@ -64,12 +51,6 @@ def _summary(cfg) -> dict:
     return {
         "language": cfg.language,
         "theme": cfg.theme,
-        "downloads_folder": cfg.downloads_folder,
-        "downloads_interval": cfg.downloads_interval,
-        "downloads_on_new_files": cfg.downloads_on_new_files,
-        "downloads_min_age": cfg.downloads_min_age,
-        "downloads_auto_apply": cfg.downloads_auto_apply,
-        "rules": list(cfg.rules),
         "tools": [
             {
                 "id": _tool_id(entry),
@@ -88,10 +69,6 @@ def _tool_id(entry: dict) -> str:
     if name:
         return name
     return os.path.basename(str(entry.get("path") or ""))
-
-
-def _valid_targets() -> list[str]:
-    return [cat.key for cat in cat_mod.CATEGORIES] + ["!skip"]
 
 
 def _tools_base() -> str:
