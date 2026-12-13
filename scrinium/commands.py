@@ -630,7 +630,7 @@ def catalog_main(argv: list[str]) -> int:
         if entry:
             fields.append(["path", entry.get("path", "")])
         known = next((r for r in rows if str(r.get("id")) == row["id"]), {})
-        for key in ("summary", "description", "author", "size"):
+        for key in ("repo", "summary", "description", "author", "size"):
             if known.get(key):
                 fields.append([key, str(known[key])])
         if args.as_json:
