@@ -358,40 +358,10 @@ html.dark select option {
 }
 .scrinium-menu > button { display: block; width: 100%; }
 
-/* Aktive Theme-Pille: im hellen Thema hell, im dunklen hellblau. */
+/* active theme pill: light in the light theme, pale blue in the dark one */
 button.theme-pill[aria-pressed="true"] { background-color: #D5E3FF; color: #103158; }
 html.dark button.theme-pill[aria-pressed="true"] { background-color: #A8C7FA; color: #103158; }
 button.theme-pill[aria-pressed="true"] .ico { color: #103158; }
-
-/* the checkbox was clipped by raw browser sizes */
-#settingsAutoApply {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  min-width: 18px;
-  margin: 0;
-  border: 2px solid #7C7983;
-  border-radius: 4px;
-  background-color: transparent;
-  cursor: pointer;
-  position: relative;
-}
-html.dark #settingsAutoApply { border-color: #938F99; }
-#settingsAutoApply:checked { background-color: #44608A; border-color: #44608A; }
-html.dark #settingsAutoApply:checked { background-color: #A8C7FA; border-color: #A8C7FA; }
-#settingsAutoApply:checked::after {
-  content: '';
-  position: absolute;
-  left: 4px;
-  top: 0px;
-  width: 5px;
-  height: 9px;
-  border-right: 2px solid #F8F8FF;
-  border-bottom: 2px solid #F8F8FF;
-  transform: rotate(40deg);
-}
-html.dark #settingsAutoApply:checked::after { border-color: #103158; }
 
 /* rounded window corners: the page stays transparent, the content rounds itself */
 html, body { background: transparent !important; }
