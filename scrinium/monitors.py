@@ -135,4 +135,4 @@ if __name__ == "__main__":
         role = i18n.t("monitor.primary" if m["primary"]
                       else "monitor.secondary")
         print(f"{role}: ({x}, {y}) - ({r}, {b}) = {r - x} x {b - y}")
-    print(f"Testfenster 1280x820 -> {start_on_second_monitor(1280, 820)}")
+    print(f"probe window 1280x820 -> {start_on_second_monitor(1280, 820)}")
