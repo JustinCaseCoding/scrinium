@@ -29,4 +29,6 @@ def table(rows: list[list[str]], gap: int = 2) -> None:
 
 
 def _plural(count: int) -> str:
-    return f"{count} tool" if count == 1 else f"{count} tools"
+    from ..i18n import t
+
+    return t("console.tool_one" if count == 1 else "console.tool_many", count=count)

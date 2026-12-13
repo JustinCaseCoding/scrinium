@@ -5,38 +5,40 @@ from __future__ import annotations
 import argparse
 import json
 
+from ..i18n import t
 from .output import out, table
 
 
-
 HELP = [
-    ("run", "run [dry] [ID] [action=KEY] [key=value]",
-     "run one tool or every enabled tool; dry shows a preview"),
-    ("settings", "settings [key value | key=value] [--json]",
-     "show or change language, theme, folder, interval, min age"),
+    ("run", "run [dry] [ID] [action=KEY] [key=value]", "help.run"),
+    ("settings", "settings [key value | key=value] [--json]", "help.settings"),
     ("catalog", "catalog list [all|enabled|disabled|available] [--json]",
-     "list the catalogue merged with what is installed"),
-    ("catalog", "catalog install <ID | FILE.tool>", "install a tool"),
-    ("catalog", "catalog uninstall <ID> [--purge]", "remove a tool"),
-    ("catalog", "catalog enable|disable <ID>", "switch a tool on or off"),
-    ("catalog", "catalog desc <ID> [--json]", "one entry in detail"),
-    ("catalog", "catalog update", "refresh the catalogue from the network"),
-    ("catalog", "catalog cache", "list packages kept for offline installs"),
-    ("tool", "tool <ID> [--json]", "show the settings a tool declares"),
-    ("tool", "tool <ID> key=value", "change one setting, do not run"),
-    ("tool", "tool <ID> <command> [args]", "call a command the tool declares"),
-    ("rules", "rules [list|add KIND VALUE [TARGET]|remove KIND VALUE]",
-     "sorting rules, targets lists the folders"),
-    ("history", "history [--json]", "finished runs"),
-    ("undo", "undo <RUN ID>", "put back what one run moved"),
-    ("stats", "stats [--json]", "counters"),
-    ("folder", "folder [open]", "where the downloads folder is"),
-    ("path", "path", "config file location"),
-    ("commands", "commands [--json]", "this list, for scripts and agents"),
+     "help.catalog_list"),
+    ("catalog", "catalog install <ID | FILE.tool>", "help.catalog_install"),
+    ("catalog", "catalog uninstall <ID> [--purge]", "help.catalog_uninstall"),
+    ("catalog", "catalog enable|disable <ID>", "help.catalog_toggle"),
+    ("catalog", "catalog desc <ID> [--json]", "help.catalog_desc"),
+    ("catalog", "catalog update", "help.catalog_update"),
+    ("catalog", "catalog cache", "help.catalog_cache"),
+    ("tool", "tool <ID> [--json]", "help.tool_show"),
+    ("tool", "tool <ID> key=value", "help.tool_set"),
+    ("tool", "tool <ID> <command> [args]", "help.tool_call"),
+    ("rules", "rules [list|add KIND VALUE [TARGET]|remove KIND VALUE]", "help.rules"),
+    ("history", "history [--json]", "help.history"),
+    ("undo", "undo <RUN ID>", "help.undo"),
+    ("stats", "stats [--json]", "help.stats"),
+    ("folder", "folder [open]", "help.folder"),
+    ("path", "path", "help.path"),
+    ("commands", "commands [--json]", "help.commands"),
 ]
 
-EXIT = {"0": "ok", "1": "runtime or tool error",
-        "2": "bad usage or unknown name", "130": "interrupted"}
+EXIT = {"0": "exit.0", "1": "exit.1", "2": "exit.2", "130": "exit.130"}
+
+NOTES = ["note.offline_cache", "note.json_only"]
+
+
+def _rows() -> list[list[str]]:
+    return [[usage, t(text_key)] for _name, usage, text_key in HELP]
 
 
 def commands_main(argv: list[str]) -> int:
@@ -45,14 +47,14 @@ def commands_main(argv: list[str]) -> int:
     args = p.parse_args(argv)
     if args.as_json:
         out(json.dumps({
-            "commands": [{"name": n, "usage": "scrinium " + u, "purpose": d}
-                         for n, u, d in HELP],
-            "exit": EXIT,
-            "notes": ["offline: catalogue and packages are cached",
-                      "every command takes --json and prints nothing else"],
+            "commands": [{"name": n, "usage": "scrinium " + u, "purpose": t(k)}
+                         for n, u, k in HELP],
+            "exit": {code: t(k) for code, k in EXIT.items()},
+            "notes": [t(k) for k in NOTES],
         }, indent=2, ensure_ascii=False))
         return 0
-    table([["COMMAND", "WHAT IT DOES"]] + [[u, d] for _n, u, d in HELP])
+    table([[t("table.head.command"), t("table.head.what_it_does")]] + _rows())
     out()
-    table([["EXIT", "MEANING"]] + [[k, v] for k, v in EXIT.items()], gap=4)
+    table([[t("table.head.exit"), t("table.head.meaning")]]
+          + [[code, t(k)] for code, k in EXIT.items()], gap=4)
     return 0

@@ -92,12 +92,12 @@ def _show_tool(tool_id: str, tool, as_json: bool) -> int:
     if schema:
         rows = [[str(key), str(values.get(key)), entry[0].__name__,
                  entry[2] or ""] for key, entry in sorted(schema.items())]
-        table([["SETTING", "VALUE", "TYPE", "WHAT IT DOES"]] + rows)
+        table([[t("table.head.setting"), t("table.head.value"), t("table.head.type"), t("table.head.what_it_does")]] + rows)
     else:
         out(t("console.tool_no_settings"))
     out()
     if own:
-        table([["COMMAND", "WHAT IT DOES"]] +
+        table([[t("table.head.command"), t("table.head.what_it_does")]] +
               [[name, spec[1] or "-"] for name, spec in sorted(own.items())])
     else:
         out(t("console.tool_no_commands", id=tool_id))

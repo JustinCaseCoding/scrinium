@@ -80,5 +80,5 @@ def rules_main(argv: list[str]) -> int:
         return code
     rows = [[r.get("kind", ""), r.get("value", ""), r.get("target", "")]
             for r in cfg.rules]
-    table([["KIND", "VALUE", "GOES TO"]] + rows)
+    table([[t("table.head.kind"), t("table.head.value"), t("table.head.goes_to")]] + rows)
     return code
