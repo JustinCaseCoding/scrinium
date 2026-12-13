@@ -67,7 +67,6 @@ scrinium/
       run_cmd.py, catalog_cmd.py, tool_cmd.py,
       tools_cmd.py, settings_cmd.py, help_cmd.py, output.py, shared.py
   docs/tool_api.md         <- the tool contract, in full
-  PROJECT.md               <- structure, debt and the task board
 ```
 
 The frame ships no tool of its own. A tool is a `.tool` package - a zip with
