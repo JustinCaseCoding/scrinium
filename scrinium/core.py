@@ -127,11 +127,13 @@ def _load(folder: str) -> Tool:
 
     try:
         spec = importlib.util.spec_from_file_location(
-            f"scrinium_tool_{tool.id}", init)
+            f"scrinium_tool_{tool.id}", init,
+            submodule_search_locations=[folder])
         if spec is None or spec.loader is None:
             tool.error = "kein Python-Modul"
             return tool
         module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
         spec.loader.exec_module(module)
     except Exception:
         tool.error = traceback.format_exc(limit=1).strip().splitlines()[-1]
