@@ -48,9 +48,6 @@ scrinium/          the frame
                    Windows-only platform bits (ctypes)
   icons.py         icon generation
 tools/
-  _downloadsorter/ bundled example tool
-    __init__.py    NAME, check(), start(), preview(), undo()
-    logic/rules.py the actual decision making
 ```
 
 **The honest structural debt:** tools keep their own logic and their own
