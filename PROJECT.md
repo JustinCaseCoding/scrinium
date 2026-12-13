@@ -204,7 +204,22 @@ Two things break the build if they are changed carelessly:
   The workflow uninstalls `setuptools` after installing, which is enough.
 
 Tests are not in the repository (`tests/` is ignored), so CI builds but runs no
-tests. A red suite therefore cannot block a release; only the build can.
+tests. A red suite therefore cannot block a release; only the build can. That gap
+is issue #23: either track `tests/` or keep the sentence above as the honest
+statement of what CI does not do.
+
+### What CI does not prove
+
+The exes in `v0.1.0-alpha.1` were compiled, not clicked. Issue #24 is the
+by-hand list for the first real Windows run: window opens without a console
+flash, `scrinium help`, `scrinium settings lang de`, `scrinium run dry`,
+`scrinium update check`, then `Scrinium-Setup.exe` install and uninstall, and a
+note of anything needing admin rights or writing outside `%LOCALAPPDATA%`.
+Issue #2 stays open until that list is done - the build is solved, the run is
+not.
+
+Both issues are on the board; every change here also updates issues and board,
+which is the standing rule of this repository.
 
 ---
 
