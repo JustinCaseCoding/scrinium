@@ -17,8 +17,6 @@ scrinium_preview.png
 Thumbs.db
 Desktop.ini
 .DS_Store
-# local project notes, not part of the repo
-.hermes.md
 # tests stay local, they are not part of the distributed repo
 tests/
 pytest.ini

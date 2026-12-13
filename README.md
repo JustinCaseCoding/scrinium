@@ -198,8 +198,6 @@ itself.
 Proof that a window was created: the WebView2 child process appears in
 `tasklist`. `MainWindowHandle` is always 0 with pywebview and proves nothing.
 
-Project-specific rules live in `.hermes.md`.
-
 ---
 
 ## Credits
