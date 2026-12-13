@@ -67,47 +67,58 @@ from .util import human_size, ts_iso
 MAX_PRINT = 500
 
 
+def _wanted_lang(argv: list[str], cfg: dict) -> str:
+    """Language before the parser runs, so --help shows the right words."""
+    for i, word in enumerate(argv):
+        if word == "--lang" and i + 1 < len(argv):
+            return argv[i + 1]
+        if word.startswith("--lang="):
+            return word.split("=", 1)[1]
+    return str(cfg.get("lang") or "en")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="scrinium",
-        description="Sort your downloads into category folders.",
-        epilog=("console subcommands: %s. "
-                "each one takes --json and --help on its own."
-                % ", ".join(commands.NAMES)),
+        description=i18n.t("cli.description"),
+        epilog=i18n.t("cli.epilog", names=", ".join(commands.NAMES)),
     )
     p.add_argument("--once", action="store_true",
-                   help="run one sort pass (default when no mode is given)")
+                   help=i18n.t("cli.once"))
     p.add_argument("--dry-run", action="store_true",
-                   help="only show what would happen, move nothing")
+                   help=i18n.t("cli.dry_run"))
     p.add_argument("--source", "-s", metavar="DIR",
-                   help="download folder (default: from config)")
+                   help=i18n.t("cli.source"))
     p.add_argument("--lang", choices=("de", "en"),
-                   help="language for rule names and messages")
+                   help=i18n.t("cli.lang"))
     p.add_argument("--min-age", type=int, metavar="SEC",
-                   help="only move files older than this many seconds")
+                   help=i18n.t("cli.min_age"))
     p.add_argument("--recursive", action="store_true",
-                   help="also sort files in subfolders")
+                   help=i18n.t("cli.recursive"))
     p.add_argument("--collide", choices=engine.COLLIDE_POLICIES,
-                   help="what to do when the target name is taken")
+                   help=i18n.t("cli.collide"))
     p.add_argument("--category", "-c", metavar="KEY", action="append",
-                   help="restrict to one category (repeatable)")
+                   help=i18n.t("cli.category"))
     p.add_argument("--json", action="store_true", dest="as_json",
-                   help="machine readable output")
+                   help=i18n.t("cli.json"))
     p.add_argument("--history", action="store_true",
-                   help="list recent runs and exit")
+                   help=i18n.t("cli.history"))
     p.add_argument("--undo", metavar="RUN_ID",
-                   help="undo a run by id and exit")
+                   help=i18n.t("cli.undo"))
     p.add_argument("--stats", action="store_true",
-                   help="print lifetime statistics and exit")
+                   help=i18n.t("cli.stats"))
     p.add_argument("--check-update", action="store_true", dest="check_update",
-                   help="check GitHub for a newer Scrinium release and exit")
+                   help=i18n.t("cli.check_update"))
     p.add_argument("--version", "-V", action="store_true",
-                   help="print version and exit")
+                   help=i18n.t("cli.version"))
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    cfg = cfg_mod.load_config()
+    lang = _wanted_lang(argv, cfg)
+    i18n.set_lang(lang)
     if argv and argv[0] in commands.NAMES:
         return commands.dispatch(argv)
     args = build_parser().parse_args(argv)
@@ -117,8 +128,7 @@ def main(argv: list[str] | None = None) -> int:
         out(f"Scrinium {VERSION}")
         return 0
 
-    cfg = cfg_mod.load_config()
-    lang = args.lang or cfg.get("lang", "en")
+    lang = args.lang or lang
     i18n.set_lang(lang)
     T = i18n.T(lang)
     hist = history.History(cfg_mod.cfg_dir())
@@ -134,8 +144,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         out(f"{T('history_runs')}: {len(entries)}")
         for e in entries:
-            flag = " (undo)" if e.undone else ""
-            out(f"  {e.run_id}  {e.when_h}  {e.count:>5} Dateien  "
+            flag = T("flag_undone") if e.undone else ""
+            out(f"  {e.run_id}  {e.when_h}  {e.count:>5} {T('unit_files')}  "
                   f"{e.bytes_h:>9}  {e.trigger}{flag}")
         return 0
 
@@ -183,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     if only:
         unknown = [k for k in only if not cat_mod.get(k)]
         if unknown:
-            err_out(f"unknown category: {', '.join(sorted(unknown))}")
+            err_out(T("unknown_category", names=", ".join(sorted(unknown))))
             return 2
 
     resolver = rules_mod.Resolver.from_config(cfg)
@@ -230,20 +240,21 @@ def main(argv: list[str] | None = None) -> int:
         }, indent=2, ensure_ascii=False))
         return 0 if not result.failed else 1
 
-    out(f"run_id: {entry.run_id}")
+    out(T("run_id_label", id=entry.run_id))
     out(T("status_done", count=len(result.moved), size=human_size(result.bytes_moved)))
     for item in result.moved[:MAX_PRINT]:
         arrow = f" -> {item.new_name}" if item.renamed else ""
         out(f"  {item.label:<18} {item.name}{arrow}  ({item.size_h})")
     if len(result.moved) > MAX_PRINT:
-        out(f"  ... +{len(result.moved) - MAX_PRINT} more")
+        out(T("more_files", count=len(result.moved) - MAX_PRINT))
     for src, err in result.failed:
         err_out(f"  ! {os.path.basename(src)}: {err}")
-    out(f"  (undo: scrinium --undo {entry.run_id})")
+    out(T("undo_hint", id=entry.run_id))
     return 0 if not result.failed else 1
 
 
 def _print_plan(plan: engine.Plan, lang: str) -> None:
+    T = i18n.T(lang)
     for key, count, size in plan.count_by_category:
         out(f"  {cat_mod.label(key, lang):<18} {count:>5}  {human_size(size):>9}")
     out()
@@ -251,13 +262,13 @@ def _print_plan(plan: engine.Plan, lang: str) -> None:
         arrow = f" -> {item.new_name}" if item.renamed else ""
         out(f"  {item.label:<18} {item.name}{arrow}  ({item.size_h})")
     if len(plan.moves) > MAX_PRINT:
-        out(f"  ... +{len(plan.moves) - MAX_PRINT} more")
+        out(T("more_files", count=len(plan.moves) - MAX_PRINT))
     if plan.skipped:
-        out(f"\n  skipped ({len(plan.skipped)}):")
+        out(T("plan_skipped_head", count=len(plan.skipped)))
         for s in plan.skipped[:MAX_PRINT]:
             out(f"    {s.name:<45} {s.reason}")
         if len(plan.skipped) > MAX_PRINT:
-            out(f"    ... +{len(plan.skipped) - MAX_PRINT} more")
+            out("    " + T("more_files", count=len(plan.skipped) - MAX_PRINT).lstrip())
 
 
 def run_cli(argv: list[str] | None = None) -> int:
