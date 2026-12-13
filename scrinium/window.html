@@ -555,6 +555,7 @@ body > div:first-child { border-radius: 16px; }
     </div>
   </div>
 
+  <script src="picker.js"></script>
   <script>
 (function () {
   'use strict';
@@ -1089,12 +1090,12 @@ body > div:first-child { border-radius: 16px; }
 
   function installTool() {
     if (!API) return renderLog('error', txt('notConnected'));
-    API.settings_install_tool_package().then(function (r) {
-      if (!r || r.cancelled) return renderLog('info', txt('add_tool.cancelled'));
-      renderLog(r.ok ? 'info' : 'error', r.message || txt('addTool'));
-      reload();
-    }).catch(function (e) {
-      renderLog('error', String(e));
+    ScriniumPicker.open({
+      api: API,
+      txt: txt,
+      pkgText: pkgText,
+      note: function (text) { renderLog('info', text); },
+      done: function () { reload(); }
     });
   }
 
@@ -1111,6 +1112,7 @@ body > div:first-child { border-radius: 16px; }
       });
     };
     document.addEventListener('click', closeMenu);
+
     var setBtn = document.getElementById('settingsBtn');
     if (setBtn) setBtn.onclick = function () {
       if (!API) return renderLog('error', txt('notConnected'));

@@ -313,6 +313,40 @@ def _settings_html() -> str:
     return ''
 
 
+def browse(path: str = '') -> dict:
+    """Lists a folder for the picker inside the window. Files are .tool only."""
+    start = os.path.expanduser(path or '~')
+    folder = os.path.abspath(start)
+    if not os.path.isdir(folder):
+        folder = os.path.expanduser('~')
+
+    entries = []
+    try:
+        with os.scandir(folder) as scan:
+            for item in scan:
+                if item.name.startswith('.'):
+                    continue
+                if item.is_dir():
+                    entries.append({'name': item.name, 'dir': True,
+                                    'path': item.path, 'size': 0})
+                elif item.name.lower().endswith('.tool'):
+                    try:
+                        size = item.stat().st_size
+                    except OSError:
+                        size = 0
+                    entries.append({'name': item.name, 'dir': False,
+                                    'path': item.path, 'size': size})
+    except OSError:
+        return {'ok': False, 'message': texts.say('picker.unreadable'),
+                'path': folder, 'entries': [], 'parent': ''}
+
+    entries.sort(key=lambda row: (not row['dir'], str(row['name']).lower()))
+    parent = os.path.dirname(folder)
+    return {'ok': True, 'path': folder,
+            'parent': parent if parent != folder else '',
+            'home': os.path.expanduser('~'), 'entries': entries}
+
+
 def choose_tool_package() -> str:
     """Opens the file dialog and returns the chosen path."""
     import logging
