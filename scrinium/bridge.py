@@ -52,7 +52,8 @@ def _read_state() -> dict:
     STATE['settings'] = {'language': cfg.language,
                          'downloads_folder': cfg.downloads_folder,
                          'tools_enabled': cfg.tools_enabled,
-                         'auto_apply': bool(cfg.downloads_auto_apply)}
+                         'auto_apply': bool(cfg.downloads_auto_apply),
+                         'texts': ui_texts(cfg.language)}
     return STATE
 
 
@@ -158,10 +159,14 @@ def _tool_folders(w) -> list:
     return folders
 
 
-def settings_texts(lang: str) -> dict:
+def ui_texts(lang: str) -> dict:
+    """Every text the window and the settings page may show."""
     texts.set_language(lang)
-    return {k: texts.say(k) for k in texts.all_keys()
-            if k.startswith('settings.')}
+    return {k: texts.say(k) for k in texts.all_keys()}
+
+
+def settings_texts(lang: str) -> dict:
+    return ui_texts(lang)
 
 
 def settings_read() -> dict:
@@ -368,7 +373,7 @@ def open_settings() -> str:
 
     from .window import _bg_color, bridge_api, round_later
 
-    title = texts.say('settings.title') or 'Einstellungen'
+    title = texts.say('settings.title')
 
     html = _settings_html()
     if not html:
@@ -570,7 +575,7 @@ def catalog_install(ident: str) -> dict:
 
     entry = next((row for row in rows if row['id'] == ident), None)
     if entry is None:
-        return {'ok': False, 'message': 'UNBEKANNT', 'entries': rows}
+        return {'ok': False, 'message': 'unknown_tool', 'entries': rows}
 
     folder = tempfile.mkdtemp(prefix='scrinium_catalog_')
     path = os.path.join(folder, entry['asset'])
