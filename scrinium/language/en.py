@@ -128,6 +128,7 @@ TEXTS = {
     "downloadsorter.undo_done": "Moved {count} file(s) back.",
     "error.bad_format": "'{name}' returned the wrong format.",
     "error.cannot_start": "cannot start: {msg}",
+    "error.check_crashed": "check() crashed: {msg}",
     "error.crashed": "'{name}' crashed: {msg}",
     "error.generic": "Something went wrong: {reason}",
     "error.no_folder": "folder not found: {dir}",

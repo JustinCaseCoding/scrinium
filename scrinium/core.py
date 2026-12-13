@@ -64,8 +64,8 @@ class Tool:
             return True, ""
         try:
             result = check_fn()
-        except Exception:
-            return False, "check() ist abgestuerzt"
+        except Exception as exc:
+            return False, i18n.t("error.check_crashed", msg=exc)
         if isinstance(result, tuple) and len(result) == 2:
             return bool(result[0]), str(result[1])
         return bool(result), ""
