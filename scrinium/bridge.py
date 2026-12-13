@@ -496,7 +496,7 @@ def choose_tool_package() -> str:
 
     wins = list(webview.windows)
     win = wins[-1] if wins else _window()
-    logging.info('dialog: %s Fenster, nutze %r', len(wins),
+    logging.info('dialog: %s windows open, using %r', len(wins),
                  getattr(win, 'title', None))
     if win is None:
         return ''
@@ -504,9 +504,10 @@ def choose_tool_package() -> str:
     try:
         chosen = win.create_file_dialog(
             webview.FileDialog.OPEN, allow_multiple=False,
-            file_types=('Werkzeugpakete (*.tool;*.tol)', 'Alle Dateien (*.*)'))
+            file_types=(texts.say('dialog.tool_packages'),
+                        texts.say('dialog.all_files')))
     except Exception:
-        logging.exception('dialog: Auswahl fehlgeschlagen')
+        logging.exception('dialog: the choice failed')
         return ''
     logging.info('dialog: Ergebnis %r', chosen)
 

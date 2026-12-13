@@ -1,17 +1,17 @@
 @echo off
 rem Scrinium starter.
 rem
-rem Reihenfolge:
-rem   1. Scrinium.exe neben dieser Datei          (installiert / entpackt)
-rem   2. dist\Scrinium.exe                        (aus dem Quellcode gebaut)
-rem   3. pythonw.exe + main.pyw                   (Python im PATH noetig)
+rem order:
+rem   1. Scrinium.exe next to this file           (installed / unpacked)
+rem   2. dist\Scrinium.exe                        (built from source)
+rem   3. pythonw.exe + main.pyw                   (python on PATH required)
 rem
-rem Ohne Fenster in der Konsole: start "" statt Aufruf.
+rem no console window: start "" instead of calling it directly.
 setlocal
 cd /d "%~dp0"
 
-rem Leer, weil ein global gesetzter Agenten-Pfad PyInstaller beim Bauen
-rem ein fremdes cffi einpackt und die fertige EXE dann abstuerzt.
+rem empty on purpose: an agent path in the global PATH makes pyinstaller
+rem bundle a foreign cffi and the exe crashes.
 set "PYTHONPATH="
 
 if exist "Scrinium.exe" (
@@ -24,7 +24,7 @@ if exist "dist\Scrinium.exe" (
     exit /b
 )
 
-rem Kein fertiges Programm: Python starten und den Quellcode nehmen.
+rem nothing built yet: run python on the source.
 set "PYW=%LOCALAPPDATA%\Programs\Python\Python312\pythonw.exe"
 if exist "%PYW%" (
     start "" "%PYW%" "%~dp0main.pyw"
@@ -37,7 +37,7 @@ if %ERRORLEVEL%==0 (
     exit /b
 )
 
-echo Kein Scrinium gefunden und kein Python installiert.
-echo Baue es mit build.bat, oder installiere es mit Scrinium-Setup.exe.
+echo No Scrinium found and no python installed.
+echo Build it with build.bat, or install it with Scrinium-Setup.exe.
 pause
 exit /b 1

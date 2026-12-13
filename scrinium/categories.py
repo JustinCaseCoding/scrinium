@@ -176,14 +176,6 @@ for _cat in CATEGORIES:
         elif prior != _cat.key:
             CONFLICTING_EXTS[_ext] = (prior, _cat.key)
 
-LEGACY_FOLDERS = {
-    "image": "Bilder",
-    "doc": "Dokumente",
-    "music": "Musik",
-    "video": "Videos",
-    "app": "Anwendungen",
-}
-
 
 def get(key: str) -> Category | None:
     return BY_KEY.get(str(key or "").strip())
