@@ -230,21 +230,59 @@ def _tools_base() -> str:
     return os.path.join(settings_mod.config_dir(), "tools")
 
 
+def _own_version(source: str) -> str:
+    try:
+        with open(os.path.join(source, "tool.json"), encoding="utf-8") as fh:
+            return str(json.load(fh).get("version") or "1.0.0")
+    except (OSError, ValueError):
+        return "1.0.0"
+
+
 def tools_main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
         prog="scrinium tools",
         description="List, install, remove, enable or disable tools.",
     )
     p.add_argument("action", nargs="?", default="list",
-                   choices=("list", "install", "remove", "enable", "disable"))
+                   choices=("list", "install", "pack", "remove",
+                            "enable", "disable"))
     p.add_argument("target", nargs="?",
-                   help="package path for install, tool id otherwise")
+                   help="package path for install, folder for pack, "
+                        "tool id otherwise")
+    p.add_argument("--out", help="with pack: where to write the .tool file")
+    p.add_argument("--version",
+                   help="with pack: version written into the manifest "
+                        "(default: the one in tool.json)")
     p.add_argument("--purge", action="store_true",
                    help="with remove: also delete the tool folder")
     p.add_argument("--json", action="store_true", dest="as_json")
     args = p.parse_args(argv)
 
     cfg = settings_mod.Settings.load()
+
+    if args.action == "pack":
+        if not args.target:
+            err_out("pack needs a tool folder")
+            return 2
+        source = os.path.abspath(os.path.expanduser(args.target))
+        if not os.path.isdir(source):
+            err_out(f"no such folder: {source}")
+            return 2
+        name = os.path.basename(source.rstrip(os.sep)).lstrip("_")
+        target_file = args.out or os.path.join(os.getcwd(), f"{name}.tool")
+        written = package.pack(source, target_file,
+                               args.version or _own_version(source))
+        ok, message, manifest = package.check(written)
+        if not ok:
+            err_out(f"packed file is broken: {message}")
+            return 1
+        if args.as_json:
+            out(json.dumps({"path": written, "manifest": manifest},
+                           indent=2, ensure_ascii=False))
+        else:
+            out(f"packed {manifest.get('id')} {manifest.get('version')} "
+                f"to {written}")
+        return 0
 
     if args.action == "list":
         rows = _summary(cfg)["tools"]
