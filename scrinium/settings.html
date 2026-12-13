@@ -488,6 +488,7 @@ body > div:first-child { border-radius: 16px; }
     </main>
   </div>
 
+  <script src="picker.js"></script>
   <script>
 (function () {
   'use strict';
@@ -762,9 +763,11 @@ body > div:first-child { border-radius: 16px; }
       document.addEventListener('click', closeMenu);
       var addBtn = document.getElementById('settingsAddToolBtn');
       if (addBtn) addBtn.onclick = function () {
-        api.settings_install_tool_package().then(function (r) {
-          if (r && r.message && !r.ok) { window.alert(pkgMessage(r.message)); }
-          load();
+        ScriniumPicker.open({
+          api: api,
+          txt: txt,
+          pkgText: pkgMessage,
+          done: function () { load(); }
         });
       };
       var catBtn = document.getElementById('settingsCatalogBtn');

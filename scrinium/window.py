@@ -207,6 +207,12 @@ def bridge_api():
         def settings_pick_tool_folder(self):
             return bridge.choose_tool_folder()
 
+        def browse(self, path=''):
+            return bridge.browse(str(path or ''))
+
+        def install_package(self, path):
+            return bridge.install_tool_package(str(path))
+
         def settings_install_tool_package(self):
             path = bridge.choose_tool_package()
             if not path:
