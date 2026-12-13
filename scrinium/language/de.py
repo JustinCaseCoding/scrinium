@@ -5,7 +5,7 @@ TEXTS = {
     "accent": "Akzentfarbe",
     "accent_custom": "Eigene Farbe…",
     "action.dismiss": "Verstanden",
-    "addToolCancelled": "Kein Paket ausgewaehlt.",
+    "add_tool.cancelled": "Kein Paket ausgewählt.",
     "appearance": "🎨 Aussehen",
     "apply": "✅ Ausführen",
     "auto": "🤖 Automatisch sortieren",

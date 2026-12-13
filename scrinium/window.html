@@ -608,7 +608,7 @@ body > div:first-child { border-radius: 16px; }
       undo: 'Rückgängig',
       notConnected: 'Keine Verbindung zum Python-Kern.',
       settingsFailed: 'Einstellungen liessen sich nicht oeffnen.',
-      addToolCancelled: 'Kein Paket ausgewählt.',
+      add_tool.cancelled: 'Kein Paket ausgewählt.',
       'error.no_tool': 'Kein Werkzeug ausgewählt.',
       'error.tool_off': 'Dieses Werkzeug ist ausgeschaltet.',
       'error.not_ready': 'Dieses Werkzeug ist noch nicht bereit.'
@@ -634,7 +634,7 @@ body > div:first-child { border-radius: 16px; }
       undo: 'Undo',
       notConnected: 'Not connected to Python core.',
       settingsFailed: 'Settings could not be opened.',
-      addToolCancelled: 'No package selected.',
+      add_tool.cancelled: 'No package selected.',
       'error.no_tool': 'No tool selected.',
       'error.tool_off': 'This tool is switched off.',
       'error.not_ready': 'This tool is not ready yet.'
@@ -1014,7 +1014,7 @@ body > div:first-child { border-radius: 16px; }
   function installTool() {
     if (!API) return renderLog('error', txt('notConnected'));
     API.settings_install_tool_package().then(function (r) {
-      if (!r || r.cancelled) return renderLog('info', txt('addToolCancelled'));
+      if (!r || r.cancelled) return renderLog('info', txt('add_tool.cancelled'));
       renderLog(r.ok ? 'info' : 'error', r.message || txt('addTool'));
       reload();
     }).catch(function (e) {
