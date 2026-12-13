@@ -1,0 +1,125 @@
+"""`scrinium run`: start one tool or every enabled one."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from .. import runner
+from .. import settings as settings_mod
+
+from .output import err_out, out
+from .shared import _one_line, _resolve_installed, _tool_id
+
+
+
+def run_main(argv: list[str]) -> int:
+    p = argparse.ArgumentParser(
+        prog="scrinium run",
+        description="Run one tool or every enabled tool.",
+        epilog="run dry            show what every enabled tool would do\n"
+               "        run scr_downloads  run one tool\n"
+               "        run dry scr_downloads  preview one tool",
+    )
+    p.add_argument("words", nargs="*", metavar="[dry] [ID] [action=KEY]")
+    p.add_argument("--json", action="store_true", dest="as_json")
+    args = p.parse_args(argv)
+
+    dry = False
+    tool_id = ""
+    pairs: dict = {}
+    for word in args.words:
+        word = str(word)
+        if word in ("dry", "--dry", "--dry-run"):
+            dry = True
+            continue
+        if "=" in word:
+            key, _sep, raw = word.partition("=")
+            pairs[key.strip()] = raw
+            continue
+        if tool_id:
+            err_out(f"one tool at a time: {tool_id} and {word}")
+            return 2
+        tool_id = word
+
+    cfg = settings_mod.Settings.load()
+
+    if tool_id:
+        entry = _resolve_installed(cfg, tool_id)
+        if entry is None:
+            err_out(f"not installed: {tool_id}")
+            return 2
+        picks = [entry]
+    else:
+        picks = [e for e in cfg.own_tools if cfg.tool_is_enabled(_tool_id(e))]
+        if not picks:
+            err_out("no enabled tools")
+            err_out("see: scrinium catalog list")
+            return 1
+
+    plan = []
+    problems = []
+    for entry in picks:
+        name = _tool_id(entry)
+        tool = runner.load(name)
+        if tool is None:
+            problems.append({"id": name, "error": "tool folder is gone"})
+            continue
+        pending = dict(pairs)
+        action, call_args = "start", []
+        if "action" in pending:
+            action, call_args = "run_action", [str(pending.pop("action"))]
+        elif dry and runner.supports(tool, "preview"):
+            action = "preview"
+        if not runner.supports(tool, action):
+            problems.append({"id": name, "error": f"tool has no {action}()"})
+            continue
+        schema = runner.declared_settings(tool)
+        kwargs = {}
+        if runner.takes_kwargs(tool, action):
+            kwargs = {k: v for k, v in runner.read_settings(tool, name).items()
+                      if k in schema}
+            kwargs.update({k: pending.pop(k) for k in list(pending)
+                           if k in schema})
+        if pending:
+            problems.append({"id": name,
+                             "error": "unknown setting: "
+                                      + ", ".join(sorted(pending))})
+            continue
+        plan.append((name, tool, action, call_args, kwargs))
+
+    if problems:
+        if args.as_json:
+            out(json.dumps({"dry": dry, "error": "bad_request",
+                            "problems": problems},
+                           indent=2, ensure_ascii=False))
+        else:
+            for item in problems:
+                err_out(f"  {item['id']}: {item['error']}")
+        return 2
+
+    results = []
+    code = 0
+    if not args.as_json:
+        head = "Dry run - nothing is changed" if dry else "Run"
+        out(f"{head}: {len(plan)} tool" + ("" if len(plan) == 1 else "s"))
+        out()
+
+    for name, tool, action, call_args, kwargs in plan:
+        result = runner.call(tool, action, call_args, kwargs, dry=dry)
+        good = bool(result.get("ok"))
+        text = _one_line(runner.describe(result))
+        pairs_out = [{"label": label, "key": key}
+                     for label, key in runner.actions(result)]
+        results.append({"id": name, "action": action, "ok": good,
+                        "text": text, "actions": pairs_out})
+        if not good and code == 0:
+            code = 1
+        if not args.as_json:
+            out(f"  {name:<20} {'ok' if good else 'failed':<8} {text}")
+            for item in pairs_out:
+                out(f"  {'':<20} {'':<8} [{item['key']}] {item['label']}")
+
+    if args.as_json:
+        out(json.dumps({"dry": dry, "tools": results},
+                       indent=2, ensure_ascii=False))
+    return code
