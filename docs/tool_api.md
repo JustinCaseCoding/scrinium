@@ -13,12 +13,12 @@ the host beyond `scrinium.texts`.
 | `<config dir>/tools/<id>/` | installed from the catalogue, or added by hand |
 
 The folder name is the id, case does not matter. A leading underscore is
-dropped, so `tools/_downloadsorter` has the id `downloadsorter`.
+dropped, so `tools/_example` has the id `example`.
 
 ## The module
 
 ```python
-NAME = "Download Sorter"   # optional, shown in the window
+NAME = "My Tool"           # optional, shown in the window
 BETA = False               # optional, marks the tool as beta
 
 def check() -> tuple[bool, str]: ...
@@ -44,7 +44,7 @@ Returns a dict:
 
 ```python
 {
-    "text": "Sorted 12 files.",      # required, non-empty
+    "text": "Finished 12 items.",    # required, non-empty
     "actions": [("Undo", "run-42")], # optional, (label, key) pairs
     "data": {"moved": 12},           # optional, free for your own use
     "error": False,                  # optional
@@ -84,7 +84,7 @@ def say(key: str, **tokens) -> str:
     from scrinium import texts
     return texts.say(key, **tokens)
 
-say("downloadsorter.done", count=12)
+say("example.done", count=12)
 ```
 
 Every key lives in `scrinium/language/en.py` and `de.py`, prefixed with
@@ -97,8 +97,8 @@ code stay english and lowercase.
 `SCR_index` is a json catalog of tool repos:
 
 ```json
-{"tools": [{"id": "downloadsorter", "name": "Download Sorter",
-            "repo": "owner/repo", "asset": "tool.zip"}]}
+{"tools": [{"id": "example", "name": "Example Tool",
+            "repo": "owner/repo", "asset": "example.tool"}]}
 ```
 
 Install accepts the id, the full `owner/repo` or only the repo name, in

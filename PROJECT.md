@@ -9,9 +9,11 @@ Status: 12 December 2026, version 2.0.0.
 
 ## What this is
 
-A download folder sorter that never acts blindly. It shows the plan first,
+A frame for small tools that never act blindly. It shows the plan first,
 moves on click, journals every move, and can undo a whole run. Everything
-happens locally; no file, name or path ever leaves the machine.
+happens locally; no file, name or path ever leaves the machine. Scrinium is
+the host: which tools it runs is a matter of what is installed, not of what
+Scrinium is.
 
 Two surfaces, one engine: a pywebview window for normal use, and a headless
 CLI for cron jobs and scripts.
@@ -46,22 +48,23 @@ scrinium/          the frame
                    Windows-only platform bits (ctypes)
   icons.py         icon generation
 tools/
-  _downloadsorter/ the first tool
+  _downloadsorter/ bundled example tool
     __init__.py    NAME, check(), start(), preview(), undo()
     logic/rules.py the actual decision making
 ```
 
-**The honest structural debt:** there are two sort cores. The window uses
-`tools/_downloadsorter/` (8 categories, journal `laeufe.json`). The CLI uses
-`engine.py` (17 categories, journal `history.jsonl`). They share neither
-configuration nor undo history. Unifying them is the largest open task.
+**The honest structural debt:** tools keep their own logic and their own
+journal inside the tool folder; the old flat cli still runs the built-in
+`engine.py` with its own journal in `history.jsonl`. They share neither
+configuration nor undo history. Moving the cli onto the tool contract is the
+largest open task.
 
 ---
 
 ## Tool contract
 
 ```python
-NAME = "Download Sorter"
+NAME = "My Tool"
 
 def check() -> tuple[bool, str]   # may I start?
 def start() -> dict               # always {"text", "actions", "data"}
@@ -69,7 +72,7 @@ def preview() -> dict             # what I would do, moves nothing
 ```
 
 The frame renders `text`, turns `actions` into buttons, and knows nothing
-about sorting. Every status the frame reports is a named code, never a
+about what a tool does. Every status the frame reports is a named code, never a
 sentence: `unsafe_path`, `file_not_allowed`, `no_manifest`, `no_tool`,
 `incomplete_manifest`, `already_installed`, `unreadable`, `ok`.
 
@@ -81,7 +84,7 @@ sentence: `unsafe_path`, `file_not_allowed`, `no_manifest`, `no_tool`,
 |---|---|---|
 | `scrinium` | the app | public |
 | `SCR_index` | `catalog.json` plus the shared tool README template | public |
-| `SCR_downloads` | the Downloads-Sortierer tool, release asset `downloadsorter.tool` | public |
+| `SCR_downloads` | one tool repository, release asset `<id>.tool` | public |
 | `SCR_screenshots` | screenshots | public, no code yet |
 
 All four were private or partly private for a while; all are public again as
