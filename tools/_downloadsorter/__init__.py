@@ -14,7 +14,7 @@ from logic.rules import (  # noqa: E402
     Run,
     CATEGORIES,
 )
-NAME = "Downloads-Sortierer"
+NAME = "Download Sorter"
 BETA = False
 
 
@@ -65,7 +65,6 @@ def start() -> dict:
     }
 
 
-starte = start
 
 
 def preview() -> dict:

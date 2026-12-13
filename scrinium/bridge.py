@@ -313,7 +313,7 @@ def preview(wid: str) -> dict:
         if not isinstance(raw, dict):
             return {'files': [], 'checked': 0}
         files = []
-        for d in (raw.get('files') or raw.get('dateien') or [])[:200]:
+        for d in (raw.get('files') or [])[:200]:
             if not isinstance(d, dict):
                 continue
             files.append({'name': str(d.get('name', '')),
