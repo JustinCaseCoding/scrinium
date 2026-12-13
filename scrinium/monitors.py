@@ -4,6 +4,8 @@ from __future__ import annotations
 import ctypes
 from ctypes import wintypes
 
+from . import i18n
+
 
 class _MonitorInfo(ctypes.Structure):
     _fields_ = [
@@ -127,9 +129,10 @@ def start_on_second_monitor(width: int, height: int) -> tuple[int, int]:
 
 if __name__ == "__main__":
     screens = all_monitors()
-    print(f"{len(screens)} Monitor(e)")
+    print(i18n.t("monitor.count", count=len(screens)))
     for i, m in enumerate(screens, 1):
         x, y, r, b = m["work"]
-        print(f"  {i} {'PRIMÄR' if m['primary'] else 'sekundär'}: "
-              f"({x}, {y}) bis ({r}, {b}) = {r - x} x {b - y}")
+        role = i18n.t("monitor.primary" if m["primary"]
+                      else "monitor.secondary")
+        print(f"{role}: ({x}, {y}) - ({r}, {b}) = {r - x} x {b - y}")
     print(f"Testfenster 1280x820 -> {start_on_second_monitor(1280, 820)}")

@@ -235,7 +235,8 @@ class Resolver:
 
     def classify(self, filename: str) -> Classification:
         if is_protected(filename):
-            return Classification(None, "System-/Shortcut-Datei", "protected", skip=True)
+            return Classification(None, i18n.T(self.lang)("rule.protected"),
+                                  "protected", skip=True)
         key, source, reason, skip = self.category_of(filename)
         if skip:
             return Classification(None, reason, source, skip=True)

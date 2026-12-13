@@ -7,28 +7,10 @@ import sys
 import threading
 
 from . import bridge
+from . import errorpage
+from . import i18n
 
-ERROR_HTML = """<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
-<title>Scrinium</title>
-<style>
-  body { font-family: system-ui, "Segoe UI", "Cantarell", "Noto Sans", sans-serif; background: #141218;
-         color: #e6e1e5; display: grid; place-items: center; height: 100vh;
-         margin: 0; padding: 2rem; box-sizing: border-box; }
-  .card { max-width: 620px; text-align: center; }
-  h1 { font-size: 30px; margin: 0 0 1rem; }
-  p { font-size: 18px; line-height: 1.6; color: #cac4d0; margin: 0 0 1rem; }
-  code { background: #2b2930; padding: .3rem .6rem; border-radius: 6px;
-         font-size: 16px; color: #a8c7fa; }
-  .small { font-size: 15px; color: #938f99; margin-top: 1.5rem; }
-</style></head><body><div class="card">
-  <h1>Scrinium braucht eine Komponente</h1>
-  <p>Scrinium nutzt die Windows-Webansicht, um seine Oberfläche zu zeichnen.
-     Auf diesem Rechner fehlt sie.</p>
-  <p>Du kannst sie kostenlos nachinstallieren, danach startet Scrinium ohne
-     Neustart.</p>
-  <p class="small">Das Sortieren läuft auch ohne Fenster:<br>
-     <code>scrinium --once</code></p>
-</div></body></html>"""
+
 
 
 def _html_path() -> str:
@@ -92,7 +74,7 @@ def start(x: int | None = None, y: int | None = None,
         missing = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                "_fehlt.html")
         with open(missing, "w", encoding="utf-8") as fh:
-            fh.write(ERROR_HTML)
+            fh.write(errorpage.build(i18n.get_lang()))
         html = missing
 
     api = bridge_api()

@@ -5,6 +5,8 @@ import os
 import sys
 import threading
 
+from . import i18n
+
 IS_WINDOWS = os.name == "nt"
 
 if IS_WINDOWS:
@@ -270,12 +272,12 @@ class TrayIcon:
     def _show_menu(self):
         h = ctypes.windll.user32
         menu = h.CreatePopupMenu()
-        h.AppendMenuW(menu, self.MF_STRING, self.ID_OPEN, "Scrinium öffnen")
-        h.AppendMenuW(menu, self.MF_STRING, self.ID_SORT, "Jetzt sortieren")
+        h.AppendMenuW(menu, self.MF_STRING, self.ID_OPEN, i18n.t("tray.open"))
+        h.AppendMenuW(menu, self.MF_STRING, self.ID_SORT, i18n.t("tray.sort_now"))
         checked = 0x0008 if is_autostart_enabled() else 0
         h.AppendMenuW(menu, self.MF_STRING | checked, self.ID_AUTOSTART,
-                      "Mit Windows starten")
-        h.AppendMenuW(menu, self.MF_STRING, self.ID_QUIT, "Beenden")
+                      i18n.t("tray.autostart"))
+        h.AppendMenuW(menu, self.MF_STRING, self.ID_QUIT, i18n.t("tray.quit"))
         h.SetForegroundWindow(self._hwnd)
         cmd = h.TrackPopupMenu(
             menu, self.TPM_RIGHTBUTTON | self.TPM_RETURNCMD, -1, -1, 0, None, None)

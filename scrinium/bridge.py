@@ -372,11 +372,10 @@ def open_settings() -> str:
 
     html = _settings_html()
     if not html:
-        print('Scrinium: settings.html nicht gefunden - '
-              'Einstellungen nicht verfuegbar.')
+        print(texts.say("bridge.no_settings"))
         return ''
     if _window() is None:
-        print('Scrinium: kein Hauptfenster - Einstellungen nicht moeglich.')
+        print(texts.say("bridge.no_window"))
         return ''
 
     try:
@@ -386,7 +385,7 @@ def open_settings() -> str:
             background_color=_bg_color())
         round_later()
     except Exception as e:
-        print(f'Scrinium: Einstellungen konnten nicht oeffnen ({e}).')
+        print(texts.say("bridge.settings_error", err=e))
         return ''
     return 'open'
 
