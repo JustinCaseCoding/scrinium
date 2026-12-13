@@ -419,8 +419,12 @@ body > div:first-child { border-radius: 16px; }
           </nav>
         </div>
 
-        <!-- Bottom Action: + Add Tool (.tool) -->
+        <!-- Bottom Actions: catalogue + add .tool -->
         <div class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
+          <button id="sidebarCatalogueBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant transition-opacity duration-state-change ease-state-change hover:opacity-90">
+            <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            <span data-design-text-token="label-lg" data-i18n="settings.catalog"></span>
+          </button>
           <button id="sidebarAddToolBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
             <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             <span data-design-text-token="label-lg" data-i18n="settings.add_tool"></span>
@@ -441,12 +445,32 @@ body > div:first-child { border-radius: 16px; }
               <p data-design-text-token="body-md" data-i18n="window.no_tools_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md text-pretty"></p>
             </div>
             <footer class="pt-gutter-sm flex flex-col items-center gap-gutter-sm">
+              <button id="emptyCatalogueBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant hover:opacity-90">
+                <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                <span data-design-text-token="label-lg" data-i18n="window.catalogue_browse"></span>
+              </button>
               <button id="emptyAddToolBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90">
                 <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 <span data-design-text-token="label-lg" data-i18n="settings.add_tool"></span>
               </button>
             </footer>
           </article>
+        </section>
+
+        <!-- State C: Catalogue -->
+        <section id="catalogueView" class="hidden flex-1 flex flex-col gap-gutter-md min-h-0">
+          <div class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <h1 data-design-text-token="headline-md" data-i18n="settings.catalog" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"></h1>
+              <p data-design-text-token="body-md" data-i18n="settings.catalog_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty"></p>
+            </div>
+            <button id="catalogueReloadBtn" type="button" class="shrink-0 inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant hover:opacity-90">
+              <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>
+              <span data-design-text-token="label-lg" data-i18n="settings.catalog_load"></span>
+            </button>
+          </div>
+          <div id="catalogueNote" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></div>
+          <div id="catalogueList" class="hidden flex-1 min-h-0 overflow-y-auto rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant"></div>
         </section>
 
         <!-- State B: Tool Selected -->
@@ -612,6 +636,7 @@ body > div:first-child { border-radius: 16px; }
   var API = null;
   var STATE = { tools: [], settings: {}, preview: null, result: null };
   var SELECTED = null;
+  var VIEW = 'auto';
 
   function lang() {
     return (STATE.settings && STATE.settings.language === 'de') ? 'de' : 'en';
@@ -770,6 +795,7 @@ body > div:first-child { border-radius: 16px; }
         : 'bg-light-surface-container-low dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high');
       card.onclick = function () {
         SELECTED = t.id;
+        VIEW = 'auto';
         STATE.result = null;
         renderSidebar();
         loadPreview();
@@ -835,7 +861,15 @@ body > div:first-child { border-radius: 16px; }
   function renderSelectedTool() {
     var emptyView = document.getElementById('emptyStateView');
     var toolView = document.getElementById('toolSelectedView');
+    var catView = document.getElementById('catalogueView');
     var tool = currentTool();
+    if (catView && VIEW === 'catalogue') {
+      if (emptyView) emptyView.classList.add('hidden');
+      if (toolView) toolView.classList.add('hidden');
+      catView.classList.remove('hidden');
+      return;
+    }
+    if (catView) catView.classList.add('hidden');
     if (!tool) {
       if (emptyView) emptyView.classList.remove('hidden');
       if (toolView) toolView.classList.add('hidden');
@@ -972,6 +1006,87 @@ body > div:first-child { border-radius: 16px; }
     API.state().then(applyState);
   }
 
+  function pkgText(code) {
+    if (!code) return '';
+    return txt('error.package.' + code);
+  }
+
+  function renderCatalogue(data) {
+    var list = document.getElementById('catalogueList');
+    var note = document.getElementById('catalogueNote');
+    if (!list) return;
+    list.innerHTML = '';
+    list.classList.add('hidden');
+    if (!data || !data.ok) {
+      if (note) note.textContent = txt('settings.catalog_error').replace('{reason}', pkgText((data && data.message) || ''));
+      return;
+    }
+    var rows = data.entries || [];
+    if (!rows.length) {
+      if (note) note.textContent = txt('settings.catalog_empty');
+      return;
+    }
+    if (note) note.textContent = txt('settings.catalog_hint');
+    rows.forEach(function (entry) {
+      var row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-sm';
+
+      var left = document.createElement('div');
+      left.className = 'min-w-0';
+      var title = document.createElement('div');
+      title.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface truncate';
+      title.textContent = entry.name + (entry.version ? ' ' + entry.version : '');
+      left.appendChild(title);
+      if (entry.description) {
+        var desc = document.createElement('div');
+        desc.className = 'text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+        desc.textContent = entry.description;
+        left.appendChild(desc);
+      }
+      var source = document.createElement('div');
+      source.className = 'text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
+      source.textContent = txt('settings.catalog_source').replace('{repo}', entry.repo);
+      left.appendChild(source);
+      row.appendChild(left);
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'shrink-0 rounded-full px-gutter-md py-gutter-xs border font-label text-label-lg ' + (entry.installed
+        ? 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+        : 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary cursor-pointer');
+      btn.textContent = entry.installed ? txt('settings.catalog_installed') : txt('settings.catalog_install');
+      btn.disabled = !!entry.installed;
+      btn.onclick = function () {
+        if (!API || btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = txt('settings.catalog_running');
+        API.settings_catalog_install(entry.id).then(function (res) {
+          if (res && res.message && !res.ok) renderLog('error', pkgText(res.message));
+          reload();
+          return API.settings_catalog_read().then(renderCatalogue);
+        }).catch(function (e) {
+          renderLog('error', String(e));
+          btn.disabled = false;
+          btn.textContent = txt('settings.catalog_install');
+        });
+      };
+      row.appendChild(btn);
+      list.appendChild(row);
+    });
+    list.classList.remove('hidden');
+  }
+
+  function showCatalogue() {
+    VIEW = 'catalogue';
+    renderSelectedTool();
+    var note = document.getElementById('catalogueNote');
+    if (note) note.textContent = txt('settings.catalog_running');
+    if (!API) return;
+    API.settings_catalog_read().then(renderCatalogue).catch(function (e) {
+      renderCatalogue({ ok: false, message: String(e) });
+    });
+  }
+
   function installTool() {
     if (!API) return renderLog('error', txt('notConnected'));
     API.settings_install_tool_package().then(function (r) {
@@ -1013,6 +1128,13 @@ body > div:first-child { border-radius: 16px; }
     ['sidebarAddToolBtn', 'emptyAddToolBtn'].forEach(function (id) {
       var b = document.getElementById(id);
       if (b) b.onclick = installTool;
+    });
+    ['sidebarCatalogueBtn', 'emptyCatalogueBtn', 'catalogueReloadBtn'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.onclick = function () {
+        if (!API) return renderLog('error', txt('notConnected'));
+        showCatalogue();
+      };
     });
   }
 
