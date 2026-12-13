@@ -35,6 +35,8 @@ class Settings:
 
     language: str = "de"
 
+    theme: str = "system"
+
     tools_enabled: dict = field(default_factory=dict)
 
     downloads_folder: str = ""
@@ -94,10 +96,10 @@ class Settings:
     def tool_add(self, path: str) -> str:
         path = str(path or "").strip()
         if not path:
-            return "ORDNER FEHLT"
+            return "missing_folder"
         path = os.path.abspath(path)
         if not os.path.isdir(path):
-            return "ORDNER FEHLT"
+            return "missing_folder"
         init = os.path.join(path, "__init__.py")
         if not os.path.isfile(init):
             return "no_tool"
