@@ -429,7 +429,8 @@ def tool_main(argv: list[str]) -> int:
     )
     p.add_argument("target", help="tool id")
     p.add_argument("action", nargs="?", default="check",
-                   choices=("check", "start", "preview", "undo", "history"))
+                   help="any function of the tool, usually check, start, "
+                        "preview, history or undo")
     p.add_argument("--json", action="store_true", dest="as_json")
     p.add_argument("args", nargs=argparse.REMAINDER,
                    help="extra arguments passed to the tool")
