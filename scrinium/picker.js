@@ -30,7 +30,7 @@
     var root = el('div', 'hidden fixed inset-0 z-[120] items-center justify-center bg-black/60 backdrop-blur-sm');
     root.id = 'pickerOverlay';
 
-    var card = el('div', 'w-[680px] max-w-[92vw] max-h-[80vh] flex flex-col rounded-[28px] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-2xl');
+    var card = el('div', 'w-[680px] max-w-[92vw] h-[min(560px,78vh)] flex flex-col rounded-[28px] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-2xl');
 
     var head = el('div', 'px-gutter-lg pt-gutter-lg pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant');
     head.appendChild(el('h2', 'font-headline text-title-md text-light-on-surface dark:text-dark-on-surface')).textContent = STATE.txt('picker.title');
@@ -51,7 +51,7 @@
     bar.appendChild(pathLine);
     card.appendChild(bar);
 
-    var list = el('div', 'flex-1 min-h-[220px] overflow-y-auto py-gutter-xs');
+    var list = el('div', 'flex-1 min-h-0 overflow-y-auto py-gutter-xs');
     card.appendChild(list);
 
     var foot = el('div', 'flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant');
@@ -193,5 +193,5 @@
     load('');
   }
 
-  window.ScriniunPicker = { open: open, close: hide };
+  window.ScriniumPicker = { open: open, close: hide };
 })();
