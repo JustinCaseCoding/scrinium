@@ -32,6 +32,8 @@ scrinium/          the frame
   window.py        starts pywebview, HTML lives next to it
   window.html      the interface, with its own text table
   settings.html    the settings pane, with its own text table
+  picker.js        the package picker, drawn inside the window
+  picker.css       its own rules, so no page has to provide them
   settings.py      user configuration (XDG on Linux, %APPDATA% on Windows)
   package.py       installs .tool packages
   catalog.py       reads catalog.json, resolves release assets
@@ -126,7 +128,7 @@ and a tool without tables still runs with its own `NAME`.
 ## Tests
 
 The suite lives in `tests/`, one file per area, gitignored and never shipped.
-Currently **216 passed, 13 skipped**. Run it with
+Currently **219 passed, 13 skipped**. Run it with
 `.venv-linux/bin/python -m pytest tests -q`.
 
 `tests/test_ui_contract.py` is the important one: it checks the HTML text
@@ -188,3 +190,12 @@ one sentence of body, no essays.
 The board is a view, not a source of truth: closing an issue does not move the
 card, so the status is set explicitly. Issues from `SCR_index`,
 `SCR_downloads` and the app repository all land on the same board.
+
+Keeping them current is part of the work, not a follow-up: every change gets
+its commit **and** the matching issue plus card status in the same pass. A
+defect that is noticed but not fixed right away becomes an issue with a
+sentence, never a note that dies in a chat. A finished change closes its issue
+and moves its card to Done; a blocked one moves to Backlog with the reason.
+
+The maintainer decides priority and pushes the block; the agent keeps issues,
+card states and `PROJECT.md` in step with the code it commits.
