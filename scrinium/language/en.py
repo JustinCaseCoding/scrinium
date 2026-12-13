@@ -77,7 +77,6 @@ TEXTS = {
     "core.ready": "ready",
     "dialog.all_files": "All files (*.*)",
     "dialog.tool_packages": "Tool packages (*.tool;*.tol)",
-    "disabled": "Disabled categories",
     "error.bad_format": "'{name}' returned the wrong format.",
     "error.cannot_start": "cannot start: {msg}",
     "error.check_crashed": "check() crashed: {msg}",
