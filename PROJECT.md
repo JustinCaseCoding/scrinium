@@ -78,16 +78,20 @@ sentence: `unsafe_path`, `file_not_allowed`, `no_manifest`, `no_tool`,
 
 ---
 
-## The four repositories
+## The five repositories
 
-| Repo | Role | Visibility |
+| Repo | Role | State |
 |---|---|---|
-| `scrinium` | the app | public |
-| `SCR_index` | `catalog.json` plus the shared tool README template | public |
-| `SCR_downloads` | one tool repository, release asset `<id>.tool` | public |
-| `SCR_screenshots` | screenshots | public, no code yet |
+| `scrinium` | the frame: window, console, catalogue client, tool installation | being built right now, has to be fully working at the end |
+| `SCR_index` | `catalog.json`: Scrinium reads the list of tool repositories from here. Anyone can open a pull request to publish their own tool | public |
+| `SCR_docs` | the documentation: every Scrinium command, and how to build a tool and publish it | public |
+| `SCR_downloads` | one of the tools: sorts a downloads folder into subfolders | will be rebuilt from scratch later, not important right now |
+| `SCR_screenshots` | a tool that has not been started: names screenshots in a readable way. OCR (tesseract) first; optional two models on top - a vision model for images that carry no text, and a text model that turns the OCR result into a sensible file name | licence and README only, no code |
 
-All four were private or partly private for a while; all are public again as
+Scrinium is the frame in all of this. A tool repository is one tool, never the
+program: which tools a machine runs is a matter of what is installed there.
+
+All five were private or partly private for a while; all are public again as
 of 12 December 2026, because the catalogue download path needs anonymous
 access to release assets.
 
