@@ -3,35 +3,29 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from . import i18n
+
 LANGS = ("de", "en")
 
 
 @dataclass(frozen=True)
 class Category:
     key: str
-    name_de: str
-    name_en: str
-    folder_de: str
-    folder_en: str
     color: str
     extensions: tuple[str, ...]
     enabled_by_default: bool = True
     name_hints: tuple[str, ...] = field(default=())
 
-    def label(self, lang: str) -> str:
-        return self.name_en if lang != "de" else self.name_de
+    def label(self, lang: str = "en") -> str:
+        return i18n.T(lang)("category.%s.name" % self.key)
 
-    def folder(self, lang: str) -> str:
-        return self.folder_en if lang != "de" else self.folder_de
+    def folder(self, lang: str = "en") -> str:
+        return i18n.T(lang)("category.%s.folder" % self.key)
 
 
 CATEGORIES: tuple[Category, ...] = (
     Category(
         key="image",
-        name_de="Bilder",
-        name_en="Images",
-        folder_de="Bilder",
-        folder_en="Images",
         color="#F59E0B",
         extensions=(
             "jpg", "jpeg", "jpe", "jfif", "png", "gif", "bmp", "tif", "tiff",
@@ -45,10 +39,6 @@ CATEGORIES: tuple[Category, ...] = (
     ),
     Category(
         key="video",
-        name_de="Videos",
-        name_en="Videos",
-        folder_de="Videos",
-        folder_en="Videos",
         color="#EF4444",
         extensions=(
             "mp4", "m4v", "mkv", "avi", "mov", "wmv", "flv", "mpeg", "mpg",
@@ -58,10 +48,6 @@ CATEGORIES: tuple[Category, ...] = (
     ),
     Category(
         key="music",
-        name_de="Musik",
-        name_en="Music",
-        folder_de="Musik",
-        folder_en="Music",
         color="#A855F7",
         extensions=(
             "mp3", "wav", "aac", "flac", "ogg", "oga", "m4a", "opus", "wma",
@@ -70,10 +56,6 @@ CATEGORIES: tuple[Category, ...] = (
     ),
     Category(
         key="audio",
-        name_de="Audio & Podcast",
-        name_en="Audio & Podcasts",
-        folder_de="Audio",
-        folder_en="Audio",
         color="#C084FC",
         extensions=(
             "m4b", "aax", "amr", "mid", "midi", "caf", "au", "snd", "ra",
@@ -83,10 +65,6 @@ CATEGORIES: tuple[Category, ...] = (
     ),
     Category(
         key="doc",
-        name_de="Dokumente",
-        name_en="Documents",
-        folder_de="Dokumente",
-        folder_en="Documents",
         color="#3B82F6",
         extensions=(
             "pdf", "doc", "docx", "docm", "odt", "ott", "rtf", "txt", "md",
@@ -95,10 +73,6 @@ CATEGORIES: tuple[Category, ...] = (
     ),
     Category(
         key="sheet",
-        name_de="Tabellen",
-        name_en="Spreadsheets",
-        folder_de="Tabellen",
-        folder_en="Spreadsheets",
         color="#10B981",
         extensions=(
             "xls", "xlsx", "xlsm", "xlsb", "xltx", "ods", "ots", "csv", "tsv",
@@ -107,28 +81,16 @@ CATEGORIES: tuple[Category, ...] = (
     ),
     Category(
         key="slides",
-        name_de="Präsentationen",
-        name_en="Presentations",
-        folder_de="Praesentationen",
-        folder_en="Presentations",
         color="#F97316",
         extensions=("ppt", "pptx", "pptm", "pps", "ppsx", "odp", "otp", "key"),
     ),
     Category(
         key="book",
-        name_de="Bücher & E-Books",
-        name_en="Books & E-Books",
-        folder_de="Buecher",
-        folder_en="Books",
         color="#D97706",
         extensions=("epub", "mobi", "azw", "azw3", "fb2", "djvu", "lit", "chm", "cbz", "cbr"),
     ),
     Category(
         key="archive",
-        name_de="Archive",
-        name_en="Archives",
-        folder_de="Archive",
-        folder_en="Archives",
         color="#78716C",
         extensions=(
             "zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "tbz", "tbz2",
@@ -138,19 +100,11 @@ CATEGORIES: tuple[Category, ...] = (
     ),
     Category(
         key="disk",
-        name_de="Images & Abbilder",
-        name_en="Disk Images",
-        folder_de="Disk-Images",
-        folder_en="Disk Images",
         color="#0EA5E9",
         extensions=("iso", "img", "vhd", "vhdx", "vmdk", "wim", "esd", "dmg", "toast"),
     ),
     Category(
         key="app",
-        name_de="Anwendungen",
-        name_en="Applications",
-        folder_de="Anwendungen",
-        folder_en="Applications",
         color="#22C55E",
         extensions=(
             "exe", "msi", "msu", "msix", "appx", "appimage", "snap", "flatpak",
@@ -161,10 +115,6 @@ CATEGORIES: tuple[Category, ...] = (
     ),
     Category(
         key="code",
-        name_de="Code & Projekte",
-        name_en="Code & Projects",
-        folder_de="Code",
-        folder_en="Code",
         color="#8B5CF6",
         extensions=(
             "py", "pyc", "pyw", "ipynb", "js", "mjs", "cjs",
@@ -179,28 +129,16 @@ CATEGORIES: tuple[Category, ...] = (
     ),
     Category(
         key="font",
-        name_de="Schriften",
-        name_en="Fonts",
-        folder_de="Schriften",
-        folder_en="Fonts",
         color="#EC4899",
         extensions=("ttf", "otf", "woff", "woff2", "eot", "ttc", "pfb", "pfm"),
     ),
     Category(
         key="design",
-        name_de="Design-Dateien",
-        name_en="Design Files",
-        folder_de="Design",
-        folder_en="Design",
         color="#14B8A6",
         extensions=("psd", "psb", "ai", "eps", "sketch", "fig", "xd", "afdesign", "afphoto"),
     ),
     Category(
         key="model3d",
-        name_de="3D & CAD",
-        name_en="3D & CAD",
-        folder_de="3D",
-        folder_en="3D",
         color="#F43F5E",
         extensions=(
             "obj", "fbx", "stl", "ply", "dae", "blend", "glb", "gltf", "3ds",
@@ -210,10 +148,6 @@ CATEGORIES: tuple[Category, ...] = (
     ),
     Category(
         key="game",
-        name_de="Spiele & Mods",
-        name_en="Games & Mods",
-        folder_de="Spiele",
-        folder_en="Games",
         color="#EAB308",
         extensions=(
             "unity", "unity3d", "pak", "wad", "vpk", "gcf", "gcf2", "ncf",
@@ -223,10 +157,6 @@ CATEGORIES: tuple[Category, ...] = (
     ),
     Category(
         key="other",
-        name_de="Sonstiges",
-        name_en="Other",
-        folder_de="Sonstiges",
-        folder_en="Other",
         color="#64748B",
         extensions=(),
         enabled_by_default=False,
@@ -266,7 +196,7 @@ def label(key: str, lang: str = "en") -> str:
 
 def folder_name(key: str, lang: str = "en") -> str:
     cat = get(key)
-    return cat.folder_de if cat else str(key)
+    return cat.folder(lang) if cat else str(key)
 
 
 def color(key: str) -> str:
