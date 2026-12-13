@@ -319,6 +319,7 @@ def rules_main(argv: list[str]) -> int:
             err_out(f"bad rule: {kind} {value} {target}")
             return 2
         cfg.save()
+        out(f"added {kind} {value} -> {target or 'default'}")
 
     if args.action == "remove":
         if len(args.words) != 2:
@@ -329,7 +330,10 @@ def rules_main(argv: list[str]) -> int:
             code = 2
         else:
             cfg.save()
+            out(f"removed {args.words[0]} {args.words[1]}")
 
+    if args.action in ("add", "remove") and not args.as_json:
+        return code
     cfg = settings_mod.Settings.load()
     if args.as_json:
         out(json.dumps(list(cfg.rules), indent=2, ensure_ascii=False))
