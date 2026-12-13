@@ -9,9 +9,6 @@
 
   var KEY_BOUND = false;
 
-  var ROW = 'w-full text-left flex items-center gap-gutter-md px-gutter-lg py-gutter-sm rounded-lg font-body text-body-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high';
-  var ROW_ON = ROW + ' ring-1 ring-light-primary dark:ring-dark-primary bg-light-surface-container-high dark:bg-dark-surface-container-high';
-
   function el(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
@@ -19,51 +16,46 @@
     return node;
   }
 
-  function button(id, className) {
-    var node = el('button', className);
+  function button(id, className, text) {
+    var node = el('button', className, text);
     node.type = 'button';
     node.id = id;
     return node;
   }
 
   function build() {
-    var root = el('div', 'hidden fixed inset-0 z-[120] items-center justify-center bg-black/60 backdrop-blur-sm');
+    var root = el('div', 'picker-overlay');
     root.id = 'pickerOverlay';
 
-    var card = el('div', 'w-[680px] max-w-[92vw] h-[min(560px,78vh)] flex flex-col rounded-[28px] overflow-hidden bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-2xl');
+    var card = el('div', 'picker-card');
 
-    var head = el('div', 'px-gutter-lg pt-gutter-lg pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant');
-    head.appendChild(el('h2', 'font-headline text-title-md text-light-on-surface dark:text-dark-on-surface')).textContent = STATE.txt('picker.title');
-    head.appendChild(el('p', 'mt-gutter-xs font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant')).textContent = STATE.txt('picker.hint');
+    var head = el('div', 'picker-head');
+    head.appendChild(el('h2', 'picker-title', STATE.txt('picker.title')));
+    head.appendChild(el('p', 'picker-hint', STATE.txt('picker.hint')));
     card.appendChild(head);
 
-    var bar = el('div', 'flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm border-b border-light-outline-variant dark:border-dark-outline-variant');
-    var up = button('pickerUpBtn', 'shrink-0 inline-flex items-center gap-gutter-xs h-9 px-gutter-md rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:opacity-90');
-    up.appendChild(el('span', 'text-light-on-surface-variant dark:text-dark-on-surface-variant', '\u2191'));
-    up.appendChild(el('span', null, STATE.txt('picker.up')));
+    var bar = el('div', 'picker-bar');
+    var up = button('pickerUpBtn', 'picker-btn', '\u2191 ' + STATE.txt('picker.up'));
     up.onclick = function () { if (STATE.parent) load(STATE.parent); };
     bar.appendChild(up);
-    var home = button('pickerHomeBtn', 'shrink-0 inline-flex items-center h-9 px-gutter-md rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:opacity-90');
-    home.textContent = STATE.txt('picker.home');
+    var home = button('pickerHomeBtn', 'picker-btn', STATE.txt('picker.home'));
     home.onclick = function () { load(''); };
     bar.appendChild(home);
-    var pathLine = el('span', 'min-w-0 truncate font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant');
+    var pathLine = el('span', 'picker-path');
     bar.appendChild(pathLine);
     card.appendChild(bar);
 
-    var list = el('div', 'flex-1 min-h-0 overflow-y-auto py-gutter-xs');
+    var list = el('div', 'picker-list');
     card.appendChild(list);
 
-    var foot = el('div', 'flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant');
-    var note = el('span', 'min-w-0 truncate font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant');
+    var foot = el('div', 'picker-foot');
+    var note = el('span', 'picker-note');
     foot.appendChild(note);
-    var actions = el('div', 'flex items-center gap-gutter-sm shrink-0');
-    var cancel = button('pickerCancelBtn', 'inline-flex items-center justify-center min-h-[44px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant hover:opacity-90');
-    cancel.textContent = STATE.txt('picker.cancel');
-    cancel.onclick = function () { hide(); };
+    var actions = el('div', 'picker-actions');
+    var cancel = button('pickerCancelBtn', 'picker-btn', STATE.txt('picker.cancel'));
+    cancel.onclick = hide;
     actions.appendChild(cancel);
-    var install = button('pickerInstallBtn', 'inline-flex items-center justify-center min-h-[44px] px-gutter-xl rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed');
-    install.textContent = STATE.txt('picker.install');
+    var install = button('pickerInstallBtn', 'picker-btn picker-go', STATE.txt('picker.install'));
     install.disabled = true;
     install.onclick = go;
     actions.appendChild(install);
@@ -83,28 +75,24 @@
     if (!KEY_BOUND) {
       KEY_BOUND = true;
       document.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Escape' && STATE.root && !STATE.root.classList.contains('hidden')) hide();
+        if (ev.key === 'Escape' && STATE.root && STATE.root.classList.contains('open')) hide();
       });
     }
   }
 
   function show() {
     if (!STATE.root) build();
-    STATE.root.classList.remove('hidden');
-    STATE.root.classList.add('flex');
+    STATE.root.classList.add('open');
   }
 
   function hide() {
     if (!STATE.root) return;
-    STATE.root.classList.add('hidden');
-    STATE.root.classList.remove('flex');
+    STATE.root.classList.remove('open');
   }
 
   function say(text, bad) {
     STATE.note.textContent = text || '';
-    STATE.note.className = 'min-w-0 truncate font-body text-label-md ' + (bad
-      ? 'text-light-error dark:text-dark-error'
-      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant');
+    STATE.note.className = 'picker-note' + (bad ? ' bad' : '');
   }
 
   function allow(yes) {
@@ -120,7 +108,8 @@
     STATE.up.disabled = !STATE.parent;
     allow(false);
     if (!data || !data.ok) {
-      say(STATE.pkgText ? STATE.pkgText(data && data.message) : (data && data.message), true);
+      say((STATE.pkgText && STATE.pkgText(data && data.message)) ||
+          (data && data.message) || '', true);
       return;
     }
     if (!data.entries.length) {
@@ -129,21 +118,20 @@
     }
     say(STATE.txt('picker.open_hint'), false);
     data.entries.forEach(function (entry) {
-      var row = el('button', ROW);
+      var row = el('button', 'picker-row');
       row.type = 'button';
-      row.appendChild(el('span', 'shrink-0 w-5 text-center text-light-on-surface-variant dark:text-dark-on-surface-variant',
-                         entry.dir ? '\u25B8' : '\u25AB'));
-      row.appendChild(el('span', 'min-w-0 flex-1 truncate', entry.name));
+      row.appendChild(el('span', 'picker-glyph', entry.dir ? '\u25B8' : '\u25AB'));
+      row.appendChild(el('span', 'picker-name', entry.name));
       if (!entry.dir) {
-        row.appendChild(el('span', 'shrink-0 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant',
+        row.appendChild(el('span', 'picker-size',
                            Math.max(1, Math.round(entry.size / 1024)) + ' KB'));
       }
       row.onclick = function () {
         if (entry.dir) return load(entry.path);
         Array.prototype.forEach.call(STATE.list.children, function (other) {
-          other.className = ROW;
+          other.className = 'picker-row';
         });
-        row.className = ROW_ON;
+        row.className = 'picker-row on';
         STATE.file = entry.path;
         allow(true);
         say(entry.name, false);
@@ -162,11 +150,12 @@
   function go() {
     if (!STATE.file) return say(STATE.txt('picker.pick_first'), true);
     allow(false);
-    say(STATE.txt('settings.catalog_running'), false);
+    say(STATE.txt('picker.installing'), false);
     STATE.api.install_package(STATE.file).then(function (res) {
       if (!res || !res.ok) {
         allow(true);
-        return say((STATE.pkgText && STATE.pkgText(res && res.message)) || STATE.txt('addTool'), true);
+        return say((STATE.pkgText && STATE.pkgText(res && res.message)) ||
+                   STATE.txt('settings.add_tool'), true);
       }
       hide();
       if (STATE.noteReporter) STATE.noteReporter(STATE.txt('settings.catalog_installed'));
