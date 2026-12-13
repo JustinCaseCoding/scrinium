@@ -1,7 +1,9 @@
 """Language tables and the small translator on top of them.
 
 The texts live in scrinium/language/<code>.py; each file holds one plain
-TEXTS dict. Nothing else in the package hardcodes a user visible sentence.
+TEXTS dict. An installed .tool package may ship the same pair under
+language/ - those keys are merged in, prefixed with the tool id, so every
+tool carries its own translation and the host stays free of tool text.
 """
 
 from __future__ import annotations
@@ -14,10 +16,9 @@ LANGUAGES = ("de", "en")
 FALLBACK = "en"
 
 
-def _load(code: str) -> dict[str, str]:
-    path = os.path.join(FOLDER, f"{code}.py")
+def _read(path: str, module_name: str) -> dict[str, str]:
     try:
-        spec = importlib.util.spec_from_file_location(f"_scrinium_texts_{code}", path)
+        spec = importlib.util.spec_from_file_location(module_name, path)
         if spec is None or spec.loader is None:
             return {}
         module = importlib.util.module_from_spec(spec)
@@ -28,9 +29,36 @@ def _load(code: str) -> dict[str, str]:
         return {}
 
 
-STRINGS: dict[str, dict[str, str]] = {}
+def _load(code: str) -> dict[str, str]:
+    return _read(os.path.join(FOLDER, f"{code}.py"), f"_scrinium_texts_{code}")
+
+
+BASE: dict[str, dict[str, str]] = {}
 for _code in LANGUAGES:
-    STRINGS[_code] = _load(_code)
+    BASE[_code] = _load(_code)
+
+STRINGS: dict[str, dict[str, str]] = {code: dict(BASE[code]) for code in LANGUAGES}
+
+
+def reset_tools() -> None:
+    """Drops every tool table, back to the host texts."""
+    for code in LANGUAGES:
+        STRINGS[code] = dict(BASE[code])
+
+
+def add_tool(folder: str, ident: str) -> int:
+    """Merges the language/ pair of an installed tool. Returns keys added."""
+    added = 0
+    for code in LANGUAGES:
+        path = os.path.join(folder, "language", f"{code}.py")
+        if not os.path.isfile(path):
+            continue
+        extra = _read(path, f"_scrinium_tool_texts_{ident}_{code}")
+        for text_key, text in extra.items():
+            if isinstance(text_key, str) and isinstance(text, str):
+                STRINGS[code][text_key] = text
+                added += 1
+    return added
 
 
 def table(code: str) -> dict[str, str]:
