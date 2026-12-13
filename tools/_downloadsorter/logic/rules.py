@@ -255,7 +255,7 @@ def undo_run(run_id: str) -> tuple:
         empty_dirs = set()
         for src, dst in reversed(rec.get("moved", [])):
             if not os.path.exists(dst):
-                errors.append(f"nicht mehr da: {os.path.basename(dst)}")
+                errors.append(f"gone: {os.path.basename(dst)}")
                 continue
             try:
                 os.makedirs(os.path.dirname(src), exist_ok=True)
