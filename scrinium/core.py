@@ -6,6 +6,8 @@ import os
 import sys
 import traceback
 from dataclasses import dataclass, field
+
+from . import i18n
 from typing import Any
 
 REQUIRED = ("__init__.py",)
@@ -70,23 +72,24 @@ class Tool:
 
     def start(self) -> dict:
         if self.error:
-            return _result("Kann nicht starten: " + self.error, error=True)
+            return _result(i18n.t("error.cannot_start", msg=self.error),
+                           error=True)
 
         start = getattr(self.module, "start", None) or getattr(self.module, "starte", None)
         if not callable(start):
             return _result(
-                f"'{self.name}' hat keine start()-Funktion.", error=True)
+                i18n.t("error.no_start_fn", name=self.name), error=True)
 
         try:
             raw = start()
         except Exception:
             self.error = traceback.format_exc(limit=2).strip().splitlines()[-1]
-            return _result(f"'{self.name}' ist abgestuerzt: {self.error}",
-                           error=True)
+            return _result(i18n.t("error.crashed", name=self.name,
+                                  msg=self.error), error=True)
 
         if not isinstance(raw, dict):
-            return _result(
-                f"'{self.name}' hat das falsche Format zurueckgegeben.", error=True)
+            return _result(i18n.t("error.bad_format", name=self.name),
+                           error=True)
         return _normalize(raw)
 
 
@@ -98,7 +101,7 @@ def _result(text: str, actions=None, data=None, error: bool = False) -> dict:
 def _normalize(raw: dict) -> dict:
     text = raw.get("text")
     if not isinstance(text, str) or not text.strip():
-        return _result("Tool hat keinen Text zurueckgegeben.", error=True)
+        return _result(i18n.t("error.no_text"), error=True)
 
     actions = raw.get("actions") or []
     if not isinstance(actions, (list, tuple)):
@@ -130,7 +133,7 @@ def _load(folder: str) -> Tool:
             f"scrinium_tool_{tool.id}", init,
             submodule_search_locations=[folder])
         if spec is None or spec.loader is None:
-            tool.error = "kein Python-Modul"
+            tool.error = i18n.t("error.no_python_module")
             return tool
         module = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = module
@@ -213,9 +216,10 @@ def tool_names() -> list[str]:
 
 
 if __name__ == "__main__":
-    print(f"Tools in {tools_dir()}:")
-    for t in find_tools():
-        state = "bereit" if t.check()[0] else f"blockiert: {t.check()[1]}"
-        print(f"  {'[beta]' if t.beta else '      '} {t.name:<26} {state}")
+    print(t("core.list_head", dir=tools_dir()))
+    for tool in find_tools():
+        state = t("core.ready") if tool.check()[0] else t("core.blocked", msg=tool.check()[1])
+        mark = "[beta]" if tool.beta else "      "
+        print(f"  {mark} {tool.name:<26} {state}")
     if not find_tools():
-        print("  (keine)")
+        print(t("core.none"))

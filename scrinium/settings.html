@@ -603,6 +603,7 @@ body > div:first-child { border-radius: 16px; }
 
   function renderTools(dat) {
     DATA = dat || {};
+    if (DATA.lang) document.documentElement.lang = DATA.lang;
     var h1 = document.querySelector('h1');
     if (h1) h1.textContent = txt('settings.title');
     var genH = document.getElementById('generalHeading');

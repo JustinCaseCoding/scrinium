@@ -1,6 +1,8 @@
 
 from __future__ import annotations
 
+from . import i18n
+
 import json
 import os
 import re
@@ -163,15 +165,14 @@ def check_for_update(cfg_dir: str, current: str | None = None,
     return info
 
 
-def describe(info: dict, lang: str = "de") -> str:
+def describe(info: dict, lang: str = "en") -> str:
+    tr = i18n.T(lang)
     if info.get("error"):
-        return {"de": f"Update-Prüfung fehlgeschlagen: {info['error']}",
-                "en": f"Update check failed: {info['error']}"}[lang]
+        return tr("update.check_failed", msg=info["error"])
     if info.get("available"):
-        return {"de": f"Scrinium {info['version']} ist verfügbar (installiert: {info['current']}).",
-                "en": f"Scrinium {info['version']} is available (installed: {info['current']})."}[lang]
-    return {"de": f"Scrinium {info['current']} ist aktuell.",
-            "en": f"Scrinium {info['current']} is up to date."}[lang]
+        return tr("update.available", version=info["version"],
+                  current=info["current"])
+    return tr("update.current", current=info["current"])
 
 
 def download_asset(url: str, dest_dir: str, timeout: int = 60,

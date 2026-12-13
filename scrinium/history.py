@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 
+from . import i18n
 from .util import atomic_write_json, human_size, norm_path, now, read_json, ts_human, ts_id
 
 HISTORY_CAP = 200
@@ -197,7 +198,8 @@ class History:
             dst = m.get("dst") or ""
             src = m.get("src") or ""
             if not os.path.exists(dst):
-                errors.append(f"nicht mehr vorhanden: {os.path.basename(dst)}")
+                errors.append(i18n.t("history.missing",
+                                      name=os.path.basename(dst)))
                 continue
             try:
                 os.makedirs(os.path.dirname(src), exist_ok=True)
