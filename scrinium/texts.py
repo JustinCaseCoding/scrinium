@@ -75,5 +75,9 @@ def say(key: str, **fmt) -> str:
     return text
 
 
+# 1.0.0 packages call the former name
+sag = say
+
+
 def all_keys() -> list:
     return sorted(_texts)

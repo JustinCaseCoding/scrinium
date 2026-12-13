@@ -165,13 +165,16 @@ def _round():
             Gtk.StyleContext.add_provider(
                 top.get_style_context(), provider,
                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            clear = Gdk.RGBA(0, 0, 0, 0)
             for child in _children(top):
-                if hasattr(child, "set_background_color"):
-                    child.set_background_color(Gdk.RGBA(0, 0, 0, 0))
+                if hasattr(child, "override_background_color"):
+                    child.override_background_color(Gtk.StateFlags.NORMAL, clear)
+                elif hasattr(child, "set_background_color"):
+                    child.set_background_color(clear)
         except Exception:
             continue
         done = True
-    return False
+    return done
 
 
 def round_later():
