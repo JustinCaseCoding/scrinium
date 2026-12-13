@@ -174,12 +174,11 @@ Wheels are built with `python -m pip wheel . --no-deps -w <dir>`, which needs
 no extra tooling on the machine.
 
 `v0.0.3-beta.1` is the older release, and it holds exactly one asset:
-`scrinium.exe`, 31.9 MB, built in September. Three things disagree there: the
-tag says `0.0.3-beta.1`, the code at that tag says `VERSION = "2.0.0"`, and the
-tag sits on a December commit while the exe was uploaded in September. The exe
-therefore reports 2.0.0, which is newer than every 0.x release, so its own
-update check never fires. Do not take that tag as a statement about the code -
-take it as "the Windows binary that runs".
+`scrinium.exe`, 31.9 MB, uploaded on 7 September 2026. The tag sits on the commit
+that tree was built from (`sorter.py`, `main.pyw`, `start.bat`, `start.vbs`), so
+tag and binary agree. It is the download sorter as one exe: no catalogue, no
+console, no updater. Its `VERSION` is not involved - the `2.0.0` line only
+appears a month later in `c86d2ea`, which is when the package became Scrinium.
 
 The exe stays in this repository on purpose: the project began as that sorter,
 and the first release should not be moved away from where it was published. That
