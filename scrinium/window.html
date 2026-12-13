@@ -956,7 +956,7 @@ body > div:first-child { border-radius: 16px; }
     if (!z) return;
     STATE.tools = z.tools || [];
     STATE.settings = z.settings || {};
-    STATE.texts = z.texts || STATE.texts || {};
+    STATE.texts = (z.settings && z.settings.texts) || z.texts || STATE.texts || {};
     document.title = txt('window.title');
     if (!SELECTED && STATE.tools.length) {
       SELECTED = STATE.tools[0].id;
