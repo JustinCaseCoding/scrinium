@@ -136,6 +136,25 @@ def _resolve_installed(cfg, target: str, rows=None):
     return _find_tool(cfg, str(row.get("id"))) if row else None
 
 
+def _orphan_folder(target: str, rows=None) -> str:
+    """A tool folder that stayed on disk after the tool was unregistered."""
+    base = _tools_base()
+    wanted = {str(target or "").strip().casefold()}
+    if rows:
+        row = catalog.find(rows, target)
+        if row is not None:
+            wanted.add(str(row.get("id") or "").strip().casefold())
+    wanted.discard("")
+    try:
+        for name in os.listdir(base):
+            path = os.path.join(base, name)
+            if name.casefold() in wanted and os.path.isdir(path):
+                return path
+    except OSError:
+        pass
+    return ""
+
+
 def _rows(rows: list[dict], cfg) -> list[dict]:
     """Catalogue entries merged with what is installed right now."""
     present = {_tool_id(entry): entry for entry in cfg.own_tools}
@@ -147,7 +166,8 @@ def _rows(rows: list[dict], cfg) -> list[dict]:
         entry = present.get(tool_id)
         result.append({
             "id": tool_id,
-            "version": str(row.get("version") or ""),
+            "version": _own_version(str(entry.get("path") or "")) if entry
+                       else str(row.get("version") or ""),
             "name": str(row.get("name") or ""),
             "installed": entry is not None,
             "enabled": bool(entry) and cfg.tool_is_enabled(tool_id),

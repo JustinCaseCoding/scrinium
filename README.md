@@ -88,8 +88,12 @@ python -m scrinium catalog list                          # what is available, wh
 python -m scrinium catalog install <id>                  # by id
 python -m scrinium catalog install <owner>/<repo>        # or by repository name
 python -m scrinium catalog enable <id>                   # switch on and off
-python -m scrinium catalog uninstall <id>                # remove again
+python -m scrinium catalog uninstall <id>                # remove again, folder stays
+python -m scrinium catalog uninstall <id> --purge        # remove and delete the folder
 ```
+
+`--purge` also deletes a folder that a plain uninstall left behind, so a half
+removed tool is never stuck on disk.
 
 Guard rails: index capped at 1 MiB, package at 8 MiB, download timeout 10 s,
 ids restricted to `[a-z0-9_-]`, and package contents limited to `.py`,
