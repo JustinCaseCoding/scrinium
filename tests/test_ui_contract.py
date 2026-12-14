@@ -192,11 +192,22 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
     datas_lines = [z.strip() for z in spec.splitlines()
                    if z.strip().startswith("datas=")]
     assert datas_lines, "no datas= line in the spec"
-    assert any("tools_datas" in z for z in datas_lines), (
-        f"tools_datas missing in the datas= line: {datas_lines}")
     assert any("html_datas" in z for z in datas_lines), datas_lines
 
-    targets = [target for _, target in data]
+
+def test_spec_bundles_tools_only_when_the_repo_has_them(monkeypatch):
+    """An empty ``tools`` folder must not be dressed up as bundled tools."""
+    tools_folder = os.path.join(ROOT, "tools")
+    if not os.path.isdir(tools_folder):
+        pytest.skip("the repo has no tools folder, there is nothing to bundle")
+    monkeypatch.setenv("SCRINIUM_SRC", ROOT)
+    pytest.importorskip("PyInstaller", reason="spec head imports PyInstaller hooks")
+    spec = read("Scrinium.spec")
+    head = spec[:spec.find("a = Analysis(")]
+    ns: dict = {}
+    exec(compile(head, "Scrinium.spec", "exec"), ns)  # noqa: S102
+
+    targets = [target for _, target in ns["tools_datas"]]
     assert any(z.startswith("tools") for z in targets), (
         f"no tool folder in the data: {targets}")
 

@@ -13,15 +13,17 @@ CONFIG_NAME = "config.json"
 def config_dir() -> str:
     import sys
 
-    if os.environ.get("APPDATA"):
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    if xdg:
+        folder = os.path.join(xdg, "scrinium")
+    elif os.environ.get("APPDATA"):
         folder = os.path.join(os.environ["APPDATA"], "Scrinium")
     elif os.name == "nt":
         folder = os.path.join(os.path.expanduser("~"), "Scrinium")
     elif sys.platform == "darwin":
         folder = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "Scrinium")
     else:
-        base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
-        folder = os.path.join(base, "scrinium")
+        folder = os.path.join(os.path.expanduser("~"), ".config", "scrinium")
     os.makedirs(folder, exist_ok=True)
     return folder
 
