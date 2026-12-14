@@ -433,3 +433,34 @@ def test_describe_keeps_an_error_string():
 def test_describe_says_tool_failed_without_a_reason():
     from scrinium import runner
     assert runner.describe(runner._result({"error": True})) == "tool failed"
+
+
+def test_catalog_list_shows_the_manifest_name(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["catalog", "list"])
+    assert code == 0, text
+    assert "Demo Tool" in text
+
+
+def test_catalog_desc_shows_the_manifest_name(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["catalog", "desc", "scr_demo"])
+    assert code == 0, text
+    assert "Demo Tool" in text
+
+
+def test_tool_names_a_settings_file_only_when_it_exists(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["tool", "scr_demo"])
+    assert code == 0, text
+    assert "nothing stored yet" in text
+
+    from scrinium import runner
+    store = runner.settings_path("scr_demo")
+    os.makedirs(os.path.dirname(store), exist_ok=True)
+    with open(store, "w", encoding="utf-8") as fh:
+        fh.write("{}")
+    code, text = call(capsys, ["tool", "scr_demo"])
+    assert code == 0, text
+    assert "file  " + store in text
+    assert "nothing stored yet" not in text

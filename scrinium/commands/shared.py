@@ -81,12 +81,21 @@ def _cache_dir() -> str:
     return path
 
 
-def _own_version(source: str) -> str:
+def _manifest(source: str) -> dict:
     try:
         with open(os.path.join(source, "tool.json"), encoding="utf-8") as fh:
-            return str(json.load(fh).get("version") or "1.0.0")
-    except (OSError, ValueError):
-        return "1.0.0"
+            data = json.load(fh)
+    except (OSError, ValueError, TypeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _own_version(source: str) -> str:
+    return str(_manifest(source).get("version") or "1.0.0")
+
+
+def _own_name(source: str) -> str:
+    return str(_manifest(source).get("name") or "").strip()
 
 
 def _find_tool(cfg, target: str):
@@ -145,7 +154,8 @@ def _rows(rows: list[dict], cfg) -> list[dict]:
             "id": tool_id,
             "version": _own_version(str(entry.get("path") or "")) if entry
                        else str(row.get("version") or ""),
-            "name": str(row.get("name") or ""),
+            "name": (_own_name(str(entry.get("path") or "")) if entry
+                     else str(row.get("name") or "")) or tool_id,
             "installed": entry is not None,
             "enabled": bool(entry) and cfg.tool_is_enabled(tool_id),
             "local": bool(entry),
@@ -156,7 +166,7 @@ def _rows(rows: list[dict], cfg) -> list[dict]:
         result.append({
             "id": tool_id,
             "version": _own_version(str(entry.get("path") or "")),
-            "name": str(entry.get("name") or ""),
+            "name": _own_name(str(entry.get("path") or "")) or tool_id,
             "installed": True,
             "enabled": cfg.tool_is_enabled(tool_id),
             "local": True,

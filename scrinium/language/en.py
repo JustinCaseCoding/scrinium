@@ -34,6 +34,7 @@ TEXTS = {
     "console.download_failed": "download failed: {message}",
     "console.enabled": "enabled",
     "console.expected_pair": "expected FIELD=VALUE: {pair}",
+    "console.no_settings_file": "nothing stored yet: {path}",
     "console.file_entry": "file  {path}",
     "console.force_hint": "add --force to run it anyway",
     "console.install_failed": "install failed",
