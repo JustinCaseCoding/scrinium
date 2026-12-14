@@ -44,6 +44,7 @@ TEXTS = {
     "console.no_download_asset": "Eintrag hat keine Download-Datei",
     "console.no_enabled_tools": "keine Tools aktiviert",
     "console.no_packages_cached": "keine Pakete im Cache",
+    "console.no_such_file": "keine solche Datei: {target}",
     "console.no_such_entry": "kein solcher Eintrag: {target}",
     "console.no_such_folder": "kein solcher Ordner: {path}",
     "console.not_installed": "{id} ist nicht installiert",

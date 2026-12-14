@@ -32,7 +32,12 @@ def clean():
     return {"text": "cache dropped"}
 
 
-COMMANDS = {"clean": (clean, "drop the cache")}
+def broken():
+    return {"text": "no such button: nope", "error": True}
+
+
+COMMANDS = {"clean": (clean, "drop the cache"),
+            "broken": (broken, "always fails")}
 '''
 
 
@@ -384,3 +389,47 @@ def test_catalog_list_names_the_installed_version(capsys, sandbox, monkeypatch):
     assert code == 0, text
     assert "1.0.0" in text
     assert "2.0.0" not in text
+
+
+def test_install_says_a_missing_path_is_a_missing_file(capsys, sandbox,
+                                                       monkeypatch):
+    _fake_catalog(monkeypatch)
+    missing = str(sandbox["tmp"] / "nope.tool")
+    code, text = call(capsys, ["catalog", "install", missing])
+    assert code == 2
+    assert "no such file: " + missing in text
+    assert "known ids" not in text
+
+
+def test_install_keeps_a_bare_name_an_id(capsys, sandbox, monkeypatch):
+    _fake_catalog(monkeypatch)
+    code, text = call(capsys, ["catalog", "install", "nothing_like_this"])
+    assert code == 2
+    assert "no such file" not in text
+
+
+def test_a_failed_action_keeps_the_tool_text(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["tool", "scr_demo", "broken"])
+    assert code == 1, text
+    assert "no such button: nope" in text
+    assert "tool failed" not in text
+
+
+def test_describe_prefers_the_tool_text_over_the_generic_word():
+    from scrinium import runner
+    failed = runner._result({"text": "no such button: nope", "error": True})
+    assert failed["ok"] is False
+    assert runner.describe(failed) == "no such button: nope"
+
+
+def test_describe_keeps_an_error_string():
+    from scrinium import runner
+    failed = runner._result({"error": "port 8080 is taken"})
+    assert runner.describe(failed) == "port 8080 is taken"
+    assert failed["error"] == "port 8080 is taken"
+
+
+def test_describe_says_tool_failed_without_a_reason():
+    from scrinium import runner
+    assert runner.describe(runner._result({"error": True})) == "tool failed"

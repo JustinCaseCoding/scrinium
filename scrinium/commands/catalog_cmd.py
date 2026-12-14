@@ -194,6 +194,11 @@ def catalog_main(argv: list[str]) -> int:
     return 2
 
 
+def _looks_like_path(target: str) -> bool:
+    return (os.sep in target or "/" in target or "\\" in target
+            or target.startswith("~"))
+
+
 def _install(cfg, target: str, as_json: bool) -> int:
     local = os.path.abspath(os.path.expanduser(target))
     if os.path.isfile(local):
@@ -217,6 +222,13 @@ def _install(cfg, target: str, as_json: bool) -> int:
     if not ok:
         err_out(t("console.catalogue_unreachable_empty"))
         return 1
+    if _looks_like_path(target):
+        if as_json:
+            out(json.dumps({"error": "no_file", "path": local},
+                           indent=2, ensure_ascii=False))
+        else:
+            err_out(t("console.no_such_file", target=local))
+        return 2
     err_out(f"no such entry: {target}")
     known = ", ".join(str(r.get("id")) for r in rows[:12])
     if known:
