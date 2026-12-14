@@ -9,11 +9,9 @@ import re
 import urllib.error
 import urllib.request
 
-from . import APP_NAME
+from . import APP_NAME, REPO
 from .util import atomic_write_json, human_size, now, read_json, ts_human
 
-REPO = "JustinCase-306/Scrinium"
-API_LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
 API_LIST = f"https://api.github.com/repos/{REPO}/releases?per_page=30"
 CACHE_FILE = "update-check.json"
 CACHE_TTL = 3 * 3600
@@ -44,14 +42,6 @@ def _get_json(url: str, timeout: int = TIMEOUT):
 
 
 def _fetch_latest() -> dict:
-    try:
-        return _get_json(API_LATEST)
-    except urllib.error.HTTPError as exc:
-        if exc.code != 404:
-            raise
-    except (urllib.error.URLError, OSError, ValueError):
-        return {}
-
     try:
         releases = _get_json(API_LIST)
     except (urllib.error.URLError, OSError, ValueError):
