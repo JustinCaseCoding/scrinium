@@ -168,13 +168,16 @@ def _round():
     provider = Gtk.CssProvider()
     provider.load_from_data(
         ("window, window.background { border-radius: 16px;"
-         " background-color: %s; background-image: none; }" % _bg_color()).encode())
+         " background-color: %s; background-image: none; }"
+         " decoration { border-radius: 16px; box-shadow: none; }" % _bg_color()).encode())
     done = False
     for top in Gtk.Window.list_toplevels():
         screen = top.get_screen()
         if not screen.is_composited():
             continue
         try:
+            Gtk.StyleContext.add_provider_for_screen(
+                screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             visual = screen.get_rgba_visual()
             if visual is not None:
                 top.set_visual(visual)
