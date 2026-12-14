@@ -45,10 +45,6 @@ settings_html = os.path.join(PROJECT, "scrinium", "settings.html")
 if os.path.isfile(settings_html):
     html_datas.append((settings_html, "scrinium"))
 
-# bundled tools; without them the sidebar shows "MEINE WERKZEUGE: noch nicht da"
-TOOLS_DIR = os.path.join(PROJECT, "tools")
-
-
 def _sources_only(folder: str, base: str) -> list:
     data = []
     if not os.path.isdir(folder):
@@ -64,14 +60,6 @@ def _sources_only(folder: str, base: str) -> list:
             data.append((src, target.replace("\\", "/")))
     return data
 
-
-tools_datas = []
-if os.path.isdir(TOOLS_DIR):
-    for name in sorted(os.listdir(TOOLS_DIR)):
-        if name == "__pycache__":
-            continue
-        tools_datas += _sources_only(os.path.join(TOOLS_DIR, name),
-                                    f"tools/{name}")
 
 # the language files ship as .py, but the folder must be bundled as data
 # because it is read at runtime, not imported
@@ -96,7 +84,7 @@ a = Analysis(
     [os.path.join(PROJECT, "main.pyw")],
     pathex=[PROJECT],
     binaries=webview_binaries + clr_binaries + pythonnet_binaries,
-    datas=asset_datas + html_datas + language_datas + tools_datas + webview_datas,
+    datas=asset_datas + html_datas + language_datas + webview_datas,
     hiddenimports=[
         "webview", "webview.platforms.winforms",
         "clr", "pythonnet", "clr_loader", "bottle",

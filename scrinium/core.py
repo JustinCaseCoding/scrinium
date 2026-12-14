@@ -22,9 +22,6 @@ def base_dir() -> str:
 def tools_dir() -> str:
     candidates = []
     if getattr(sys, "frozen", False):
-        bundle = getattr(sys, "_MEIPASS", None)
-        if bundle:
-            candidates.append(os.path.join(bundle, "tools"))
         candidates.append(os.path.join(os.path.dirname(sys.executable),
                                        "tools"))
     candidates.append(os.path.join(base_dir(), "tools"))

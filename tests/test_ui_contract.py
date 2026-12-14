@@ -180,7 +180,7 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
     exec(compile(head, "Scrinium.spec", "exec"), ns)  # noqa: S102
 
     data = (ns["asset_datas"] + ns["html_datas"] + ns["language_datas"]
-            + ns["tools_datas"] + ns["webview_datas"])
+            + ns["webview_datas"])
     assert data, "the spec collects nothing"
 
     sources = {os.path.normcase(str(q)) for q, _ in data}
@@ -195,65 +195,21 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
     assert any("html_datas" in z for z in datas_lines), datas_lines
 
 
-def test_spec_bundles_tools_only_when_the_repo_has_them(monkeypatch):
-    """An empty ``tools`` folder must not be dressed up as bundled tools."""
-    tools_folder = os.path.join(ROOT, "tools")
-    if not os.path.isdir(tools_folder):
-        pytest.skip("the repo has no tools folder, there is nothing to bundle")
-    monkeypatch.setenv("SCRINIUM_SRC", ROOT)
-    pytest.importorskip("PyInstaller", reason="spec head imports PyInstaller hooks")
+def test_the_spec_bundles_no_tools():
+    """tools come from the catalog, so the exe ships none of them."""
     spec = read("Scrinium.spec")
-    head = spec[:spec.find("a = Analysis(")]
-    ns: dict = {}
-    exec(compile(head, "Scrinium.spec", "exec"), ns)  # noqa: S102
-
-    targets = [target for _, target in ns["tools_datas"]]
-    if not targets:
-        pytest.skip("the tools folder holds no sources, so nothing is bundled")
-    assert any(z.startswith("tools") for z in targets), (
-        f"no tool folder in the data: {targets}")
+    assert not re.search(r"tools_datas|TOOLS_DIR|\"tools/", spec), (
+        "the spec still collects a tools folder")
 
 
-def test_tools_dir_finds_bundled_tools_in_meipass(tmp_path, monkeypatch):
-    """Onefile exe: PyInstaller unpacks into _MEIPASS.
-
-    ``base_dir()`` points to the folder NEXT TO the exe for a onefile
-    exe and never hit _MEIPASS - so the sidebar stayed empty in the
-    finished program ("not there yet").
-
-    What is checked is the behaviour: with _MEIPASS set, the search must
-    happen there. A plain string comparison on "_MEIPASS" would also
-    pass with ``meipass = None``.
-    """
-    from scrinium import core
-
-    meipass = tmp_path / "_MEI123456"
-    tool = meipass / "tools" / "meinsortierer"
-    tool.mkdir(parents=True)
-    (tool / "__init__.py").write_text(
-        'NAME = "MySorter"\ndef start():\n    pass\n', encoding="utf-8")
-
-    monkeypatch.setattr(core.sys, "frozen", True, raising=False)
-    monkeypatch.setattr(core.sys, "_MEIPASS", str(meipass), raising=False)
-    monkeypatch.setattr(core.sys, "executable",
-                        str(tmp_path / "Scrinium.exe"), raising=False)
-
-    found = core.tools_dir()
-    assert os.path.normcase(found) == os.path.normcase(str(meipass / "tools")), (
-        f"tools_dir() does not look in _MEIPASS: {found}")
-
-    names = [w.name.lower() for w in core.find_tools()]
-    assert any("mysorter" in n for n in names), names
-
-
-def test_tools_dir_prefers_meipass_over_the_exe_folder(tmp_path, monkeypatch):
-    """Both folders present: the bundled one wins."""
+def test_tools_dir_ignores_a_frozen_bundle(tmp_path, monkeypatch):
+    """A onefile exe keeps its tools beside the exe, not in _MEIPASS."""
     from scrinium import core
 
     meipass = tmp_path / "mei"
     (meipass / "tools" / "gebunden").mkdir(parents=True)
     beside_exe = tmp_path / "neben"
-    (beside_exe / "tools" / "dazugelegt").mkdir(parents=True)
+    (beside_exe / "tools").mkdir(parents=True)
 
     monkeypatch.setattr(core.sys, "frozen", True, raising=False)
     monkeypatch.setattr(core.sys, "_MEIPASS", str(meipass), raising=False)
@@ -261,7 +217,7 @@ def test_tools_dir_prefers_meipass_over_the_exe_folder(tmp_path, monkeypatch):
                         str(beside_exe / "Scrinium.exe"), raising=False)
 
     assert os.path.normcase(core.tools_dir()) == \
-        os.path.normcase(str(meipass / "tools"))
+        os.path.normcase(str(beside_exe / "tools"))
 
 
 # --------------------------------------------------------------------------
