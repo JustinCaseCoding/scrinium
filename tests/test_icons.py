@@ -79,3 +79,12 @@ def test_the_installer_writes_a_desktop_entry():
     assert 'Icon=$APP' in script, "the desktop entry has no icon line"
     assert "applications" in script, "no desktop entry is written"
     assert script.count("$ENTRY") >= 3, "the entry is written but never removed"
+
+
+def test_the_installer_lets_linux_see_pygobject():
+    """gtk comes from the distro, so the venv must see the system site packages."""
+    with open(os.path.join(ROOT, "scripts", "install.sh"), encoding="utf-8") as fh:
+        script = fh.read()
+    assert "--system-site-packages" in script, (
+        "without it the installed venv cannot import gi and 'scrinium window' dies")
+    assert 'import gi' in script, "the installer never checks that gtk actually works"

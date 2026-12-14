@@ -27,6 +27,18 @@ def _html_path() -> str:
     return candidates[0]
 
 
+def _claim_window_class() -> None:
+    """gnome matches the dock entry by wm class, so the name has to be stable."""
+    try:
+        import gi
+        gi.require_version("GLib", "2.0")
+        from gi.repository import GLib
+    except Exception:
+        return
+    GLib.set_prgname("scrinium")
+    GLib.set_application_name("Scrinium")
+
+
 def _icon_path() -> str:
     here = os.path.dirname(os.path.abspath(__file__))
     candidates = [
@@ -113,6 +125,7 @@ def start(x: int | None = None, y: int | None = None,
     )
     bridge.set_window(win)
 
+    _claim_window_class()
     icon = _icon_path()
     try:
         webview.start(_after_start, **({"icon": icon} if icon else {}))
