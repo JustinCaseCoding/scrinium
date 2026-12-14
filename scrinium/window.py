@@ -119,6 +119,7 @@ def start(x: int | None = None, y: int | None = None,
         x=int(x), y=int(y),
         min_size=(900, 620),
         background_color=_bg_color(),
+        transparent=True,
         text_select=False,
         focus=bool(focus),
     )
@@ -127,7 +128,7 @@ def start(x: int | None = None, y: int | None = None,
     _claim_window_class()
     icon = _icon_path()
     try:
-        webview.start(**({"icon": icon} if icon else {}))
+        webview.start(_after_start, **({"icon": icon} if icon else {}))
     except Exception as e:
         print(f"scrinium: window failed to start ({e}).")
         return 4
@@ -145,6 +146,65 @@ def _bg_color() -> str:
     except Exception:
         pass
     return "#141218"
+
+
+def _children(widget):
+    """All child widgets, through containers too. Images cannot have any."""
+    for child in getattr(widget, "get_children", lambda: [])():
+        yield child
+        yield from _children(child)
+
+
+def _round():
+    """Round corners: the webview turns transparent, the window gets the radius."""
+    try:
+        import gi
+
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gdk, Gtk
+    except Exception:
+        return False
+
+    provider = Gtk.CssProvider()
+    provider.load_from_data(
+        ("window, window.background { border-radius: 16px;"
+         " background-color: %s; background-image: none; }" % _bg_color()).encode())
+    done = False
+    for top in Gtk.Window.list_toplevels():
+        screen = top.get_screen()
+        if not screen.is_composited():
+            continue
+        try:
+            visual = screen.get_rgba_visual()
+            if visual is not None:
+                top.set_visual(visual)
+            top.set_app_paintable(True)
+            Gtk.StyleContext.add_provider(
+                top.get_style_context(), provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            clear = Gdk.RGBA(0, 0, 0, 0)
+            for child in _children(top):
+                if hasattr(child, "override_background_color"):
+                    child.override_background_color(Gtk.StateFlags.NORMAL, clear)
+                elif hasattr(child, "set_background_color"):
+                    child.set_background_color(clear)
+        except Exception:
+            continue
+        done = True
+    return done
+
+
+def round_later():
+    """Call from the api thread: pushes the rounding into the main loop."""
+    try:
+        from gi.repository import GLib
+    except Exception:
+        return
+    GLib.idle_add(_round)
+
+
+def _after_start():
+    round_later()
 
 
 def bridge_api():
