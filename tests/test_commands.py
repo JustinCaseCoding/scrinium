@@ -1,0 +1,188 @@
+import json
+import os
+import types
+
+import pytest
+
+from scrinium import commands, runner, settings
+from scrinium.cli import main
+
+
+@pytest.fixture()
+def cfg_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    return tmp_path
+
+
+def read_settings(home) -> dict:
+    path = home / "scrinium" / "config.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_settings_set_and_show(cfg_home):
+    assert main(["settings", "language=de"]) == 0
+    assert read_settings(cfg_home)["language"] == "de"
+
+
+def test_settings_rejects_unknown_field(cfg_home):
+    assert main(["settings", "nope=1"]) == 2
+
+
+def test_settings_show(cfg_home, capsys):
+    assert main(["settings"]) == 0
+    assert "language" in capsys.readouterr().out
+
+
+def test_path_prints_config_file(cfg_home, capsys):
+    assert main(["path"]) == 0
+    assert capsys.readouterr().out.strip().endswith("config.json")
+
+
+def make_package(tmp_path):
+    from scrinium import package
+
+    src = tmp_path / "demo"
+    src.mkdir()
+    (src / "tool.json").write_text(json.dumps({
+        "id": "demo",
+        "name": "Demo",
+        "version": "1.0.0",
+        "author": "tester",
+    }), encoding="utf-8")
+    (src / "__init__.py").write_text(
+        "NAME = 'Demo'\n\n\ndef start():\n    return {'ok': True, 'text': 'fine'}\n"
+        "\n\ndef check():\n    return True, 'fine'\n",
+        encoding="utf-8")
+    out = tmp_path / "demo.tool"
+    package.pack(str(src), str(out), "1.0.0")
+    return out
+
+
+def test_tools_install_list_disable_remove(cfg_home, tmp_path):
+    pkg = make_package(tmp_path)
+    assert main(["tools", "install", str(pkg)]) == 0
+    assert main(["tools", "disable", "demo"]) == 0
+    assert settings.Settings.load().tool_is_enabled("demo") is False
+    assert main(["tools", "enable", "demo"]) == 0
+    assert settings.Settings.load().tool_is_enabled("demo") is True
+    assert main(["tools", "remove", "demo"]) == 0
+    assert settings.Settings.load().own_tools == []
+
+
+def test_tools_pack_uses_manifest_version(cfg_home, tmp_path):
+    src = tmp_path / "packme"
+    src.mkdir()
+    (src / "tool.json").write_text(json.dumps({
+        "id": "packme", "name": "Pack me", "version": "3.1.4"}), encoding="utf-8")
+    (src / "__init__.py").write_text(
+        "NAME = 'Pack me'\n\n\ndef start():\n    return True\n",
+        encoding="utf-8")
+    out = tmp_path / "packme.tool"
+    assert main(["tools", "pack", str(src), "--out", str(out)]) == 0
+    from scrinium import package
+    ok, message, manifest = package.check(str(out))
+    assert ok is True
+    assert manifest["version"] == "3.1.4"
+
+
+def test_tools_pack_missing_folder(cfg_home, tmp_path):
+    assert main(["tools", "pack", str(tmp_path / "nope")]) == 2
+
+
+def test_tool_may_use_relative_imports(tmp_path, cfg_home):
+    from scrinium import core, runner
+
+    folder = tmp_path / "rel"
+    folder.mkdir()
+    (folder / "tool.json").write_text(json.dumps({
+        "id": "rel", "name": "Rel", "version": "1.0.0"}), encoding="utf-8")
+    (folder / "texts.py").write_text(
+        "TEXTS = {'en': {'done': '{count} files'}}\n"
+        "\n\n"
+        "def say(key, **tok):\n"
+        "    return TEXTS['en'][key].format(**tok)\n", encoding="utf-8")
+    (folder / "__init__.py").write_text(
+        "from .texts import say\n"
+        "\n"
+        "NAME = 'Rel'\n"
+        "\n\n"
+        "def start():\n"
+        "    return {'text': say('done', count=2)}\n", encoding="utf-8")
+
+    tools = core.find_tools(str(tmp_path))
+    assert tools and tools[0].error == ""
+    result = runner.call(tools[0], "start", [])
+    assert result["ok"] is True
+    assert runner.describe(result) == "2 files"
+
+
+def test_tools_install_missing_file(cfg_home, tmp_path):
+    assert main(["tools", "install", str(tmp_path / "nope.tool")]) == 2
+
+
+def test_tools_unknown_id(cfg_home):
+    assert main(["tools", "remove", "ghost"]) == 2
+
+
+def test_catalog_list_marks_installed(cfg_home, monkeypatch, capsys):
+    rows = [{"id": "demo", "name": "Demo", "version": "1.0.0",
+             "repo": "u/r", "asset": "demo.tool"}]
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
+                        lambda url=None: (True, "ok", rows))
+    assert main(["catalog"]) == 0
+    assert "demo" in capsys.readouterr().out
+
+
+def test_catalog_install_downloads(cfg_home, monkeypatch):
+    rows = [{"id": "demo", "name": "Demo", "version": "1.0.0",
+             "repo": "u/r", "asset": "demo.tool"}]
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
+                        lambda url=None: (True, "ok", rows))
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "asset_url",
+                        lambda entry: "https://example.invalid/demo.tool")
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "download",
+                        lambda entry, target: (True, "ok"))
+    def fake_install(path, base):
+        where = os.path.join(base, "demo")
+        os.makedirs(where, exist_ok=True)
+        with open(os.path.join(where, "__init__.py"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("NAME = 'Demo'\n\n\ndef start():\n    return True\n")
+        return {"ok": True, "message": "ok", "path": where,
+                "id": "demo", "version": "1.0.0"}
+
+    monkeypatch.setattr(commands.catalog_cmd.package, "install", fake_install)
+    assert main(["catalog", "install", "demo"]) == 0
+
+
+def test_catalog_unreachable(cfg_home, monkeypatch):
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
+                        lambda url=None: (False, "offline", []))
+    assert main(["catalog"]) == 1
+
+
+def test_runner_call_and_describe():
+    mod = types.SimpleNamespace(check=lambda: (True, "fine"),
+                                history=lambda: ["a", "b"])
+    result = runner.call(types.SimpleNamespace(module=mod), "check", [])
+    assert result["ok"] is True
+    assert runner.describe(result) == "fine"
+    assert runner.describe({"ok": True, "result": ["a", "b"]}) == '["a", "b"]'
+
+
+def test_runner_missing_action():
+    mod = types.SimpleNamespace()
+    result = runner.call(types.SimpleNamespace(module=mod), "preview", [])
+    assert result["ok"] is False
+
+
+def test_runner_legacy_start_name():
+    mod = types.SimpleNamespace(start=lambda: {"ok": True, "text": "alt"})
+    assert runner.describe(
+        runner.call(types.SimpleNamespace(module=mod), "start", [])) == "alt"
+
+
+def test_runner_arity_guard():
+    mod = types.SimpleNamespace(undo=lambda run_id: (True, run_id))
+    result = runner.call(types.SimpleNamespace(module=mod), "undo", [])
+    assert result["ok"] is False

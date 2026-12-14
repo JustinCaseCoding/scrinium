@@ -1,0 +1,386 @@
+"""The console commands, as an agent would use them."""
+
+import json
+import os
+import shutil
+import sys
+
+import pytest
+
+from scrinium import commands, package, settings as settings_mod
+
+TOOL_SOURCE = '''\
+NAME = "Demo Tool"
+SETTINGS = {
+    "file": (str, ".zip", "extension to collect"),
+    "limit": (int, 3, "how many at most"),
+}
+
+
+def start(file=".zip", limit=3, dry=False):
+    with open(os.path.join(SANDBOX, "ran.txt"), "a") as fh:
+        fh.write(f"{file} {limit} {dry}\\n")
+    return {"text": f"{'dry' if dry else 'moved'}: {limit} {file}",
+            "actions": [("Undo", "u1")]}
+
+
+def preview():
+    return {"text": "would sort 2 files"}
+
+
+def clean():
+    return {"text": "cache dropped"}
+
+
+COMMANDS = {"clean": (clean, "drop the cache")}
+'''
+
+
+@pytest.fixture
+def sandbox(tmp_path, monkeypatch):
+    cfg_home = tmp_path / "cfg"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(cfg_home))
+    src = tmp_path / "src" / "scr_demo"
+    src.mkdir(parents=True)
+    (src / "tool.json").write_text(
+        json.dumps({"id": "scr_demo", "name": "Demo Tool",
+                    "version": "1.0.0"}), encoding="utf-8")
+    (src / "__init__.py").write_text(
+        "import os\nSANDBOX = " + json.dumps(str(tmp_path)) + "\n" +
+        TOOL_SOURCE, encoding="utf-8")
+    packed = str(tmp_path / "scr_demo.tool")
+    package.pack(str(src), packed, "1.0.0")
+    return {"tmp": tmp_path, "packed": packed, "cfg": cfg_home}
+
+
+def call(capsys, argv):
+    code = commands.dispatch(list(argv))
+    captured = capsys.readouterr()
+    return code, captured.out + captured.err
+
+
+def test_commands_list_is_machine_readable(capsys, sandbox):
+    code, text = call(capsys, ["commands", "--json"])
+    assert code == 0
+    data = json.loads(text)
+    names = {item["name"] for item in data["commands"]}
+    assert {"run", "settings", "catalog", "tool"} <= names
+    assert data["exit"]["2"].startswith("bad usage")
+    for item in data["commands"]:
+        assert item["usage"].startswith("scrinium ")
+
+
+def test_commands_plain_text_has_columns(capsys, sandbox):
+    code, text = call(capsys, ["commands"])
+    assert code == 0
+    assert "COMMAND" in text and "EXIT" in text
+    assert "run [dry]" in text
+
+
+def test_settings_changes_and_reloads(capsys, sandbox):
+    code, text = call(capsys, ["settings", "theme", "dark"])
+    assert code == 0
+    assert "SETTING" in text and "dark" in text
+    saved = settings_mod.Settings.load()
+    assert saved.theme == "dark"
+
+
+def test_settings_rejects_bad_values(capsys, sandbox):
+    assert call(capsys, ["settings", "theme", "pink"])[0] == 2
+    assert call(capsys, ["settings", "nonsense", "1"])[0] == 2
+
+
+def test_settings_json(capsys, sandbox):
+    code, text = call(capsys, ["settings", "--json"])
+    assert code == 0
+    data = json.loads(text)
+    assert data["language"] in ("de", "en")
+    assert data["theme"] in ("system", "dark", "light")
+
+
+def test_install_lists_and_switches(capsys, sandbox):
+    assert call(capsys, ["catalog", "install", sandbox["packed"]])[0] == 0
+    code, text = call(capsys, ["catalog", "list"])
+    assert code == 0
+    assert "scr_demo" in text and "enabled" in text
+
+    assert call(capsys, ["catalog", "disable", "scr_demo"])[0] == 0
+    code, text = call(capsys, ["catalog", "list", "disabled"])
+    assert text.strip() == "Disabled: scr_demo"
+
+    code, text = call(capsys, ["catalog", "list", "enabled"])
+    assert text.strip() == "Enabled: -"
+
+    assert call(capsys, ["catalog", "enable", "scr_demo"])[0] == 0
+    code, text = call(capsys, ["catalog", "list", "enabled"])
+    assert text.strip() == "Enabled: scr_demo"
+
+
+def test_run_needs_an_enabled_tool(capsys, sandbox):
+    code, text = call(capsys, ["run"])
+    assert code == 1
+    assert "no enabled tools" in text
+
+
+def test_run_writes_and_reports(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["run"])
+    assert code == 0
+    assert "scr_demo" in text and "moved: 3 .zip" in text
+    assert "[u1] Undo" in text
+    assert (sandbox["tmp"] / "ran.txt").read_text().strip() == ".zip 3 False"
+
+
+def test_run_json(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["run", "--json"])
+    assert code == 0
+    data = json.loads(text)
+    assert data["dry"] is False
+    assert data["tools"][0]["ok"] is True
+    assert data["tools"][0]["actions"][0]["key"] == "u1"
+
+
+def test_run_bad_setting_never_runs(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["run", "scr_demo", "nonsense=1"])
+    assert code == 2
+    assert "unknown setting" in text
+    assert not (sandbox["tmp"] / "ran.txt").exists()
+
+
+def test_run_dry_uses_preview(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["run", "dry"])
+    assert code == 0
+    assert "would sort 2 files" in text
+    assert not (sandbox["tmp"] / "ran.txt").exists()
+
+
+def test_run_uses_saved_settings(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    assert call(capsys, ["tool", "scr_demo", "file='.pdf'", "limit=7"])[0] == 0
+    call(capsys, ["run", "scr_demo"])
+    assert (sandbox["tmp"] / "ran.txt").read_text().strip() == ".pdf 7 False"
+
+
+def test_tool_show_lists_settings_and_commands(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["tool", "scr_demo"])
+    assert code == 0
+    assert "SETTING" in text and "limit" in text
+    assert "clean" in text and "drop the cache" in text
+
+
+def test_tool_command_and_unknown(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["tool", "scr_demo", "clean"])
+    assert code == 0 and "cache dropped" in text
+    code, text = call(capsys, ["tool", "scr_demo", "nope"])
+    assert code == 2 and "no command nope" in text
+
+
+def test_catalog_works_offline_from_cache(capsys, sandbox, monkeypatch):
+    call(capsys, ["catalog", "update"])
+    def broken(*_a, **_k):
+        raise OSError("network down")
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load", broken)
+    code, text = call(capsys, ["catalog", "list"])
+    assert code == 0
+    assert "ID" in text
+
+
+def test_update_offline_is_honest(capsys, sandbox, monkeypatch):
+    call(capsys, ["catalog", "update"])
+    def broken(*_a, **_k):
+        raise OSError("network down")
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load", broken)
+    code, text = call(capsys, ["catalog", "update"])
+    assert code == 1
+    assert "offline" in text
+
+
+class Terminal:
+    def __init__(self, answer):
+        self.answer = answer
+
+    def isatty(self):
+        return True
+
+    def readline(self):
+        return self.answer + "\n"
+
+
+def test_run_refuses_a_disabled_tool_without_a_terminal(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    call(capsys, ["catalog", "disable", "scr_demo"])
+    code, text = call(capsys, ["run", "scr_demo"])
+    assert code == 2
+    assert "scr_demo is disabled" in text
+    assert "--force" in text
+    assert not (sandbox["tmp"] / "ran.txt").exists()
+
+
+def test_run_asks_on_a_terminal(capsys, sandbox, monkeypatch):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    call(capsys, ["catalog", "disable", "scr_demo"])
+
+    monkeypatch.setattr(sys, "stdin", Terminal("n"))
+    code, text = call(capsys, ["run", "scr_demo"])
+    assert code == 2 and "Continue anyway?" in text
+    assert not (sandbox["tmp"] / "ran.txt").exists()
+
+    monkeypatch.setattr(sys, "stdin", Terminal("y"))
+    code, text = call(capsys, ["run", "scr_demo"])
+    assert code == 0
+    assert (sandbox["tmp"] / "ran.txt").exists()
+
+
+def test_run_force_skips_the_question(capsys, sandbox, monkeypatch):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    call(capsys, ["catalog", "disable", "scr_demo"])
+    monkeypatch.setattr(sys, "stdin", Terminal("n"))
+    code, text = call(capsys, ["run", "scr_demo", "--force"])
+    assert code == 0
+    assert "Continue anyway?" not in text
+    assert (sandbox["tmp"] / "ran.txt").exists()
+
+
+def test_run_json_reports_disabled(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    call(capsys, ["catalog", "disable", "scr_demo"])
+    code, text = call(capsys, ["run", "--json", "scr_demo"])
+    assert code == 2
+    assert json.loads(text)["error"] == "disabled"
+
+
+def test_offline_install_uses_cached_package(capsys, sandbox, monkeypatch):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    call(capsys, ["catalog", "uninstall", "scr_demo", "--purge"])
+    cache = sandbox["cfg"] / "scrinium" / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    target = cache / "scr_demo-1.0.0.tool"
+    target.write_bytes(open(sandbox["packed"], "rb").read())
+
+    def broken(*_a, **_k):
+        raise OSError("network down")
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load", broken)
+    code, text = call(capsys, ["catalog", "install", "scr_demo"])
+    assert code == 0
+    assert "cache" in text
+    assert settings_mod.Settings.load().own_tools
+
+
+def test_pack_accepts_underscored_ids(tmp_path):
+    src = tmp_path / "src" / "scr_background_randomizer"
+    src.mkdir(parents=True)
+    (src / "tool.json").write_text(
+        json.dumps({"id": "scr_background_randomizer",
+                    "name": "Randomizer", "version": "0.1.0"}),
+        encoding="utf-8")
+    (src / "__init__.py").write_text("def start():\n    return {}\n",
+                                     encoding="utf-8")
+    out_file = tmp_path / "p.tool"
+    package.pack(str(src), str(out_file), "0.1.0")
+    ok, message, manifest = package.check(str(out_file))
+    assert ok, message
+    assert manifest["id"] == "scr_background_randomizer"
+
+
+def test_pack_rejects_odd_ids(tmp_path):
+    src = tmp_path / "src" / "x"
+    src.mkdir(parents=True)
+    (src / "tool.json").write_text(
+        json.dumps({"id": "Scr Demo!", "name": "X", "version": "1"}),
+        encoding="utf-8")
+    (src / "__init__.py").write_text("def start():\n    return {}\n",
+                                     encoding="utf-8")
+    out_file = tmp_path / "p.tool"
+    package.pack(str(src), str(out_file), "1")
+    ok, message, payload = package.check(str(out_file))
+    assert not ok
+    assert message == "incomplete_manifest"
+    assert payload["field"] == "id"
+
+
+def _fake_catalog(monkeypatch, repo="JustinCaseCoding/SCR_demo"):
+    rows = [{"id": "scr_demo", "repo": repo, "version": "1.0.0",
+             "name": "Demo Tool"}]
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
+                        lambda: (True, "online", rows))
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "asset_url", lambda row: "")
+    return rows
+
+
+def _keep_package(sandbox):
+    cache = sandbox["cfg"] / "scrinium" / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(sandbox["packed"], cache / "scr_demo-1.0.0.tool")
+
+
+@pytest.mark.parametrize("name", ["scr_demo", "SCR_demo",
+                                  "justincasecoding/SCR_demo", "SCR_demo.tool"])
+def test_install_takes_id_and_repo_name(capsys, sandbox, monkeypatch, name):
+    _fake_catalog(monkeypatch)
+    _keep_package(sandbox)
+    code, text = call(capsys, ["catalog", "install", name])
+    assert code == 0, text
+    assert "installed scr_demo" in text
+    assert "(cache)" in text
+
+
+def test_install_names_the_known_ids(capsys, sandbox, monkeypatch):
+    _fake_catalog(monkeypatch)
+    code, text = call(capsys, ["catalog", "install", "nothing_like_this"])
+    assert code == 2
+    assert "no such entry: nothing_like_this" in text
+    assert "known ids: scr_demo" in text
+
+
+def test_uninstall_takes_the_repo_name(capsys, sandbox, monkeypatch):
+    _fake_catalog(monkeypatch)
+    _keep_package(sandbox)
+    assert call(capsys, ["catalog", "install", "scr_demo"])[0] == 0
+    code, text = call(capsys, ["catalog", "uninstall", "SCR_demo"])
+    assert code == 0, text
+    assert "uninstalled scr_demo" in text
+
+
+def test_uninstall_purge_deletes_a_folder_left_behind(capsys, sandbox,
+                                                      monkeypatch):
+    _fake_catalog(monkeypatch)
+    _keep_package(sandbox)
+    assert call(capsys, ["catalog", "install", "scr_demo"])[0] == 0
+    folder = sandbox["cfg"] / "scrinium" / "tools" / "scr_demo"
+    assert folder.is_dir()
+    assert call(capsys, ["catalog", "uninstall", "scr_demo"])[0] == 0
+    assert folder.is_dir()
+
+    code, text = call(capsys, ["catalog", "uninstall", "scr_demo", "--purge"])
+    assert code == 0, text
+    assert "uninstalled scr_demo, files deleted" in text
+    assert not folder.exists()
+    saved = json.loads((sandbox["cfg"] / "scrinium" / "config.json")
+                       .read_text(encoding="utf-8"))
+    assert "scr_demo" not in saved.get("tools_enabled", {})
+
+
+def test_uninstall_drops_the_enabled_flag(capsys, sandbox, monkeypatch):
+    _fake_catalog(monkeypatch)
+    _keep_package(sandbox)
+    assert call(capsys, ["catalog", "install", "scr_demo"])[0] == 0
+    assert call(capsys, ["catalog", "uninstall", "scr_demo", "--purge"])[0] == 0
+    saved = json.loads((sandbox["cfg"] / "scrinium" / "config.json")
+                       .read_text(encoding="utf-8"))
+    assert "scr_demo" not in saved.get("tools_enabled", {})
+
+
+def test_catalog_list_names_the_installed_version(capsys, sandbox, monkeypatch):
+    rows = _fake_catalog(monkeypatch)
+    rows[0]["version"] = "2.0.0"
+    _keep_package(sandbox)
+    assert call(capsys, ["catalog", "install", "scr_demo"])[0] == 0
+    code, text = call(capsys, ["catalog", "list"])
+    assert code == 0, text
+    assert "1.0.0" in text
+    assert "2.0.0" not in text

@@ -1,0 +1,188 @@
+"""the tool catalogue: reading the index, filtering entries, downloading packages"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from scrinium import bridge, catalog, package, settings
+
+ENTRY = {
+    "id": "demo",
+    "name": "Demo",
+    "version": "1.0.0",
+    "description": "A demo tool.",
+    "author": "Someone",
+    "repo": "owner/toolrepo",
+    "asset": "demo.tool",
+}
+
+TOOL_SOURCE = '''
+NAME = "Demo"
+
+def check():
+    return True, ""
+
+def start():
+    return {"text": "ok"}
+'''
+
+
+def pages_for(entries, asset_name="demo.tool", asset_bytes=b"PK\x03\x04"):
+    index = json.dumps({"schema": 1, "tools": entries}).encode("utf-8")
+    release = json.dumps({"assets": [
+        {"name": asset_name, "browser_download_url": "https://example.test/" + asset_name}
+    ]}).encode("utf-8")
+    return {
+        catalog.CATALOG_URL: index,
+        catalog.RELEASE_URL.format(repo="owner/toolrepo"): release,
+        "https://example.test/" + asset_name: asset_bytes,
+    }
+
+
+def serve(monkeypatch, pages):
+    def fake(url, max_bytes):
+        if url not in pages:
+            raise catalog.Error("net")
+        data = pages[url]
+        if len(data) > max_bytes:
+            raise catalog.Error("too_large")
+        return data
+
+    monkeypatch.setattr(catalog, "_fetch", fake)
+
+
+def tool_bytes(tmp_path):
+    source = tmp_path / "demo"
+    source.mkdir()
+    (source / "__init__.py").write_text(TOOL_SOURCE, encoding="utf-8")
+    (source / "tool.json").write_text(json.dumps(
+        {"id": "demo", "name": "Demo", "version": "1.0.0"}), encoding="utf-8")
+    target = tmp_path / "demo.tool"
+    package.pack(str(source), str(target), "1.0.0")
+    return target.read_bytes()
+
+
+def test_entries_keep_valid_rows():
+    rows = catalog.entries({"tools": [ENTRY]})
+    assert len(rows) == 1
+    assert rows[0]["id"] == "demo"
+    assert rows[0]["repo"] == "owner/toolrepo"
+    assert rows[0]["asset"] == "demo.tool"
+
+
+@pytest.mark.parametrize("change", [
+    {"repo": ""},
+    {"asset": "demo.zip"},
+    {"asset": "../../demo.tool"},
+    {"id": "Demo Tool"},
+    {"id": ""},
+    {"repo": "no-slash"},
+    {"name": ""},
+])
+def test_entries_drop_broken_rows(change):
+    broken = dict(ENTRY, **change)
+    assert catalog.entries({"tools": [broken, "junk", 7]}) == []
+
+
+def test_entries_drop_duplicates():
+    second = dict(ENTRY, name="Other name")
+    rows = catalog.entries({"tools": [ENTRY, second]})
+    assert [row["name"] for row in rows] == ["Demo"]
+
+
+@pytest.mark.parametrize("payload", [[], "text", {"tools": "no list"}, {}])
+def test_entries_reject_foreign_shapes(payload):
+    with pytest.raises(catalog.Error):
+        catalog.entries(payload)
+
+
+def test_load_reads_the_catalog(monkeypatch):
+    serve(monkeypatch, pages_for([ENTRY]))
+    ok, message, rows = catalog.load()
+    assert (ok, message) == (True, "ok")
+    assert [row["id"] for row in rows] == ["demo"]
+
+
+def test_load_reports_a_broken_index(monkeypatch):
+    serve(monkeypatch, {catalog.CATALOG_URL: b"{not json"})
+    assert catalog.load() == (False, "format", [])
+
+
+def test_load_reports_no_network(monkeypatch):
+    serve(monkeypatch, {})
+    ok, message, rows = catalog.load()
+    assert (ok, message, rows) == (False, "net", [])
+
+
+def test_load_reports_an_oversized_index(monkeypatch):
+    big = b"{" + b" " * (catalog.MAX_INDEX + 1) + b"}"
+    serve(monkeypatch, {catalog.CATALOG_URL: big})
+    ok, message, _rows = catalog.load()
+    assert (ok, message) == (False, "too_large")
+
+
+def test_asset_url_finds_the_package(monkeypatch):
+    serve(monkeypatch, pages_for([ENTRY]))
+    assert catalog.asset_url(ENTRY) == "https://example.test/demo.tool"
+
+
+def test_asset_url_reports_a_missing_package(monkeypatch):
+    serve(monkeypatch, pages_for([ENTRY], asset_name="other.tool"))
+    with pytest.raises(catalog.Error):
+        catalog.asset_url(ENTRY)
+
+
+def test_download_writes_the_file(monkeypatch, tmp_path):
+    serve(monkeypatch, pages_for([ENTRY], asset_bytes=b"hello"))
+    target = tmp_path / "demo.tool"
+    assert catalog.download(ENTRY, str(target)) == (True, "ok")
+    assert target.read_bytes() == b"hello"
+
+
+def test_download_refuses_an_oversized_package(monkeypatch, tmp_path):
+    big = b"x" * (package.MAX_PACKAGE + 1)
+    serve(monkeypatch, pages_for([ENTRY], asset_bytes=big))
+    target = tmp_path / "demo.tool"
+    ok, message = catalog.download(ENTRY, str(target))
+    assert (ok, message) == (False, "too_large")
+    assert not target.exists()
+
+
+def test_catalog_install_puts_the_tool_in_place(monkeypatch, tmp_path):
+    serve(monkeypatch, pages_for([ENTRY], asset_bytes=tool_bytes(tmp_path)))
+    monkeypatch.setattr(settings, "config_dir", lambda: str(tmp_path / "config"))
+
+    result = bridge.catalog_install("demo")
+
+    assert result["ok"] is True, result
+    installed = tmp_path / "config" / "tools" / "demo" / "__init__.py"
+    assert installed.is_file()
+
+
+def test_catalog_install_refuses_unknown_ids(monkeypatch, tmp_path):
+    serve(monkeypatch, pages_for([ENTRY]))
+    result = bridge.catalog_install("ghost")
+    assert (result["ok"], result["message"]) == (False, "unknown_tool")
+
+
+def test_catalog_read_marks_installed_entries(monkeypatch, tmp_path):
+    serve(monkeypatch, pages_for([ENTRY], asset_bytes=tool_bytes(tmp_path)))
+    monkeypatch.setattr(settings, "config_dir", lambda: str(tmp_path / "config"))
+
+    first = bridge.catalog_read()
+    assert [row["installed"] for row in first["entries"]] == [False]
+
+    assert bridge.catalog_install("demo")["ok"] is True
+    second = bridge.catalog_read()
+    assert [row["installed"] for row in second["entries"]] == [True]
+
+
+def test_find_by_id_by_repo_and_by_full_repo():
+    rows = [{"id": "scr_demo", "repo": "Owner/SCR_demo"},
+            {"id": "scr_other", "repo": "Owner/SCR_other"}]
+    for token in ("scr_demo", "SCR_demo", "owner/scr_demo", "scr_demo.tool"):
+        assert catalog.find(rows, token)["id"] == "scr_demo"
+    assert catalog.find(rows, "nope") is None
+    assert catalog.find(rows, "") is None
