@@ -34,7 +34,7 @@ carries the September sorter exe; its release notes say what that file is.
 |---|---|
 | [`SCR_docs`](https://github.com/JustinCaseCoding/SCR_docs) | every command, and how to write your own tool and publish it |
 | [`SCR_index`](https://github.com/JustinCaseCoding/SCR_index) | `catalog.json`, the public list of installable tools |
-| [`SCR_screenshots`](https://github.com/JustinCaseCoding/SCR_screenshots) | screenshots of the window |
+| [`SCR_screenshots`](https://github.com/JustinCaseCoding/SCR_screenshots) | a tool that is not built yet: renames screenshots into a readable scheme |
 
 ---
 
@@ -143,12 +143,13 @@ cd scrinium
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/pip install -e .                # gives you the scrinium command
-.venv/bin/python -m scrinium              # window
+.venv/bin/python -m scrinium window        # window
 
 ```
 
 After `pip install -e .` the command `scrinium` works from any folder:
-`scrinium` alone opens the window, `scrinium commands` lists everything.
+`scrinium window` opens the window, `scrinium commands` lists everything, and a
+bare `scrinium` prints the help.
 Copy or link `.venv/bin/scrinium` into a folder on your `PATH` to keep it.
 
 On Windows use `.venv\Scripts\` instead of `.venv/bin/`, or just double-click
@@ -182,7 +183,7 @@ The window is optional. `scrinium` is a console program with subcommands, and
 it speaks English unless told otherwise.
 
 ```bash
-python -m scrinium                   # start the window
+python -m scrinium window            # the window
 python -m scrinium run               # run a tool by id
 python -m scrinium run dry           # show the plan, change nothing
 python -m scrinium settings          # every setting and its value
@@ -217,7 +218,8 @@ a throwaway file.
 
 ## Development
 
-The suite is gitignored and never shipped. Run it with
+The suite lives in `tests/`, is not shipped in the wheel, and runs in CI on
+linux and on windows. Run it with
 
 ```bash
 .venv-linux/bin/python -m pytest tests -q    # the full suite
