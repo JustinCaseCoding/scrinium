@@ -27,6 +27,25 @@ def _html_path() -> str:
     return candidates[0]
 
 
+def _icon_path() -> str:
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        os.path.join(here, "scrinium.png"),
+        os.path.join(here, "assets", "scrinium.png"),
+        os.path.join(os.path.dirname(here), "assets", "scrinium.png"),
+    ]
+    if getattr(sys, "frozen", False):
+        exe = os.path.dirname(os.path.abspath(sys.executable))
+        candidates.insert(0, os.path.join(exe, "assets", "scrinium.png"))
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            candidates.insert(1, os.path.join(meipass, "assets", "scrinium.png"))
+    for path in candidates:
+        if os.path.isfile(path):
+            return path
+    return ""
+
+
 def webview2_present():
     import glob
     patterns = [
@@ -94,8 +113,9 @@ def start(x: int | None = None, y: int | None = None,
     )
     bridge.set_window(win)
 
+    icon = _icon_path()
     try:
-        webview.start(_after_start)
+        webview.start(_after_start, **({"icon": icon} if icon else {}))
     except Exception as e:
         print(f"scrinium: window failed to start ({e}).")
         return 4
