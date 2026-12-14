@@ -276,7 +276,7 @@ def action(wid: str, key: str) -> dict:
 def open_settings() -> str:
     import webview
 
-    from .window import _bg_color, bridge_api, round_later
+    from .window import _bg_color, bridge_api
 
     title = texts.say('settings.title')
 
@@ -292,8 +292,7 @@ def open_settings() -> str:
         webview.create_window(
             title, html, js_api=bridge_api(),
             width=900, height=820, min_size=(700, 600),
-            background_color=_bg_color(), transparent=True)
-        round_later()
+            background_color=_bg_color())
     except Exception as e:
         print(texts.say("bridge.settings_error", err=e))
         return ''

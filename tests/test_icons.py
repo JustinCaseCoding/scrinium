@@ -82,15 +82,15 @@ def test_the_installer_writes_a_desktop_entry():
     assert script.count("$ENTRY") >= 3, "the entry is written but never removed"
 
 
-def test_the_rounded_corners_match_the_page_colour():
-    from scrinium import window
+def test_the_window_has_no_foreign_frame():
+    from scrinium import bridge, window
 
-    source = inspect.getsource(window._round)
-    assert "background-color: %s" in source, "the window keeps a foreign colour"
-    assert '_bg_color()' in source, "the corner ring shows the theme's grey"
-    assert "border-radius: 16px" in source, "the window has no radius"
-    page = open(os.path.join(ROOT, "scrinium", "window.html"), encoding="utf-8").read()
-    assert window._bg_color() in page, "window and page use different surface colours"
+    source = inspect.getsource(window.start) + inspect.getsource(bridge.open_settings)
+    assert "transparent" not in source, "a transparent window shows the theme grey as a frame"
+    for name in ("window.html", "settings.html"):
+        page = open(os.path.join(ROOT, "scrinium", name), encoding="utf-8").read()
+        assert "background: transparent" not in page, name
+        assert "body > div:first-child { border-radius" not in page, name
 
 
 def test_the_installer_lets_linux_see_pygobject():
