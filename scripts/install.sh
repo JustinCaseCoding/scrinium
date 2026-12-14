@@ -2,18 +2,20 @@
 # Scrinium installer: a private python environment under $HOME, no sudo,
 # no system packages, and one launcher in $HOME/.local/bin.
 #
-#   sh install.sh                    newest pinned wheel from the release
+#   sh install.sh                    newest release wheel
+#   sh install.sh --release TAG      one release, e.g. v0.1.0-alpha.1
 #   sh install.sh scrinium-....whl   a wheel you already have
 #   sh install.sh --uninstall        remove the environment and the launcher
 #
-# Written for the alpha: the wheel version is pinned below on purpose.
+# Nothing is pinned: the wheel is looked up in the github releases and the
+# newest published one wins, pre-releases included - that is what the alpha
+# ships as. Set GITHUB_TOKEN to lift the anonymous api rate limit.
 
 set -eu
 
 APP="scrinium"
-VERSION="0.1.0a1"
-ASSET="scrinium-$VERSION-py3-none-any.whl"
-URL="https://github.com/JustinCaseCoding/scrinium/releases/download/v0.1.0-alpha.1/$ASSET"
+REPO="JustinCaseCoding/scrinium"
+TAG=""
 
 DEST="${SCRINIUM_HOME:-$HOME/.local/share/scrinium}"
 BIN="${SCRINIUM_BIN:-$HOME/.local/bin}"
@@ -50,12 +52,78 @@ case "${1:-}" in
         exit 0
         ;;
     --help|-h|help)
-        say "usage: sh install.sh [WHEEL] | --uninstall"
+        say "usage: sh install.sh [WHEEL] [--release TAG] | --uninstall"
         exit 0
         ;;
+    --release)
+        [ $# -ge 2 ] || die "--release needs a tag, e.g. --release v0.1.0-alpha.1"
+        TAG="$2"
+        shift 2
+        ;;
+    *) TAG="${SCRINIUM_RELEASE:-}" ;;
 esac
 
 PY="$(find_python)" || die "no python with venv support found (install python3)"
+
+# prints three lines: tag, asset name, download url
+resolve() {
+    "$PY" - "$REPO" "$TAG" <<'PY'
+import json, os, sys, urllib.error, urllib.request
+
+repo, tag = sys.argv[1], sys.argv[2]
+base = f"https://api.github.com/repos/{repo}/releases"
+url = f"{base}/tags/{tag}" if tag else base
+req = urllib.request.Request(url, headers={
+    "Accept": "application/vnd.github+json",
+    "User-Agent": "scrinium-installer",
+})
+token = os.environ.get("GITHUB_TOKEN")
+if token:
+    req.add_header("Authorization", f"Bearer {token}")
+
+try:
+    data = json.load(urllib.request.urlopen(req, timeout=30))
+except urllib.error.HTTPError as exc:
+    sys.exit(f"github answered {exc.code} for {url}")
+except urllib.error.URLError as exc:
+    sys.exit(f"could not reach github: {exc.reason}")
+
+releases = data if isinstance(data, list) else [data]
+for release in releases:
+    if release.get("draft"):
+        continue
+    for asset in release.get("assets", []):
+        if asset["name"].endswith(".whl"):
+            print(release["tag_name"])
+            print(asset["name"])
+            print(asset["browser_download_url"])
+            raise SystemExit(0)
+sys.exit("that release carries no wheel")
+PY
+}
+
+download() {
+    "$PY" - "$1" "$2" <<'PY'
+import os, sys, urllib.request
+
+url, target = sys.argv[1], sys.argv[2]
+req = urllib.request.Request(url, headers={
+    "Accept": "application/octet-stream",
+    "User-Agent": "scrinium-installer",
+})
+token = os.environ.get("GITHUB_TOKEN")
+if token:
+    req.add_header("Authorization", f"Bearer {token}")
+part = target + ".part"
+with urllib.request.urlopen(req, timeout=60) as src, open(part, "wb") as out:
+    while True:
+        chunk = src.read(1 << 16)
+        if not chunk:
+            break
+        out.write(chunk)
+os.replace(part, target)
+PY
+}
 
 say "python:  $PY"
 say "target:  $DEST"
@@ -69,20 +137,24 @@ WHEEL="${1:-}"
 if [ -z "$WHEEL" ]; then
     CACHE="$DEST/cache"
     mkdir -p "$CACHE"
+    RESOLVED="$(resolve)" || die "could not resolve a release"
+    RELEASE="$(printf '%s\n' "$RESOLVED" | sed -n 1p)"
+    ASSET="$(printf '%s\n' "$RESOLVED" | sed -n 2p)"
+    URL="$(printf '%s\n' "$RESOLVED" | sed -n 3p)"
+    [ -n "$ASSET" ] || die "could not resolve a release"
+    say "release: $RELEASE"
     WHEEL="$CACHE/$ASSET"
-    if [ ! -s "$WHEEL" ]; then
+    if [ ! -s "$WHEEL" ] || [ "${SCRINIUM_REFRESH:-}" = "1" ]; then
         say "downloading $ASSET"
-        if command -v curl >/dev/null 2>&1; then
-            curl -fsSL "$URL" -o "$WHEEL" || die "download failed: $URL"
-        elif command -v wget >/dev/null 2>&1; then
-            wget -q "$URL" -O "$WHEEL" || die "download failed: $URL"
-        else
-            die "neither curl nor wget found"
-        fi
+        download "$URL" "$WHEEL" || die "download failed: $URL"
     fi
 fi
 
 [ -f "$WHEEL" ] || die "no such wheel: $WHEEL"
+case "$WHEEL" in
+    *.whl) ;;
+    *) die "not a wheel: $WHEEL" ;;
+esac
 
 say "installing $(basename "$WHEEL")"
 "$DEST/venv/bin/python" -m pip install --disable-pip-version-check --quiet \

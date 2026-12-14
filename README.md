@@ -16,11 +16,12 @@ $ scrinium help
 ```
 
 A private environment in `~/.local/share/scrinium`, one launcher in
-`~/.local/bin`, no sudo, no system python touched. `sh install.sh --uninstall`
+`~/.local/bin`, no sudo, no system python touched. The script takes the newest
+release on its own; `--release v0.1.0-alpha.1` pins one. `sh install.sh --uninstall`
 takes it back off.
 
 Windows needs no install: `Scrinium.exe` from the same release is a single
-window app built on `windows-latest` by the `windows` workflow, `Scrinium-Setup.exe`
+window app built on `windows-latest` by the `ci` workflow, `Scrinium-Setup.exe`
 is the same thing with a start menu entry and an uninstaller. Both are unsigned,
 so Windows warns about an unknown publisher. The older `v0.0.3-beta.1` still
 carries the September sorter exe; its release notes say what that file is.
