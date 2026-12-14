@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from . import parsers
 from .. import runner
 from .. import settings as settings_mod
@@ -102,5 +103,9 @@ def _show_tool(tool_id: str, tool, as_json: bool) -> int:
     else:
         out(t("console.tool_no_commands", id=tool_id))
     out()
-    out(t("console.file_entry", path=runner.settings_path(tool_id)))
+    store = runner.settings_path(tool_id)
+    if os.path.exists(store):
+        out(t("console.file_entry", path=store))
+    else:
+        out(t("console.no_settings_file", path=store))
     return 0
