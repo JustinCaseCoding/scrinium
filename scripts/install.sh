@@ -136,9 +136,19 @@ PY
 say "python:  $PY"
 say "target:  $DEST"
 
+VENV_FLAGS=""
+case "$(uname -s)" in
+    Linux) VENV_FLAGS="--system-site-packages" ;;
+esac
+
 if [ ! -x "$DEST/venv/bin/python" ]; then
     mkdir -p "$DEST"
-    "$PY" -m venv "$DEST/venv" || die "could not create the environment in $DEST"
+    "$PY" -m venv $VENV_FLAGS "$DEST/venv" \
+        || die "could not create the environment in $DEST"
+fi
+
+if [ "$(uname -s)" = Linux ] && ! "$DEST/venv/bin/python" -c "import gi" >/dev/null 2>&1; then
+    say "warning: PyGObject is missing - 'scrinium window' needs it (install python3-gobject)"
 fi
 
 WHEEL="${1:-}"
