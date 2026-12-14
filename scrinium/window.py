@@ -41,17 +41,20 @@ def _claim_window_class() -> None:
 
 def _icon_path() -> str:
     here = os.path.dirname(os.path.abspath(__file__))
-    candidates = [
-        os.path.join(here, "scrinium.png"),
-        os.path.join(here, "assets", "scrinium.png"),
-        os.path.join(os.path.dirname(here), "assets", "scrinium.png"),
-    ]
-    if getattr(sys, "frozen", False):
-        exe = os.path.dirname(os.path.abspath(sys.executable))
-        candidates.insert(0, os.path.join(exe, "assets", "scrinium.png"))
-        meipass = getattr(sys, "_MEIPASS", None)
-        if meipass:
-            candidates.insert(1, os.path.join(meipass, "assets", "scrinium.png"))
+    names = ("scrinium.ico",) if sys.platform == "win32" else ("scrinium.png", "scrinium.ico")
+    candidates = []
+    for name in names:
+        candidates += [
+            os.path.join(here, name),
+            os.path.join(here, "assets", name),
+            os.path.join(os.path.dirname(here), "assets", name),
+        ]
+        if getattr(sys, "frozen", False):
+            exe = os.path.dirname(os.path.abspath(sys.executable))
+            meipass = getattr(sys, "_MEIPASS", None)
+            candidates.append(os.path.join(exe, "assets", name))
+            if meipass:
+                candidates.append(os.path.join(meipass, "assets", name))
     for path in candidates:
         if os.path.isfile(path):
             return path
@@ -127,6 +130,8 @@ def start(x: int | None = None, y: int | None = None,
 
     _claim_window_class()
     icon = _icon_path()
+    if sys.platform == "win32" and icon and not icon.lower().endswith(".ico"):
+        icon = ""
     try:
         webview.start(_after_start, **({"icon": icon} if icon else {}))
     except Exception as e:
