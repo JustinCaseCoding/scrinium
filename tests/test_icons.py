@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import os
 import struct
 import sys
@@ -79,6 +80,17 @@ def test_the_installer_writes_a_desktop_entry():
     assert 'Icon=$APP' in script, "the desktop entry has no icon line"
     assert "applications" in script, "no desktop entry is written"
     assert script.count("$ENTRY") >= 3, "the entry is written but never removed"
+
+
+def test_the_rounded_corners_match_the_page_colour():
+    from scrinium import window
+
+    source = inspect.getsource(window._round)
+    assert "background-color: %s" in source, "the window keeps a foreign colour"
+    assert '_bg_color()' in source, "the corner ring shows the theme's grey"
+    assert "border-radius: 16px" in source, "the window has no radius"
+    page = open(os.path.join(ROOT, "scrinium", "window.html"), encoding="utf-8").read()
+    assert window._bg_color() in page, "window and page use different surface colours"
 
 
 def test_the_installer_lets_linux_see_pygobject():
