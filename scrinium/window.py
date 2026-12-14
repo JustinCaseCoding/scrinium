@@ -166,7 +166,9 @@ def _round():
         return False
 
     provider = Gtk.CssProvider()
-    provider.load_from_data(b"window { border-radius: 16px; }")
+    provider.load_from_data(
+        ("window, window.background { border-radius: 16px;"
+         " background-color: %s; background-image: none; }" % _bg_color()).encode())
     done = False
     for top in Gtk.Window.list_toplevels():
         screen = top.get_screen()
