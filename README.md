@@ -22,8 +22,9 @@ takes it back off.
 
 Windows needs no install: `Scrinium.exe` from the same release is a single
 window app built on `windows-latest` by the `ci` workflow, `Scrinium-Setup.exe`
-is the same thing with a start menu entry and an uninstaller. Both are unsigned,
-so Windows warns about an unknown publisher. The older `v0.0.3-beta.1` still
+carries the same exe and drops a copy into `%LOCALAPPDATA%\Programs\Scrinium`.
+The setup has no window, no start menu entry and no uninstaller yet (#33), and
+neither exe is signed, so Windows warns about an unknown publisher. The older `v0.0.3-beta.1` still
 carries the September sorter exe; its release notes say what that file is.
 
 ---
