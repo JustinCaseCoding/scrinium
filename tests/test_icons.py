@@ -70,7 +70,25 @@ def test_the_window_hands_the_icon_to_pywebview(monkeypatch):
     assert window.start(focus=False) == 0
     icon = seen.get("icon", "")
     assert os.path.isfile(icon), f"pywebview got no icon ({icon!r})"
-    assert icon.endswith("scrinium.png")
+    assert icon.endswith("scrinium.ico" if sys.platform == "win32" else "scrinium.png")
+
+
+def test_the_windows_window_only_takes_an_ico(monkeypatch):
+    from scrinium import window
+
+    seen = {}
+    fake = types.ModuleType("webview")
+    fake.create_window = lambda *a, **k: types.SimpleNamespace()
+    fake.start = lambda *a, **k: seen.update(k)
+    monkeypatch.setitem(sys.modules, "webview", fake)
+    monkeypatch.setattr(window, "_bg_color", lambda: "#000000")
+    monkeypatch.setattr(window, "_center", lambda w, h: (0, 0))
+    monkeypatch.setattr(window, "webview2_present", lambda: True)
+    monkeypatch.setattr(sys, "platform", "win32")
+
+    assert window.start(focus=False) == 0
+    icon = seen.get("icon", "")
+    assert icon.endswith(".ico"), f"winforms only loads ico files ({icon!r})"
 
 
 def test_the_installer_writes_a_desktop_entry():

@@ -38,7 +38,7 @@ a = Analysis(
     runtime_hooks=[],
     excludes=["PyQt5", "PyQt6", "PySide2", "PySide6", "matplotlib", "numpy",
               "pandas", "PIL", "pillow", "scipy", "pytest", "customtkinter",
-              "tkinter", "pydoc_data", "lib2to3", "distutils"],
+              "tkinter", "pydoc_data", "lib2to3"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)
