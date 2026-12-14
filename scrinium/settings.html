@@ -6,7 +6,6 @@
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; padding: 0; }
-html, body { background: transparent; }
 body { font-family: system-ui, "Segoe UI", "Cantarell", "Noto Sans", sans-serif; }
 button, input, select { font-family: inherit; }
 .ico { width: 1em; height: 1em; display: inline-block; vertical-align: middle; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -363,9 +362,6 @@ button.theme-pill[aria-pressed="true"] { background-color: #D5E3FF; color: #1031
 html.dark button.theme-pill[aria-pressed="true"] { background-color: #A8C7FA; color: #103158; }
 button.theme-pill[aria-pressed="true"] .ico { color: #103158; }
 
-/* rounded window corners: the page stays transparent, the content rounds itself */
-html, body { background: transparent !important; }
-body > div:first-child { border-radius: 16px; }
 </style>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container dark:selection:bg-dark-primary-container">
