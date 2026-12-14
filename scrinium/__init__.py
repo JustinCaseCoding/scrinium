@@ -3,11 +3,13 @@ from __future__ import annotations
 
 APP_NAME = "Scrinium"
 APP_ID = "Scrinium"
+REPO = "JustinCaseCoding/scrinium"
 VERSION = "0.1.0-alpha.1"
 
 __all__ = [
     "APP_NAME",
     "APP_ID",
+    "REPO",
     "VERSION",
     "__version__",
 ]
