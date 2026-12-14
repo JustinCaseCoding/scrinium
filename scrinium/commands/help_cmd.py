@@ -10,7 +10,7 @@ from .output import err_out, out, table
 
 
 HELP = [
-    ("run", "run [dry] [ID] [action=KEY] [key=value]", "help.run"),
+    ("run", "run [dry] [ID] [action=KEY] [key=value] [--force]", "help.run"),
     ("settings", "settings [key value | key=value] [--json]", "help.settings"),
     ("catalog", "catalog list [all|enabled|disabled|available] [--json]",
      "help.catalog_list"),

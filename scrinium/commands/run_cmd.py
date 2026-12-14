@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from . import parsers
 from .. import runner
 from .. import settings as settings_mod
@@ -10,6 +11,18 @@ from .. import settings as settings_mod
 from ..i18n import t
 from .output import err_out, out
 from .shared import _one_line, _resolve_installed, _tool_id
+
+
+def _ask_disabled(tool_id: str) -> bool:
+    if not sys.stdin.isatty():
+        return False
+    print(t("console.disabled_question", id=tool_id), end=" ", flush=True)
+    try:
+        answer = input().strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return False
+    return answer in ("y", "yes", "j", "ja")
 
 
 
@@ -22,6 +35,8 @@ def run_main(argv: list[str]) -> int:
                "        run dry <id>       preview one tool",
     )
     p.add_argument("words", nargs="*", metavar="[dry] [ID] [action=KEY]")
+    p.add_argument("--force", action="store_true",
+                   help="run a disabled tool without asking")
     p.add_argument("--json", action="store_true", dest="as_json")
     args = p.parse_args(argv)
 
@@ -50,6 +65,15 @@ def run_main(argv: list[str]) -> int:
             err_out(t("console.not_installed", id=tool_id))
             return 2
         picks = [entry]
+        if not cfg.tool_is_enabled(_tool_id(entry)) and not args.force:
+            if args.as_json:
+                out(json.dumps({"dry": dry, "error": "disabled", "id": tool_id},
+                               indent=2, ensure_ascii=False))
+                return 2
+            if not _ask_disabled(tool_id):
+                err_out(t("console.disabled_refused", id=tool_id))
+                err_out(t("console.force_hint"))
+                return 2
     else:
         picks = [e for e in cfg.own_tools if cfg.tool_is_enabled(_tool_id(e))]
         if not picks:
