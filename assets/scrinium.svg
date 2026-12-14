@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="main" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="slice" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+  </defs>
+  <path d="M 110 40 L 48 40 A 28 28 0 0 0 20 68 L 20 192 A 28 28 0 0 0 48 220
+           L 172 220 A 28 28 0 0 0 200 192 L 200 130 L 110 130 Z" fill="url(#main)"/>
+  <g transform="translate(14, -14)">
+    <path d="M 110 130 L 110 40 L 172 40 A 28 28 0 0 1 200 68 L 200 130 Z"
+          fill="url(#slice)"/>
+  </g>
+</svg>

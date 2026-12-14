@@ -20,6 +20,8 @@ TAG=""
 DEST="${SCRINIUM_HOME:-$HOME/.local/share/scrinium}"
 BIN="${SCRINIUM_BIN:-$HOME/.local/bin}"
 LAUNCHER="$BIN/$APP"
+ICON="$HOME/.local/share/icons/hicolor/256x256/apps/$APP.png"
+ENTRY="$HOME/.local/share/applications/$APP.desktop"
 
 say() { printf '%s\n' "$*"; }
 die() { printf '%s: %s\n' "$APP" "$*" >&2; exit 1; }
@@ -27,6 +29,12 @@ die() { printf '%s: %s\n' "$APP" "$*" >&2; exit 1; }
 remove_all() {
     if [ -f "$LAUNCHER" ]; then
         rm -f "$LAUNCHER" && say "removed $LAUNCHER"
+    fi
+    if [ -f "$ENTRY" ]; then
+        rm -f "$ENTRY" && say "removed $ENTRY"
+    fi
+    if [ -f "$ICON" ]; then
+        rm -f "$ICON" && say "removed $ICON"
     fi
     if [ -d "$DEST" ]; then
         rm -rf "$DEST" && say "removed $DEST"
@@ -168,6 +176,30 @@ cat > "$LAUNCHER" <<EOF
 exec "$DEST/venv/bin/python" -m scrinium "\$@"
 EOF
 chmod +x "$LAUNCHER"
+
+PNG="$("$DEST/venv/bin/python" -c 'import os, scrinium
+print(os.path.join(os.path.dirname(scrinium.__file__), "scrinium.png"))' 2>/dev/null || true)"
+if [ -n "$PNG" ] && [ -f "$PNG" ]; then
+    mkdir -p "$(dirname "$ICON")"
+    cp -f "$PNG" "$ICON"
+else
+    say "note: no icon shipped with this wheel - the desktop entry stays iconless"
+    ICON=""
+fi
+
+mkdir -p "$(dirname "$ENTRY")"
+{
+    printf '%s\n' "[Desktop Entry]"
+    printf '%s\n' "Type=Application"
+    printf '%s\n' "Name=Scrinium"
+    printf '%s\n' "Comment=One host for small tools."
+    printf '%s\n' "Exec=$LAUNCHER window"
+    if [ -n "$ICON" ]; then printf '%s\n' "Icon=$APP"; fi
+    printf '%s\n' "Terminal=false"
+    printf '%s\n' "Categories=Utility;"
+    printf '%s\n' "StartupWMClass=$APP"
+} > "$ENTRY"
+say "desktop:  $ENTRY"
 
 say ""
 say "done.  $LAUNCHER"
