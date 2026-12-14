@@ -136,17 +136,31 @@ def call(tool, action: str, args: list[str] | None = None,
 def _result(raw) -> dict:
     if isinstance(raw, dict):
         ok = bool(raw.get("ok", not raw.get("error")))
-        return {"ok": ok, "result": raw}
+        result = {"ok": ok, "result": raw}
+        failed = raw.get("error")
+        if not ok and isinstance(failed, str) and failed.strip():
+            result["error"] = failed.strip()
+        return result
     return {"ok": True, "result": raw}
+
+
+def _text_of(raw) -> str:
+    if not isinstance(raw, dict):
+        return ""
+    text = raw.get("text") or raw.get("message") or ""
+    return text if isinstance(text, str) else ""
 
 
 def describe(result: dict) -> str:
     if not result.get("ok"):
-        return str(result.get("error") or "tool failed")
+        for candidate in (_text_of(result.get("result")), result.get("error")):
+            if isinstance(candidate, str) and candidate.strip():
+                return candidate.strip()
+        return "tool failed"
     raw = result.get("result")
     if isinstance(raw, dict):
-        text = raw.get("text") or raw.get("message")
-        if isinstance(text, str) and text.strip():
+        text = _text_of(raw)
+        if text.strip():
             return text
         return json.dumps(raw, ensure_ascii=False, default=str)
     if isinstance(raw, (list, tuple)) and len(raw) == 2 \
