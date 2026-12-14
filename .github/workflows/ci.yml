@@ -1,4 +1,4 @@
-name: windows
+name: ci
 
 on:
   workflow_dispatch:
@@ -6,14 +6,34 @@ on:
     branches: [main]
     paths:
       - "scrinium/**"
+      - "tests/**"
+      - "pytest.ini"
       - "main.pyw"
       - "*.spec"
       - "build.bat"
       - "assets/**"
-      - ".github/workflows/windows.yml"
+      - ".github/workflows/ci.yml"
 
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+
+      - name: test
+        run: python -m pytest tests -q -rs
+
   build:
+    needs: tests
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,11 +45,17 @@ jobs:
       - name: install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pyinstaller pyinstaller-hooks-contrib
+          python -m pip install -r requirements.txt pytest pyinstaller pyinstaller-hooks-contrib
           # pyinstaller pulls setuptools, whose _distutils_hack makes
           # hook-distutils alias distutils onto an already excluded module and
           # aborts the analysis. it is a build tool, not a runtime dependency.
           python -m pip uninstall -y setuptools
+
+      # the suite skips ten monitor tests and two autostart tests on linux
+      # because they reach for windows ctypes and the run registry. here they
+      # run, which is the only place that code is exercised before a release.
+      - name: test on windows
+        run: python -m pytest tests -q -rs
 
       - name: build exe and setup
         shell: cmd
