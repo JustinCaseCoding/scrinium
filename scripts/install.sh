@@ -3,7 +3,7 @@
 # no system packages, and one launcher in $HOME/.local/bin.
 #
 #   sh install.sh                    newest release wheel
-#   sh install.sh --release TAG      one release, e.g. v0.1.0-alpha.1
+#   sh install.sh --release TAG      one release, e.g. v0.1.0-alpha.2
 #   sh install.sh scrinium-....whl   a wheel you already have
 #   sh install.sh --uninstall        remove the environment and the launcher
 #
@@ -64,7 +64,7 @@ case "${1:-}" in
         exit 0
         ;;
     --release)
-        [ $# -ge 2 ] || die "--release needs a tag, e.g. --release v0.1.0-alpha.1"
+        [ $# -ge 2 ] || die "--release needs a tag, e.g. --release v0.1.0-alpha.2"
         TAG="$2"
         shift 2
         ;;

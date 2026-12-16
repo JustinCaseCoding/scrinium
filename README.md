@@ -11,13 +11,13 @@ and see what they would do before anything starts.
 ## Install (alpha)
 
 ```console
-$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.1.0-alpha.1/install.sh | sh
+$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.1.0-alpha.2/install.sh | sh
 $ scrinium help
 ```
 
 A private environment in `~/.local/share/scrinium`, one launcher in
 `~/.local/bin`, no sudo, no system python touched. The script takes the newest
-release on its own; `--release v0.1.0-alpha.1` pins one. `sh install.sh --uninstall`
+release on its own; `--release v0.1.0-alpha.2` pins one. `sh install.sh --uninstall`
 takes it back off.
 
 Windows needs no install: `Scrinium.exe` from the same release is a single
