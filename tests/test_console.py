@@ -251,6 +251,22 @@ def test_run_force_skips_the_question(capsys, sandbox, monkeypatch):
     assert (sandbox["tmp"] / "ran.txt").exists()
 
 
+def test_run_exits_one_when_a_tool_raises(capsys, sandbox, monkeypatch):
+    from scrinium import runner
+
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    monkeypatch.setattr(
+        runner, "call",
+        lambda *a, **k: {"ok": False,
+                         "error": "AttributeError: 'Settings' object has no "
+                                  "attribute 'downloads_folder'"})
+    code, text = call(capsys, ["run", "dry", "--json"])
+    assert code == 1
+    data = json.loads(text)
+    assert data["tools"][0]["ok"] is False
+    assert "downloads_folder" in data["tools"][0]["text"]
+
+
 def test_run_json_reports_disabled(capsys, sandbox):
     call(capsys, ["catalog", "install", sandbox["packed"]])
     call(capsys, ["catalog", "disable", "scr_demo"])
