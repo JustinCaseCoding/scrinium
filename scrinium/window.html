@@ -2,11 +2,14 @@
 <html lang="de" class="dark">
 <head>
 <meta charset="utf-8">
+<script>if (navigator.userAgent.indexOf("Windows") >= 0) document.documentElement.classList.add("win32");</script>
 <title>Scrinium</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; padding: 0; }
 html, body { background: transparent; }
+html.win32, html.win32 body { background: #FDF8FD; }
+html.win32.dark, html.win32.dark body { background: #141218; }
 body { font-family: system-ui, "Segoe UI", "Cantarell", "Noto Sans", sans-serif; }
 button, input, select { font-family: inherit; }
 .ico { width: 1em; height: 1em; display: inline-block; vertical-align: middle; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
