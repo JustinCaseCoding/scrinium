@@ -20,15 +20,18 @@ A private environment in `~/.local/share/scrinium`, one launcher in
 release on its own; `--release v0.1.0-alpha.2` pins one. `sh install.sh --uninstall`
 takes it back off.
 
-Windows needs no install: `scrinium_x86_64_portable.exe` from the same release
-is a single window app built on `windows-latest` by the `ci` workflow, and
-`scrinium_x86_64_installer.exe` carries the same exe and drops a copy into
-`%LOCALAPPDATA%\Programs\Scrinium`. Both names say what they are: architecture
-first, then the kind. The installer has no window, no start menu entry and no
-uninstaller yet (#33) and is not attached to releases until that is fixed, and
-neither exe is signed, so Windows warns about an unknown publisher. The older
-`v0.0.3-beta.1` still carries the September sorter exe; its release notes say
-what that file is.
+Windows: the published `v0.1.0-alpha.2` still carries the older `Scrinium.exe`
+as a single window app. The next pre-release uses the names
+`scrinium_x86_64_portable.exe` (single window app) and
+`scrinium_x86_64_installer.exe` (carries the portable exe and drops a copy into
+`%LOCALAPPDATA%\Programs\Scrinium`). Both are built on `windows-latest` by the
+`ci` workflow and say what they are: architecture first, then the kind. The
+setup in the current source prints a summary when done, adds a Start menu entry
+and an uninstall entry under HKCU, and
+`scrinium_x86_64_portable.exe --uninstall` removes them again and deletes the
+folder after the exe has exited. Neither exe is signed, so Windows warns about
+an unknown publisher. The older `v0.0.3-beta.1` still carries the September
+sorter exe; its release notes say what that file is.
 
 ---
 
@@ -157,8 +160,9 @@ bare `scrinium` prints the help.
 Copy or link `.venv/bin/scrinium` into a folder on your `PATH` to keep it.
 
 On Windows use `.venv\Scripts\` instead of `.venv/bin/`, or just double-click
-`start.bat`. `Scrinium.exe` and `Scrinium-Setup.exe` are built from
-`Scrinium.spec` with `build.bat`.
+`start.bat`. `build.bat` builds the exe from `Scrinium.spec`, `build.bat
+installer` also builds the setup from `Installer.spec`; the names the bat
+prints are `scrinium_x86_64_portable.exe` and `scrinium_x86_64_installer.exe`.
 
 The window needs pywebview and a web view engine: WebView2 on Windows,
 GTK/WebKit on Linux. If it is missing, Scrinium says so and the console
@@ -228,7 +232,7 @@ linux and on windows. Run it with
 ```bash
 .venv-linux/bin/python -m pytest tests -q    # the full suite
 build.bat --test                        # Windows: test, then build the exe
-build.bat installer                     # Windows: also build Scrinium-Setup.exe
+build.bat installer                     # Windows: also build the setup
 ```
 
 **Important for building:** `PYTHONPATH` and `PYTHONHOME` must be empty.
