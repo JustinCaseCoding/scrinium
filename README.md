@@ -20,12 +20,15 @@ A private environment in `~/.local/share/scrinium`, one launcher in
 release on its own; `--release v0.1.0-alpha.2` pins one. `sh install.sh --uninstall`
 takes it back off.
 
-Windows needs no install: `Scrinium.exe` from the same release is a single
-window app built on `windows-latest` by the `ci` workflow, `Scrinium-Setup.exe`
-carries the same exe and drops a copy into `%LOCALAPPDATA%\Programs\Scrinium`.
-The setup has no window, no start menu entry and no uninstaller yet (#33), and
-neither exe is signed, so Windows warns about an unknown publisher. The older `v0.0.3-beta.1` still
-carries the September sorter exe; its release notes say what that file is.
+Windows needs no install: `scrinium_x86_64_portable.exe` from the same release
+is a single window app built on `windows-latest` by the `ci` workflow, and
+`scrinium_x86_64_installer.exe` carries the same exe and drops a copy into
+`%LOCALAPPDATA%\Programs\Scrinium`. Both names say what they are: architecture
+first, then the kind. The installer has no window, no start menu entry and no
+uninstaller yet (#33) and is not attached to releases until that is fixed, and
+neither exe is signed, so Windows warns about an unknown publisher. The older
+`v0.0.3-beta.1` still carries the September sorter exe; its release notes say
+what that file is.
 
 ---
 

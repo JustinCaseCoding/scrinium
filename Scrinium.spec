@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for Scrinium - one-file, windowed exe.
+"""PyInstaller spec for Scrinium - one-file, windowed exe (scrinium_x86_64_portable.exe).
 
 Notes that cost us 19 MB in v1:
   * pyinstaller-hooks-contrib MUST be installed, otherwise customtkinter's
@@ -31,6 +31,9 @@ def _find_project() -> str:
 
 PROJECT = _find_project()
 SRC = PROJECT
+sys.path.insert(0, PROJECT)
+
+from scrinium import PORTABLE_NAME
 
 assets = os.path.join(PROJECT, "assets")
 asset_datas = [(assets, "assets")] if os.path.isdir(assets) else []
@@ -79,11 +82,11 @@ try:
 except Exception:
     pythonnet_binaries = []
 
-sys.path.insert(0, PROJECT)
 from scrinium.version_info import write as _write_version_file
 
 version_file = _write_version_file(
-    os.path.join(PROJECT, "build", "version_info.txt")
+    os.path.join(PROJECT, "build", "version_info.txt"),
+    exe=PORTABLE_NAME + ".exe",
 )
 
 a = Analysis(
@@ -122,7 +125,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="Scrinium",
+    name=PORTABLE_NAME,
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

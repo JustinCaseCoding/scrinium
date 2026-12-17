@@ -69,6 +69,6 @@ jobs:
         with:
           name: scrinium-windows
           path: |
-            dist/Scrinium.exe
-            dist/Scrinium-Setup.exe
+            dist/scrinium_x86_64_portable.exe
+            dist/scrinium_x86_64_installer.exe
           if-no-files-found: error
