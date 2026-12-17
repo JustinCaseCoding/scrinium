@@ -4,6 +4,8 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import threading
+import time
 
 from . import bridge
 from . import errorpage
@@ -122,7 +124,7 @@ def start(x: int | None = None, y: int | None = None,
         x=int(x), y=int(y),
         min_size=(900, 620),
         background_color=_bg_color(),
-        transparent=True,
+        transparent=transparent_needed(),
         text_select=False,
         focus=bool(focus),
     )
@@ -140,8 +142,28 @@ def start(x: int | None = None, y: int | None = None,
     return 0
 
 
+def transparent_needed() -> bool:
+    """gtk and macos show a transparent webview; the win32 host stays opaque."""
+    return sys.platform != "win32"
+
+
+def _windows_light() -> bool:
+    try:
+        import winreg
+
+        with winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER,
+                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+        ) as key:
+            return winreg.QueryValueEx(key, "AppsUseLightTheme")[0] != 0
+    except Exception:
+        return False
+
+
 def _bg_color() -> str:
     """Window colour for the corners: matched to the system theme."""
+    if sys.platform == "win32":
+        return "#FDF8FD" if _windows_light() else "#141218"
     try:
         res = subprocess.run(
             ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
@@ -202,8 +224,61 @@ def _round():
     return done
 
 
+def _round_windows() -> int:
+    """Ask dwm for native rounded corners (Windows 11, attribute 33)."""
+    if sys.platform != "win32":
+        return 0
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        dwmapi = ctypes.windll.dwmapi
+    except Exception:
+        return 0
+    pid = os.getpid()
+    handles: list = []
+    callback = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+    def collect(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(hwnd):
+            handles.append(hwnd)
+        return True
+
+    try:
+        user32.EnumWindows(callback(collect), 0)
+    except Exception:
+        return 0
+    preference = ctypes.c_int(2)
+    applied = 0
+    for hwnd in handles:
+        try:
+            rc = dwmapi.DwmSetWindowAttribute(
+                hwnd, 33, ctypes.byref(preference), ctypes.sizeof(preference))
+            if rc == 0:
+                applied += 1
+        except Exception:
+            continue
+    return applied
+
+
+def _round_windows_later() -> None:
+    def attempt() -> None:
+        for _ in range(20):
+            if _round_windows():
+                return
+            time.sleep(0.25)
+
+    threading.Thread(target=attempt, daemon=True).start()
+
+
 def round_later():
     """Call from the api thread: pushes the rounding into the main loop."""
+    if sys.platform == "win32":
+        _round_windows_later()
+        return
     try:
         from gi.repository import GLib
     except Exception:
