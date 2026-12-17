@@ -38,16 +38,14 @@ from scrinium import PORTABLE_NAME
 assets = os.path.join(PROJECT, "assets")
 asset_datas = [(assets, "assets")] if os.path.isdir(assets) else []
 
-# the ui is an html file and must ship inside the exe, otherwise the window
-# starts with "window.html fehlt"
-window_html = os.path.join(PROJECT, "scrinium", "window.html")
-html_datas = [(window_html, "scrinium")] if os.path.isfile(window_html) else []
-
-# the settings window is a second html file; without it open_settings()
-# returned "" and the settings button did nothing
-settings_html = os.path.join(PROJECT, "scrinium", "settings.html")
-if os.path.isfile(settings_html):
-    html_datas.append((settings_html, "scrinium"))
+# every static file the pages load must ship inside the exe next to the html:
+# window.html, settings.html and the picker script/style both of them link
+ui_files = ("window.html", "settings.html", "picker.css", "picker.js")
+html_datas = [
+    (os.path.join(PROJECT, "scrinium", name), "scrinium")
+    for name in ui_files
+    if os.path.isfile(os.path.join(PROJECT, "scrinium", name))
+]
 
 def _sources_only(folder: str, base: str) -> list:
     data = []
