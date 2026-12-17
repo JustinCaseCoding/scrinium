@@ -264,6 +264,29 @@ def install(source_exe: str, target_dir: str = DEFAULT_DIR,
     return 0
 
 
+def _schedule_removal(target_dir: str) -> None:
+    """A running exe cannot delete itself: retry from a detached batch."""
+    batch = os.path.join(tempfile.gettempdir(),
+                         f"scrinium_remove_{os.getpid()}.cmd")
+    folder = target_dir.replace('"', "")
+    lines = [
+        "@echo off",
+        "for /L %%i in (1,1,30) do (",
+        f'  if exist "{folder}" (',
+        "    ping -n 2 127.0.0.1 >nul",
+        f'    rmdir /s /q "{folder}" >nul 2>&1',
+        "  )",
+        ")",
+        'del "%~f0" >nul 2>&1',
+    ]
+    encoding = "mbcs" if os.name == "nt" else "utf-8"
+    with open(batch, "w", encoding=encoding, newline="\r\n") as fh:
+        fh.write("\n".join(lines) + "\n")
+    flags = _CREATE_NO_WINDOW | _DETACHED_PROCESS
+    subprocess.Popen(["cmd.exe", "/d", "/c", batch], creationflags=flags,
+                     close_fds=True)
+
+
 def uninstall(target_dir: str = DEFAULT_DIR, quiet: bool = False) -> int:
     target_dir = os.path.abspath(target_dir)
     ok = True
@@ -281,21 +304,22 @@ def uninstall(target_dir: str = DEFAULT_DIR, quiet: bool = False) -> int:
             log(f"ERROR: cannot remove {link}: {exc}")
             ok = False
     remove_uninstall_entry()
+    schedule = False
     if os.path.isdir(target_dir):
         running_from_dir = os.path.normcase(HERE) == os.path.normcase(target_dir)
-        try:
-            if running_from_dir and os.name == "nt":
-                command = f'ping -n 3 127.0.0.1 >nul & rmdir /s /q "{target_dir}"'
-                subprocess.Popen(["cmd", "/c", command],
-                                 creationflags=_CREATE_NO_WINDOW | _DETACHED_PROCESS)
-            else:
+        if running_from_dir and os.name == "nt":
+            schedule = True
+        else:
+            try:
                 shutil.rmtree(target_dir)
-        except Exception as exc:
-            log(f"ERROR: cannot remove {target_dir}: {exc}")
-            ok = False
+            except Exception as exc:
+                log(f"ERROR: cannot remove {target_dir}: {exc}")
+                ok = False
     log("Scrinium removed." if ok else "Scrinium removed with notes.")
     if not quiet:
         _show_summary(0 if ok else 1, quiet)
+    if schedule:
+        _schedule_removal(target_dir)
     return 0 if ok else 1
 
 
