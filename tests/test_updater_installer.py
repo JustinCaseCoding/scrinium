@@ -292,6 +292,28 @@ def test_running_exes_returns_list():
     assert isinstance(I.running_exes(), list)
 
 
+def test_find_payload_looks_into_meipass(tmp_path, monkeypatch):
+    """A setup downloaded alone carries the exe in _MEIPASS, not beside it."""
+    mei = tmp_path / "mei"
+    mei.mkdir()
+    exe = mei / (PORTABLE_NAME + ".exe")
+    exe.write_bytes(b"x")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.setattr(I, "HERE", str(elsewhere))
+    monkeypatch.setattr(I.sys, "_MEIPASS", str(mei), raising=False)
+    assert I.find_payload() == str(exe)
+
+
+def test_uninstall_removes_the_install_dir(tmp_path, monkeypatch):
+    target = tmp_path / "Programs" / "Scrinium"
+    target.mkdir(parents=True)
+    (target / "left.txt").write_text("x")
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    assert I.uninstall(str(target), quiet=True) == 0
+    assert not target.exists()
+
+
 def test_install_cli_parses_and_reports_missing_payload(tmp_path, capsys):
     """--check on a folder without a payload must fail cleanly, not traceback."""
     empty = tmp_path / "empty"
