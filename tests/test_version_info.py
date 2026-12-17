@@ -34,12 +34,12 @@ def test_text_is_python_and_carries_the_version():
     assert f"filevers={version_info.numbers(VERSION)}" in source
     assert f"('FileVersion', '{VERSION}')" in source
     assert f"('ProductVersion', '{VERSION}')" in source
-    assert "('OriginalFilename', 'Scrinium.exe')" in source
+    assert "('OriginalFilename', 'scrinium_x86_64_portable.exe')" in source
 
 
 def test_text_takes_another_exe_name():
-    source = version_info.text("0.1.0-alpha.2", "Scrinium-Setup.exe")
-    assert "('OriginalFilename', 'Scrinium-Setup.exe')" in source
+    source = version_info.text("0.1.0-alpha.2", "scrinium_x86_64_installer.exe")
+    assert "('OriginalFilename', 'scrinium_x86_64_installer.exe')" in source
 
 
 def test_write_creates_the_folder_and_returns_the_path(tmp_path):

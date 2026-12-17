@@ -13,7 +13,7 @@ import sys
 
 import pytest
 
-from scrinium import installer as I
+from scrinium import PORTABLE_NAME, installer as I
 from scrinium import platform_win as P
 from scrinium import updater as U
 
@@ -45,6 +45,13 @@ def test_v_prefix_ignored():
 def test_prefers_plain_exe_over_setup():
     rel = {"assets": [{"name": "Scrinium-Setup.exe"}, {"name": "Scrinium.exe"}]}
     assert U.pick_asset(rel)["name"] == "Scrinium.exe"
+
+
+def test_prefers_portable_over_installer():
+    rel = {"assets": [{"name": "scrinium_x86_64_installer.exe"},
+                      {"name": "scrinium_x86_64_portable.exe"},
+                      {"name": "install.sh"}]}
+    assert U.pick_asset(rel)["name"] == "scrinium_x86_64_portable.exe"
 
 
 def test_setup_only():
@@ -150,7 +157,7 @@ def test_install_copies_exe(payload, tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
     target = str(tmp_path / "Programs" / "Scrinium")
     assert I.install(payload, target, launch=False) == 0
-    assert os.path.exists(os.path.join(target, "Scrinium.exe"))
+    assert os.path.exists(os.path.join(target, PORTABLE_NAME + ".exe"))
 
 
 # --- autostart -------------------------------------------------------------
@@ -187,7 +194,7 @@ def test_install_registers_the_installed_app(payload, tmp_path, monkeypatch):
 
     assert registered["enabled"] is True
     # The exe must be the *installed* file, not sys.executable.
-    assert registered["exe"] == os.path.join(target, "Scrinium.exe")
+    assert registered["exe"] == os.path.join(target, PORTABLE_NAME + ".exe")
     assert os.path.isfile(registered["exe"])
 
 
@@ -213,7 +220,7 @@ def test_install_never_registers_the_installer(payload, tmp_path, monkeypatch):
     # autostart_command() - i.e. sys.executable, the installer.
     assert captured["exe"] is not None, "install() must pass an explicit exe"
     assert captured["exe"] != os.path.abspath(sys.executable)
-    assert captured["exe"] == os.path.join(target, "Scrinium.exe")
+    assert captured["exe"] == os.path.join(target, PORTABLE_NAME + ".exe")
 
 
 def test_only_the_payload_fixture_touches_the_registry(tmp_path, monkeypatch):
@@ -278,7 +285,7 @@ def test_reinstall_leaves_no_backup_behind(payload, tmp_path, monkeypatch):
     target = str(tmp_path / "Programs" / "Scrinium")
     for _ in range(3):
         assert I.install(payload, target, launch=False, quiet=True) == 0
-    assert os.listdir(target) == ["Scrinium.exe"], os.listdir(target)
+    assert os.listdir(target) == [PORTABLE_NAME + ".exe"], os.listdir(target)
 
 
 def test_running_exes_returns_list():

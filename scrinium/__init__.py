@@ -5,12 +5,16 @@ APP_NAME = "Scrinium"
 APP_ID = "Scrinium"
 REPO = "JustinCaseCoding/scrinium"
 VERSION = "0.1.0-alpha.2"
+PORTABLE_NAME = "scrinium_x86_64_portable"
+INSTALLER_NAME = "scrinium_x86_64_installer"
 
 __all__ = [
     "APP_NAME",
     "APP_ID",
     "REPO",
     "VERSION",
+    "PORTABLE_NAME",
+    "INSTALLER_NAME",
     "__version__",
 ]
 

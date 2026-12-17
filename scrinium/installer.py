@@ -2,10 +2,23 @@
 from __future__ import annotations
 
 import argparse
+import glob
 import os
 import shutil
 import sys
 import tempfile
+
+def app_exe() -> str:
+    from scrinium import PORTABLE_NAME
+
+    return PORTABLE_NAME + ".exe"
+
+
+def installer_name() -> str:
+    from scrinium import INSTALLER_NAME
+
+    return INSTALLER_NAME
+
 
 HERE = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False)
                                         else __file__))
@@ -29,11 +42,11 @@ def running_exes() -> list[str]:
         import subprocess
 
         out = subprocess.run(
-            ["tasklist", "/FI", "IMAGENAME eq Scrinium.exe", "/FO", "CSV", "/NH"],
+            ["tasklist", "/FI", f"IMAGENAME eq {app_exe()}", "/FO", "CSV", "/NH"],
             capture_output=True, timeout=15,
         ).stdout.decode("cp1252", "replace")
         for line in out.splitlines():
-            if "Scrinium.exe" not in line:
+            if app_exe() not in line:
                 continue
             parts = [p.strip().strip('"') for p in line.split(",")]
             if len(parts) > 1 and parts[1].isdigit():
@@ -58,7 +71,7 @@ def install(source_exe: str, target_dir: str = DEFAULT_DIR,
         log(f"ERROR: cannot create {target_dir}: {exc}")
         return 1
 
-    dest = os.path.join(target_dir, "Scrinium.exe")
+    dest = os.path.join(target_dir, app_exe())
     same = os.path.normcase(source_exe) == os.path.normcase(dest)
 
     if same:
@@ -126,7 +139,7 @@ def install(source_exe: str, target_dir: str = DEFAULT_DIR,
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="Scrinium-Setup",
+    p = argparse.ArgumentParser(prog=installer_name(),
                                 description="Install or update Scrinium.")
     p.add_argument("--dir", default=DEFAULT_DIR, help="install directory")
     p.add_argument("--no-launch", action="store_true", help="do not start Scrinium")
@@ -138,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.version:
         from scrinium import VERSION
 
-        log(f"Scrinium-Setup {VERSION}")
+        log(f"{installer_name()} {VERSION}")
         return 0
 
     quiet = args.silent
@@ -161,15 +174,18 @@ def main(argv: list[str] | None = None) -> int:
     candidates = [HERE, os.path.dirname(HERE), tempfile.gettempdir()]
     payload = None
     for base in candidates:
-        for name in ("Scrinium.exe", "Scrinium_*.exe"):
-            cand = os.path.join(base, name)
-            if os.path.isfile(cand) and "Setup" not in os.path.basename(cand):
-                payload = cand
-                break
+        for cand in sorted(glob.glob(os.path.join(base, "scrinium_*.exe"))):
+            name = os.path.basename(cand).lower()
+            if "installer" in name or "setup" in name:
+                continue
+            payload = cand
+            break
+        if payload is None and os.path.isfile(os.path.join(base, "Scrinium.exe")):
+            payload = os.path.join(base, "Scrinium.exe")
         if payload:
             break
     if payload is None:
-        log("ERROR: Scrinium.exe payload not found next to the installer.")
+        log(f"ERROR: {app_exe()} payload not found next to the installer.")
         return 1
 
     return install(payload, args.dir, launch=not args.no_launch, quiet=quiet)

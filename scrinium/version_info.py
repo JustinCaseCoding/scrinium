@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 
-from . import APP_NAME, VERSION
+from . import APP_NAME, PORTABLE_NAME, VERSION
 
 _FIELDS = (
     "CompanyName",
@@ -53,7 +53,7 @@ def numbers(version: str = VERSION) -> tuple:
     return tuple(parts)
 
 
-def text(version: str = VERSION, exe: str = APP_NAME + ".exe") -> str:
+def text(version: str = VERSION, exe: str = PORTABLE_NAME + ".exe") -> str:
     values = {
         "CompanyName": "JustinCaseCoding",
         "FileDescription": APP_NAME,
@@ -71,7 +71,7 @@ def text(version: str = VERSION, exe: str = APP_NAME + ".exe") -> str:
 
 
 def write(path: str, version: str = VERSION,
-          exe: str = APP_NAME + ".exe") -> str:
+          exe: str = PORTABLE_NAME + ".exe") -> str:
     folder = os.path.dirname(path)
     if folder:
         os.makedirs(folder, exist_ok=True)

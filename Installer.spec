@@ -1,9 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for the Scrinium *installer* (Scrinium-Setup.exe).
+"""PyInstaller spec for the Scrinium *installer* (scrinium_x86_64_installer.exe).
 
 Self-contained: the payload is added as a binary so a single file carries both
 the installer and the app. Run `build.bat installer` (or build_installer.bat)
-to produce it - it reuses dist/Scrinium.exe, so build the app first.
+to produce it - it reuses dist/scrinium_x86_64_portable.exe, so build the app first.
 """
 
 import os
@@ -20,7 +20,11 @@ def _find_project() -> str:
 
 
 PROJECT = _find_project()
-PAYLOAD = os.path.join(PROJECT, "dist", "Scrinium.exe")
+sys.path.insert(0, PROJECT)
+
+from scrinium import INSTALLER_NAME, PORTABLE_NAME
+
+PAYLOAD = os.path.join(PROJECT, "dist", PORTABLE_NAME + ".exe")
 
 if not os.path.exists(PAYLOAD):
     raise SystemExit(
@@ -44,12 +48,11 @@ a = Analysis(
 )
 pyz = PYZ(a.pure)
 
-sys.path.insert(0, PROJECT)
 from scrinium.version_info import write as _write_version_file
 
 version_file = _write_version_file(
     os.path.join(PROJECT, "build", "version_info_setup.txt"),
-    exe="Scrinium-Setup.exe",
+    exe=INSTALLER_NAME + ".exe",
 )
 
 exe = EXE(
@@ -58,7 +61,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="Scrinium-Setup",
+    name=INSTALLER_NAME,
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

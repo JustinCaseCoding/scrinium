@@ -1,7 +1,7 @@
 @echo off
-rem Build Scrinium:  build.bat            -> Scrinium.exe
+rem Build Scrinium:  build.bat            -> scrinium_x86_64_portable.exe
 rem                  build.bat --test     -> run tests first
-rem                  build.bat installer  -> also build Scrinium-Setup.exe
+rem                  build.bat installer  -> also build scrinium_x86_64_installer.exe
 setlocal
 cd /d "%~dp0"
 
@@ -20,21 +20,21 @@ if /i "%~1"=="--test" (
     "%PY%" -m pytest tests\ -q --tb=short || exit /b 1
 )
 
-rem A running Scrinium.exe would lock dist\.
-taskkill /F /IM Scrinium.exe /T >nul 2>&1
+rem A running portable exe would lock dist\.
+taskkill /F /IM scrinium_x86_64_portable.exe /T >nul 2>&1
 
 if not exist "assets\scrinium.ico" "%PY%" -m scrinium.icons
 
-echo Building Scrinium.exe ...
+echo Building scrinium_x86_64_portable.exe ...
 "%PY%" -m PyInstaller --noconfirm --clean Scrinium.spec || exit /b 1
-if not exist "dist\Scrinium.exe" (
-    echo [ERROR] dist\Scrinium.exe missing.
+if not exist "dist\scrinium_x86_64_portable.exe" (
+    echo [ERROR] dist\scrinium_x86_64_portable.exe missing.
     exit /b 1
 )
 
 if /i not "%~1"=="installer" goto done
 
-echo Building Scrinium-Setup.exe ...
+echo Building scrinium_x86_64_installer.exe ...
 "%PY%" -m PyInstaller --noconfirm --clean Installer.spec || exit /b 1
 
 :done

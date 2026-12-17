@@ -170,7 +170,7 @@ def download_asset(url: str, dest_dir: str, timeout: int = 60,
     if not url:
         return None
     os.makedirs(dest_dir, exist_ok=True)
-    target = os.path.join(dest_dir, os.path.basename(url.split("?")[0]) or "Scrinium.exe")
+    target = os.path.join(dest_dir, os.path.basename(url.split("?")[0]) or "scrinium_update.exe")
     tmp = target + ".part"
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
@@ -214,5 +214,7 @@ def apply_update(info: dict, install_dir: str, launch: bool = True) -> dict:
         os.unlink(payload)
     except OSError:
         pass
-    return {"ok": rc == 0, "path": os.path.join(install_dir, "Scrinium.exe"),
+    from . import PORTABLE_NAME
+
+    return {"ok": rc == 0, "path": os.path.join(install_dir, PORTABLE_NAME + ".exe"),
             "error": "" if rc == 0 else f"installer rc {rc}"}
