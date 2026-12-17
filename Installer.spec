@@ -7,6 +7,7 @@ to produce it - it reuses dist/Scrinium.exe, so build the app first.
 """
 
 import os
+import sys
 
 
 def _find_project() -> str:
@@ -43,6 +44,14 @@ a = Analysis(
 )
 pyz = PYZ(a.pure)
 
+sys.path.insert(0, PROJECT)
+from scrinium.version_info import write as _write_version_file
+
+version_file = _write_version_file(
+    os.path.join(PROJECT, "build", "version_info_setup.txt"),
+    exe="Scrinium-Setup.exe",
+)
+
 exe = EXE(
     pyz,
     a.scripts,
@@ -62,4 +71,5 @@ exe = EXE(
     entitlements_file=None,
     icon=os.path.join(PROJECT, "assets", "scrinium.ico")
     if os.path.exists(os.path.join(PROJECT, "assets", "scrinium.ico")) else None,
+    version=version_file,
 )

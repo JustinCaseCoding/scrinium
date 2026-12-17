@@ -10,6 +10,7 @@ Notes that cost us 19 MB in v1:
 """
 
 import os
+import sys
 
 from PyInstaller.utils.hooks import collect_data_files
 
@@ -78,7 +79,12 @@ try:
 except Exception:
     pythonnet_binaries = []
 
-version_file = os.path.join(PROJECT, "build", "version_info.txt")
+sys.path.insert(0, PROJECT)
+from scrinium.version_info import write as _write_version_file
+
+version_file = _write_version_file(
+    os.path.join(PROJECT, "build", "version_info.txt")
+)
 
 a = Analysis(
     [os.path.join(PROJECT, "main.pyw")],
