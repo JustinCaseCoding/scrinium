@@ -9,6 +9,10 @@ def main(gui_when_bare: bool = False) -> int:
     """gui_when_bare is only for the double-click launcher (main.pyw)."""
     from scrinium.cli import run_cli
 
+    if len(sys.argv) > 1 and sys.argv[1] == "--uninstall":
+        from scrinium.installer import uninstall
+
+        return uninstall()
     if len(sys.argv) > 1:
         return run_cli(sys.argv[1:])
     if gui_when_bare:
