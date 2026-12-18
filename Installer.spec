@@ -2,8 +2,8 @@
 """PyInstaller spec for the Scrinium *installer* (scrinium_x86_64_installer.exe).
 
 Self-contained: the payload is added as a binary so a single file carries both
-the installer and the app. Run `build.bat installer` (or build_installer.bat)
-to produce it - it reuses dist/scrinium_x86_64_portable.exe, so build the app first.
+the installer and the app. Run `build.bat installer` to produce it - it reuses
+dist/scrinium_x86_64_portable.exe, so build the app first.
 """
 
 import os
