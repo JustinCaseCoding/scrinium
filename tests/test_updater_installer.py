@@ -314,6 +314,44 @@ def test_uninstall_removes_the_install_dir(tmp_path, monkeypatch):
     assert not target.exists()
 
 
+def test_schedule_removal_runs_a_hidden_batch(tmp_path, monkeypatch):
+    calls = {}
+
+    def fake_popen(cmd, **kw):
+        calls["cmd"] = cmd
+        calls["kw"] = kw
+
+    monkeypatch.setattr(I.subprocess, "Popen", fake_popen)
+    monkeypatch.setattr(I.tempfile, "gettempdir", lambda: str(tmp_path))
+    target = tmp_path / "Programs" / "Scrinium"
+    I._schedule_removal(str(target))
+    assert calls["cmd"][:3] == ["cmd.exe", "/d", "/c"]
+    flags = calls["kw"]["creationflags"]
+    assert flags == I._CREATE_NO_WINDOW
+    assert "DETACHED" not in calls["kw"]
+    assert calls["kw"]["stdin"] is I.subprocess.DEVNULL
+    assert calls["kw"]["stdout"] is I.subprocess.DEVNULL
+    assert calls["kw"]["stderr"] is I.subprocess.DEVNULL
+    with open(calls["cmd"][-1], encoding="utf-8", newline="") as fh:
+        text = fh.read()
+    assert "@echo off\r\n" in text
+    assert "for /L %%i in (1,1,30) do (" in text
+    assert f'rmdir /s /q "{target}"' in text
+    assert "\n" not in text.replace("\r\n", "")
+
+
+def test_schedule_removal_logs_when_the_batch_cannot_start(tmp_path, monkeypatch):
+    I._MESSAGES.clear()
+
+    def boom(*args, **kwargs):
+        raise OSError("no cmd")
+
+    monkeypatch.setattr(I.subprocess, "Popen", boom)
+    monkeypatch.setattr(I.tempfile, "gettempdir", lambda: str(tmp_path))
+    I._schedule_removal(str(tmp_path / "Programs" / "Scrinium"))
+    assert any("cannot schedule removal" in m for m in I._MESSAGES)
+
+
 def test_install_cli_parses_and_reports_missing_payload(tmp_path, capsys):
     """--check on a folder without a payload must fail cleanly, not traceback."""
     empty = tmp_path / "empty"
