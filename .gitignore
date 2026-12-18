@@ -20,5 +20,6 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 
-# the maintainer keeps this locally, it is not published
+# the maintainer keeps these locally, they are not published
 PROJECT.md
+INDEX.md
