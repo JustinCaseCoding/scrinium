@@ -11,26 +11,25 @@ and see what they would do before anything starts.
 ## Install (alpha)
 
 ```console
-$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.1.0-alpha.2/install.sh | sh
+$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.1.0-alpha.3/install.sh | sh
 $ scrinium help
 ```
 
 A private environment in `~/.local/share/scrinium`, one launcher in
 `~/.local/bin`, no sudo, no system python touched. The script takes the newest
-release on its own; `--release v0.1.0-alpha.2` pins one. `sh install.sh --uninstall`
+release on its own; `--release v0.1.0-alpha.3` pins one. `sh install.sh --uninstall`
 takes it back off.
 
-Windows: the published `v0.1.0-alpha.2` still carries the older `Scrinium.exe`
-as a single window app. The next pre-release uses the names
-`scrinium_x86_64_portable.exe` (single window app) and
-`scrinium_x86_64_installer.exe` (carries the portable exe and drops a copy into
-`%LOCALAPPDATA%\Programs\Scrinium`). Both are built on `windows-latest` by the
-`ci` workflow and say what they are: architecture first, then the kind. The
-setup in the current source prints a summary when done, adds a Start menu entry
-and an uninstall entry under HKCU, and
+Windows: `v0.1.0-alpha.3` carries `scrinium_x86_64_portable.exe` (single window
+app) and `scrinium_x86_64_installer.exe` (carries the portable exe and copies it
+to `%LOCALAPPDATA%\Programs\Scrinium`). Both are built on `windows-latest` by
+the `ci` workflow and carry a version resource. The setup prints a summary when
+done, adds a Start menu entry and an uninstall entry under HKCU, and
 `scrinium_x86_64_portable.exe --uninstall` removes them again and deletes the
-folder after the exe has exited. Neither exe is signed, so Windows warns about
-an unknown publisher. The older `v0.0.3-beta.1` still carries the September
+folder after the exe has exited. Neither exe is signed yet, so Windows warns
+about an unknown publisher; the build signs both when a certificate is
+configured in the repository secrets. The older `v0.1.0-alpha.2` carried the
+previous `Scrinium.exe` name, and `v0.0.3-beta.1` still carries the September
 sorter exe; its release notes say what that file is.
 
 ---
