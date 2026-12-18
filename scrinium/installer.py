@@ -263,6 +263,15 @@ def install(source_exe: str, target_dir: str = DEFAULT_DIR,
     return 0
 
 
+def _trace(msg: str) -> None:
+    try:
+        path = os.path.join(tempfile.gettempdir(), "scrinium_uninstall.log")
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(msg + "\n")
+    except Exception:
+        pass
+
+
 def _schedule_removal(target_dir: str) -> None:
     """A running exe cannot delete itself: retry from a detached batch."""
     batch = os.path.join(tempfile.gettempdir(),
@@ -270,28 +279,34 @@ def _schedule_removal(target_dir: str) -> None:
     folder = target_dir.replace('"', "")
     lines = [
         "@echo off",
-        "for /L %%i in (1,1,30) do (",
+        'echo [] start >>"%~dp0scrinium_remove.log"',
+        "for /L %%i in (1,1,90) do (",
         f'  if exist "{folder}" (',
         "    ping -n 2 127.0.0.1 >nul",
-        f'    rmdir /s /q "{folder}" >nul 2>&1',
+        f'    rmdir /s /q "{folder}" 2>>"%~dp0scrinium_remove.log"',
         "  )",
         ")",
+        'if exist "' + folder + '" (echo still here >>"%~dp0scrinium_remove.log") else (echo gone >>"%~dp0scrinium_remove.log")',
         'del "%~f0" >nul 2>&1',
     ]
     encoding = "mbcs" if os.name == "nt" else "utf-8"
     with open(batch, "w", encoding=encoding, newline="\r\n") as fh:
         fh.write("\n".join(lines) + "\n")
+    _trace(f"batch written: {batch}")
     flags = _CREATE_NO_WINDOW
     try:
         subprocess.Popen(["cmd.exe", "/d", "/c", batch], creationflags=flags,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, close_fds=True)
+        _trace("batch started")
     except OSError as exc:
+        _trace(f"batch start failed: {exc}")
         log(f"ERROR: cannot schedule removal: {exc}")
 
 
 def uninstall(target_dir: str = DEFAULT_DIR, quiet: bool = False) -> int:
     target_dir = os.path.abspath(target_dir)
+    _trace(f"uninstall start: target={target_dir} here={HERE}")
     ok = True
     try:
         from scrinium import platform_win as P
@@ -310,6 +325,7 @@ def uninstall(target_dir: str = DEFAULT_DIR, quiet: bool = False) -> int:
     schedule = False
     if os.path.isdir(target_dir):
         running_from_dir = os.path.normcase(HERE) == os.path.normcase(target_dir)
+        _trace(f"running_from_dir={running_from_dir} nt={os.name == 'nt'}")
         if running_from_dir and os.name == "nt":
             schedule = True
         else:

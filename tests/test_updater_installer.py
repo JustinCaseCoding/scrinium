@@ -335,8 +335,9 @@ def test_schedule_removal_runs_a_hidden_batch(tmp_path, monkeypatch):
     with open(calls["cmd"][-1], encoding="utf-8", newline="") as fh:
         text = fh.read()
     assert "@echo off\r\n" in text
-    assert "for /L %%i in (1,1,30) do (" in text
+    assert "for /L %%i in (1,1,90) do (" in text
     assert f'rmdir /s /q "{target}"' in text
+    assert "scrinium_remove.log" in text
     assert "\n" not in text.replace("\r\n", "")
 
 
