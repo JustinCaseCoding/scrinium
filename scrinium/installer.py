@@ -11,7 +11,6 @@ import tempfile
 MESSAGE_TITLE = "Scrinium"
 _MESSAGES: list[str] = []
 _CREATE_NO_WINDOW = 0x08000000
-_DETACHED_PROCESS = 0x00000008
 
 
 def app_exe() -> str:
@@ -282,9 +281,13 @@ def _schedule_removal(target_dir: str) -> None:
     encoding = "mbcs" if os.name == "nt" else "utf-8"
     with open(batch, "w", encoding=encoding, newline="\r\n") as fh:
         fh.write("\n".join(lines) + "\n")
-    flags = _CREATE_NO_WINDOW | _DETACHED_PROCESS
-    subprocess.Popen(["cmd.exe", "/d", "/c", batch], creationflags=flags,
-                     close_fds=True)
+    flags = _CREATE_NO_WINDOW
+    try:
+        subprocess.Popen(["cmd.exe", "/d", "/c", batch], creationflags=flags,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, close_fds=True)
+    except OSError as exc:
+        log(f"ERROR: cannot schedule removal: {exc}")
 
 
 def uninstall(target_dir: str = DEFAULT_DIR, quiet: bool = False) -> int:
