@@ -5,7 +5,7 @@ import os
 import sys
 
 from . import core, i18n, texts
-from .settings import Settings
+from .settings import Settings, tools_dir
 
 STATE = {'tools': [], 'settings': {}, 'running': None, 'result': None}
 _WINDOW = None
@@ -50,11 +50,17 @@ def _read_state() -> dict:
         i18n.add_tool(w.folder, w.id)
     own = {os.path.normcase(os.path.abspath(e.get('path', '')))
            for e in cfg.own_tools if isinstance(e, dict)}
+    root = os.path.normcase(os.path.abspath(tools_dir()))
+
+    def is_own(folder):
+        path = os.path.normcase(os.path.abspath(folder))
+        return path in own or os.path.dirname(path) == root
+
     STATE['tools'] = [dict(_manifest(w.folder),
                            id=w.id, name=_tool_name(w), beta=w.beta,
                            error=w.error,
                            on=cfg.tool_is_enabled(w.id),
-                           own=os.path.normcase(os.path.abspath(w.folder)) in own,
+                           own=is_own(w.folder),
                            ready=w.check()[0], reason=w.check()[1])
                       for w in found]
     STATE['settings'] = {'language': cfg.language,
@@ -192,8 +198,6 @@ def settings_tool_remove(path: str) -> dict:
 
 def remove_tool(wid: str) -> dict:
     import shutil
-
-    from .settings import tools_dir
 
     cfg = Settings.load()
     target = None
@@ -381,7 +385,6 @@ def choose_tool_package() -> str:
 
 def install_tool_package(path: str) -> dict:
     from . import package
-    from .settings import tools_dir
 
     result = package.install(path, tools_dir())
     if not result.get('ok'):
