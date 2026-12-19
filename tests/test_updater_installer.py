@@ -353,6 +353,21 @@ def test_schedule_removal_logs_when_the_batch_cannot_start(tmp_path, monkeypatch
     assert any("cannot schedule removal" in m for m in I._MESSAGES)
 
 
+def test_installer_check_passes_config_dir(tmp_path, monkeypatch):
+    calls = {}
+
+    monkeypatch.setattr("scrinium.settings.config_dir", lambda: str(tmp_path))
+
+    def fake_check(cfg_dir, **_kwargs):
+        calls["cfg_dir"] = cfg_dir
+        return {"available": False, "current": "0.1.0", "version": "0.1.0"}
+
+    monkeypatch.setattr(U, "check_for_update", fake_check)
+    assert I.main(["--check"]) == 3
+    assert calls["cfg_dir"] == str(tmp_path)
+    assert any("up to date" in message for message in I._MESSAGES)
+
+
 def test_install_cli_parses_and_reports_missing_payload(tmp_path, capsys):
     """--check on a folder without a payload must fail cleanly, not traceback."""
     empty = tmp_path / "empty"
