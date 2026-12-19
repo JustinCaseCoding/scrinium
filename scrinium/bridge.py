@@ -193,7 +193,7 @@ def settings_tool_remove(path: str) -> dict:
 def remove_tool(wid: str) -> dict:
     import shutil
 
-    from .settings import config_dir
+    from .settings import tools_dir
 
     cfg = Settings.load()
     target = None
@@ -208,13 +208,15 @@ def remove_tool(wid: str) -> dict:
     cfg.tools_enabled.pop(wid, None)
     cfg.save()
 
-    install_root = os.path.abspath(os.path.join(config_dir(), 'tools'))
-    if removed and os.path.dirname(target) == install_root:
+    install_root = os.path.abspath(tools_dir())
+    deleted = False
+    if os.path.dirname(target) == install_root and os.path.isdir(target):
         shutil.rmtree(target, ignore_errors=True)
+        deleted = not os.path.isdir(target)
 
     core.reload_tools()
     refresh()
-    return {'ok': removed, 'tools': _read_state()['tools']}
+    return {'ok': removed or deleted, 'tools': _read_state()['tools']}
 
 
 def refresh() -> None:
@@ -379,10 +381,9 @@ def choose_tool_package() -> str:
 
 def install_tool_package(path: str) -> dict:
     from . import package
-    from .settings import config_dir
+    from .settings import tools_dir
 
-    base = os.path.join(config_dir(), 'tools')
-    result = package.install(path, base)
+    result = package.install(path, tools_dir())
     if not result.get('ok'):
         return _pkg(result)
 
