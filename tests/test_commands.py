@@ -171,6 +171,22 @@ def test_catalog_install_downloads(cfg_home, monkeypatch):
     assert main(["catalog", "install", "demo"]) == 0
 
 
+def test_catalog_install_reports_asset_lookup_error(cfg_home, monkeypatch,
+                                                    capsys):
+    rows = [{"id": "demo", "name": "Demo", "version": "1.0.0",
+             "repo": "u/r", "asset": "demo.tool"}]
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
+                        lambda url=None: (True, "ok", rows))
+
+    def missing_asset(entry):
+        raise commands.catalog_cmd.catalog.Error("missing_asset")
+
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "asset_url", missing_asset)
+    assert main(["catalog", "install", "demo"]) == 1
+    captured = capsys.readouterr()
+    assert "no download asset" in captured.out + captured.err
+
+
 def test_catalog_unreachable(cfg_home, monkeypatch):
     monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
                         lambda url=None: (False, "offline", []))
