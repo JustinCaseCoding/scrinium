@@ -152,6 +152,19 @@ def test_remove_tool_deletes_an_unregistered_package(cfg_home):
     assert not folder.exists()
 
 
+def test_settings_remove_deletes_installed_package(cfg_home):
+    from scrinium import bridge
+
+    folder = cfg_home / "scrinium" / "tools" / "_manual"
+    folder.mkdir(parents=True)
+    (folder / "__init__.py").write_text(
+        "NAME = 'Manual'\n\n\ndef start():\n    return {'text': 'ok'}\n",
+        encoding="utf-8")
+
+    assert bridge.settings_tool_remove(str(folder))["ok"] is True
+    assert not folder.exists()
+
+
 def test_tools_unknown_id(cfg_home):
     assert main(["tools", "remove", "ghost"]) == 2
 
