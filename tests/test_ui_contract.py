@@ -461,6 +461,12 @@ def test_result_card_reads_the_documented_action_key():
     assert "API.action(" in html, "undo does not call API.action()"
 
 
+def test_settings_overflow_rule_is_not_shadowed():
+    html = read("scrinium", "settings.html")
+    assert html.count(".overflow-y-auto {") == 1
+    assert ".overflow-y-auto { overflow: hidden; }" not in html
+
+
 def test_the_picker_global_is_the_one_the_pages_call():
     """A typo in the export name made every button silent - name must match."""
     picker = open(os.path.join(ROOT, "scrinium", "picker.js"), encoding="utf-8").read()
