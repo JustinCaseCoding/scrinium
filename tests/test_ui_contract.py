@@ -461,6 +461,14 @@ def test_result_card_reads_the_documented_action_key():
     assert "API.action(" in html, "undo does not call API.action()"
 
 
+def test_theme_pills_have_no_hard_coded_active_one():
+    html = read("scrinium", "settings.html")
+    dark = re.search(r'<button[^>]*data-theme-choice="dark"[^>]*>', html)
+    assert dark
+    assert "bg-light-primary" not in dark.group(0)
+    assert "text-light-on-primary" not in dark.group(0)
+
+
 def test_settings_has_one_back_control():
     html = read("scrinium", "settings.html")
     assert 'aria-label="Back to Main Window"' not in html
