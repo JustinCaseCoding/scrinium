@@ -417,7 +417,7 @@ body > div:first-child { border-radius: 16px; }
           </div>
 
           <!-- Tool Cards List -->
-          <nav id="toolList" aria-label="Installed Tools" class="flex flex-col gap-gutter-sm overflow-y-auto pr-0.5">
+          <nav id="toolList" data-i18n-aria-label="window.installed_tools" class="flex flex-col gap-gutter-sm overflow-y-auto pr-0.5">
             <!-- Populated by inline script -->
           </nav>
         </div>
@@ -740,6 +740,10 @@ body > div:first-child { border-radius: 16px; }
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var k = el.getAttribute('data-i18n');
       if (k) el.textContent = txt(k);
+    });
+    document.querySelectorAll('[data-i18n-aria-label]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n-aria-label');
+      if (k) el.setAttribute('aria-label', txt(k));
     });
     var lbl = document.getElementById('languageLabel');
     if (lbl) lbl.textContent = lang() === 'en' ? 'English' : 'Deutsch';

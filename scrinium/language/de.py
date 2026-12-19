@@ -213,6 +213,7 @@ TEXTS = {
     "update.description": "Nach einer neueren Scrinium-Version sehen oder sie holen.",
     "update.no_source": "kein Installer für dieses System: das Paket ist kein git-checkout.",
     "console.unexpected_word": "unerwartetes Wort: {word}",
+    "window.installed_tools": "Installierte Werkzeuge",
     "window.no_preview": "Keine Elemente zur Vorschau gefunden.",
     "window.no_tools": "Noch keine Werkzeuge.",
     "window.catalogue_browse": "Katalog ansehen",

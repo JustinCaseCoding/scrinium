@@ -462,6 +462,12 @@ def test_result_card_reads_the_documented_action_key():
     assert "API.action(" in html, "undo does not call API.action()"
 
 
+def test_window_tools_label_is_localized():
+    html = read("scrinium", "window.html")
+    assert 'aria-label="Installed Tools"' not in html
+    assert 'data-i18n-aria-label="window.installed_tools"' in html
+
+
 def test_settings_theme_group_label_is_localized():
     html = read("scrinium", "settings.html")
     assert 'aria-label="Theme"' not in html

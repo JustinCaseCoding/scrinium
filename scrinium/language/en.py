@@ -210,6 +210,7 @@ TEXTS = {
     "update.description": "Look for a newer Scrinium release, or pull it.",
     "update.no_source": "no installer for this system: the package is not a git checkout.",
     "console.unexpected_word": "unexpected word: {word}",
+    "window.installed_tools": "Installed Tools",
     "window.no_preview": "No items found for preview.",
     "window.no_tools": "No tools yet.",
     "window.catalogue_browse": "Browse catalogue",
