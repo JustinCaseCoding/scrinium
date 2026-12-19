@@ -495,6 +495,11 @@ def test_settings_overflow_rule_is_not_shadowed():
     assert ".overflow-y-auto { overflow: hidden; }" not in html
 
 
+def test_the_picker_closes_on_a_backdrop_click():
+    js = read("scrinium", "picker.js")
+    assert "if (ev.target === root) hide();" in js
+
+
 def test_the_picker_has_visible_focus_styles():
     css = read("scrinium", "picker.css")
     assert ".picker-btn:focus-visible" in css
