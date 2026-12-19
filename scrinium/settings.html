@@ -424,7 +424,7 @@ body > div:first-child { border-radius: 16px; }
                 </div>
               </div>
 
-              <div role="radiogroup" aria-label="Theme" class="inline-flex items-center p-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant gap-1">
+              <div role="radiogroup" data-i18n-aria-label="settings.appearance" class="inline-flex items-center p-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant gap-1">
                 <button type="button" data-theme-choice="system" class="theme-pill inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors duration-state-change">
                   <svg class="ico text-[18px]" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
                   <span data-design-text-token="label-lg" data-i18n="settings.system"></span>
@@ -681,6 +681,10 @@ body > div:first-child { border-radius: 16px; }
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var key = el.getAttribute('data-i18n');
       if (key) el.textContent = txt(key);
+    });
+    document.querySelectorAll('[data-i18n-aria-label]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n-aria-label');
+      if (key) el.setAttribute('aria-label', txt(key));
     });
   }
 

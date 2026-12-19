@@ -73,7 +73,8 @@ def test_every_data_i18n_key_is_a_language_key():
 
     keys = set(texts.all_keys())
     for name in ("window.html", "settings.html"):
-        used = set(re.findall(r'data-i18n="([^"]+)"', read("scrinium", name)))
+        used = set(re.findall(r'data-i18n(?:-aria-label)?="([^"]+)"',
+                              read("scrinium", name)))
         assert used, f"{name} carries no data-i18n at all"
         missing = sorted(used - keys)
         assert not missing, f"{name} asks for unknown keys: {missing}"
@@ -459,6 +460,12 @@ def test_result_card_reads_the_documented_action_key():
     assert "result.actions" in html, "window.html does not read result.actions"
     assert "result.aktionen" not in html
     assert "API.action(" in html, "undo does not call API.action()"
+
+
+def test_settings_theme_group_label_is_localized():
+    html = read("scrinium", "settings.html")
+    assert 'aria-label="Theme"' not in html
+    assert 'data-i18n-aria-label="settings.appearance"' in html
 
 
 def test_theme_pills_have_no_hard_coded_active_one():
