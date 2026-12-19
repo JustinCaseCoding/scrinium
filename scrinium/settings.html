@@ -376,9 +376,6 @@ body > div:first-child { border-radius: 16px; }
     <!-- Top Bar -->
     <header class="h-16 px-gutter-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-md shrink-0">
       <div class="flex items-center gap-gutter-sm">
-        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Back to Main Window" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
-          <svg class="ico text-[22px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-        </button>
         <h1 data-design-text-token="headline-md" data-i18n="settings.title" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"></h1>
       </div>
 
@@ -747,8 +744,6 @@ body > div:first-child { border-radius: 16px; }
       };
     });
     document.querySelectorAll('[data-component-id="button-icon"], [data-component-id="button-secondary"]').forEach(function (b) { b.onclick = function () { if (API) API.close_settings(); }; });
-    var backBtn = null;
-    if (backBtn) backBtn.onclick = function () { if (API) API.close_settings(); };
 
     ready().then(function (api) {
       API = api;
