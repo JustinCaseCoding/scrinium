@@ -364,9 +364,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.check:
         try:
+            from scrinium.settings import config_dir
             from scrinium.updater import check_for_update
 
-            info = check_for_update()
+            info = check_for_update(config_dir())
         except Exception as exc:
             log(f"ERROR: update check failed: {exc}")
             return 1
