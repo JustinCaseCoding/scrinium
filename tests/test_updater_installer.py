@@ -75,6 +75,12 @@ def test_non_exe_fallback():
 
 
 # --- network ---------------------------------------------------------------
+def test_check_for_update_defaults_to_english():
+    import inspect
+
+    assert inspect.signature(U.check_for_update).parameters["lang"].default == "en"
+
+
 def test_check_for_update_never_raises(tmp_path):
     """A broken network must never crash the caller."""
     info = U.check_for_update(str(tmp_path), current="2.0.0", force=True)

@@ -95,7 +95,7 @@ def pick_asset(release: dict) -> dict | None:
 
 
 def check_for_update(cfg_dir: str, current: str | None = None,
-                    force: bool = False, lang: str = "de") -> dict:
+                    force: bool = False, lang: str = "en") -> dict:
     from . import VERSION
 
     current = current or VERSION
@@ -187,12 +187,12 @@ def download_asset(url: str, dest_dir: str, timeout: int = 60,
                     progress(done, total)
         os.replace(tmp, target)
         return target
-    except (urllib.error.URLError, OSError, ValueError) as exc:
+    except (urllib.error.URLError, OSError, ValueError):
         try:
             os.unlink(tmp)
         except OSError:
             pass
-        return None if exc is None else None
+        return None
 
 
 def apply_update(info: dict, install_dir: str, launch: bool = True) -> dict:
