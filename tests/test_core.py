@@ -15,10 +15,13 @@ def test_base_dir_is_program_dir():
     assert os.path.isdir(base)
     assert os.path.isfile(os.path.join(base, 'scrinium', 'core.py'))
 
-def test_tools_dir_is_under_base():
+def test_tools_dir_is_the_config_install_root(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     tools = core.tools_dir()
-    assert tools.startswith(core.base_dir())
+    expected = os.path.join(str(tmp_path), "scrinium", "tools")
+    assert os.path.normcase(tools) == os.path.normcase(expected)
     assert os.path.isdir(tools)
+
 
 def test_tools_dir_created_if_missing(tmp_path):
     target = tmp_path / 'empty'
@@ -31,6 +34,13 @@ def _tool(folder: str, content: str, filename: str='__init__.py') -> None:
     with open(os.path.join(folder, filename), 'w', encoding='utf-8') as fh:
         fh.write(content)
 GOOD_TOOL = '\nNAME = "Testtool"\n\ndef check():\n    return True, ""\n\ndef start():\n    return {"text": "done", "actions": [], "data": {}}\n'
+
+
+def test_finds_a_hand_copied_tool_in_the_config_root(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    _tool(str(tmp_path / "scrinium" / "tools" / "_hand"), GOOD_TOOL)
+    assert [tool.id for tool in core.find_tools()] == ["hand"]
+
 
 def test_no_tools_returns_empty(tmp_path):
     assert core.find_tools(str(tmp_path)) == []

@@ -32,6 +32,12 @@ def config_path() -> str:
     return os.path.join(config_dir(), CONFIG_NAME)
 
 
+def tools_dir() -> str:
+    folder = os.path.join(config_dir(), "tools")
+    os.makedirs(folder, exist_ok=True)
+    return folder
+
+
 @dataclass
 class Settings:
 

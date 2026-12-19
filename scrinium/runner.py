@@ -220,8 +220,7 @@ def declared_settings(tool) -> dict:
 def settings_path(tool_id: str) -> str:
     from . import settings as settings_mod
 
-    folder = os.path.join(settings_mod.config_dir(), "tools")
-    return os.path.join(folder, f"{tool_id}.json")
+    return os.path.join(settings_mod.tools_dir(), f"{tool_id}.json")
 
 
 def read_settings(tool, tool_id: str) -> dict:
