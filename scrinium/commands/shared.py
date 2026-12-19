@@ -72,7 +72,7 @@ def _tool_id(entry: dict) -> str:
 
 
 def _tools_base() -> str:
-    return os.path.join(settings_mod.config_dir(), "tools")
+    return settings_mod.tools_dir()
 
 
 def _cache_dir() -> str:

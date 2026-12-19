@@ -13,8 +13,8 @@ NO test caught it:
 3. ``Scrinium.spec`` did not bundle ``settings.html`` and ``tools/``.
    In the exe the file was missing, so ``open_settings()`` silently
    returned "" - and the sidebar showed "not there yet".
-4. ``tools_dir()`` used ``base_dir()``, which for a onefile exe
-   points to the folder next to the exe instead of ``_MEIPASS``.
+4. ``tools_dir()`` looked beside the exe or in ``_MEIPASS`` while the
+   installer wrote installed tools to ``<config>/tools``.
 
 The tests here compare keys and files directly against each other,
 so the same breakage cannot slip through unnoticed again.
@@ -208,21 +208,24 @@ def test_the_spec_bundles_no_tools():
 
 
 def test_tools_dir_ignores_a_frozen_bundle(tmp_path, monkeypatch):
-    """A onefile exe keeps its tools beside the exe, not in _MEIPASS."""
+    """Installed tools live in the user config, not beside the exe or in _MEIPASS."""
     from scrinium import core
 
     meipass = tmp_path / "mei"
     (meipass / "tools" / "gebunden").mkdir(parents=True)
     beside_exe = tmp_path / "neben"
     (beside_exe / "tools").mkdir(parents=True)
+    config = tmp_path / "config"
 
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(config))
     monkeypatch.setattr(core.sys, "frozen", True, raising=False)
     monkeypatch.setattr(core.sys, "_MEIPASS", str(meipass), raising=False)
     monkeypatch.setattr(core.sys, "executable",
                         str(beside_exe / "Scrinium.exe"), raising=False)
 
-    assert os.path.normcase(core.tools_dir()) == \
-        os.path.normcase(str(beside_exe / "tools"))
+    expected = config / "scrinium" / "tools"
+    assert os.path.normcase(core.tools_dir()) == os.path.normcase(str(expected))
+    assert os.path.isdir(expected)
 
 
 # --------------------------------------------------------------------------
@@ -428,22 +431,22 @@ def test_language_files_have_the_same_keys():
         f"only in de: {sorted(de - en)}; only in en: {sorted(en - de)}")
 
 
-def test_tools_dir_is_a_folder():
-    """tools_dir() always points at an existing folder, bundled tools or not."""
+def test_tools_dir_is_a_folder(tmp_path, monkeypatch):
+    """tools_dir() always points at an existing config folder."""
     from scrinium import core
 
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     assert os.path.isdir(core.tools_dir())
 
 
-def test_tools_dir_does_not_create_folders_in_meipass():
-    """_MEIPASS is a temp folder - nothing may be created there."""
+def test_tools_dir_uses_the_settings_helper():
+    """The config folder is the only tool root; no _MEIPASS or exe fallback."""
     source = read("scrinium", "core.py")
     block = source[source.find("def tools_dir"):]
     block = block[:block.find("\ndef ")]
-    i_mkdir = block.find("makedirs")
-    i_search = block.find("for path in candidates")
-    assert i_search > 0 and i_mkdir > i_search, (
-        "makedirs runs before the search - that creates folders in _MEIPASS")
+    assert "settings import tools_dir" in block
+    assert "_MEIPASS" not in block
+    assert "base_dir" not in block
 
 
 def test_result_card_reads_the_documented_action_key():

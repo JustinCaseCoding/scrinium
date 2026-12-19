@@ -20,18 +20,9 @@ def base_dir() -> str:
 
 
 def tools_dir() -> str:
-    candidates = []
-    if getattr(sys, "frozen", False):
-        candidates.append(os.path.join(os.path.dirname(sys.executable),
-                                       "tools"))
-    candidates.append(os.path.join(base_dir(), "tools"))
+    from .settings import tools_dir as settings_tools_dir
 
-    for path in candidates:
-        if os.path.isdir(path):
-            return path
-
-    os.makedirs(candidates[-1], exist_ok=True)
-    return candidates[-1]
+    return settings_tools_dir()
 
 
 @dataclass
