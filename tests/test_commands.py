@@ -85,6 +85,22 @@ def test_tools_pack_uses_manifest_version(cfg_home, tmp_path):
     assert manifest["version"] == "3.1.4"
 
 
+def test_tools_pack_json_outputs_manifest(cfg_home, tmp_path, capsys):
+    src = tmp_path / "packjson"
+    src.mkdir()
+    (src / "tool.json").write_text(json.dumps({
+        "id": "packjson", "name": "Pack json", "version": "1.2.3"}), encoding="utf-8")
+    (src / "__init__.py").write_text(
+        "NAME = 'Pack json'\n\n\ndef start():\n    return True\n",
+        encoding="utf-8")
+    out = tmp_path / "packjson.tool"
+    assert main(["tools", "pack", str(src), "--out", str(out), "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["path"] == str(out)
+    assert payload["manifest"]["id"] == "packjson"
+    assert out.is_file()
+
+
 def test_tools_pack_missing_folder(cfg_home, tmp_path):
     assert main(["tools", "pack", str(tmp_path / "nope")]) == 2
 
