@@ -65,6 +65,7 @@ def test_finds_unknown_tool(tmp_path):
     assert w.name == 'Testtool'
     assert not w.error
     assert w.id == 'invented'
+    assert w.folder == str(tmp_path / '_invented')
 
 def test_sorted_by_name(tmp_path):
     _tool(str(tmp_path / '_zebra'), 'NAME = "Zebra"\nBETA=False\ndef start(): return {"text":"x"}\n')

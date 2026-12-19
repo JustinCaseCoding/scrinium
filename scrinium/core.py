@@ -112,9 +112,9 @@ def _normalize(raw: dict) -> dict:
 
 
 def _load(folder: str) -> Tool:
+    folder = os.path.abspath(folder)
     init = os.path.join(folder, "__init__.py")
-    tool = Tool(folder=os.path.basename(folder),
-                name=os.path.basename(folder))
+    tool = Tool(folder=folder, name=os.path.basename(folder))
 
     try:
         spec = importlib.util.spec_from_file_location(
