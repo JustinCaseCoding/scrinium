@@ -495,6 +495,13 @@ def test_settings_overflow_rule_is_not_shadowed():
     assert ".overflow-y-auto { overflow: hidden; }" not in html
 
 
+def test_the_picker_has_visible_focus_styles():
+    css = read("scrinium", "picker.css")
+    assert ".picker-btn:focus-visible" in css
+    assert ".picker-row:focus-visible" in css
+    assert "outline:" in css
+
+
 def test_the_picker_global_is_the_one_the_pages_call():
     """A typo in the export name made every button silent - name must match."""
     picker = open(os.path.join(ROOT, "scrinium", "picker.js"), encoding="utf-8").read()
