@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sys
 
 from . import core, i18n, texts
@@ -188,17 +189,21 @@ def settings_tool_add(path: str) -> dict:
 
 def settings_tool_remove(path: str) -> dict:
     cfg = Settings.load()
-    removed = cfg.tool_remove(path)
+    target = os.path.abspath(path)
+    removed = cfg.tool_remove(target)
     cfg.save()
+    deleted = False
+    if os.path.dirname(target) == os.path.abspath(tools_dir()) and \
+            os.path.isdir(target):
+        shutil.rmtree(target, ignore_errors=True)
+        deleted = not os.path.isdir(target)
     core.reload_tools()
     refresh()
-    return {'ok': removed, 'own_tools': cfg.own_tools,
+    return {'ok': removed or deleted, 'own_tools': cfg.own_tools,
             'tools': _read_state()['tools']}
 
 
 def remove_tool(wid: str) -> dict:
-    import shutil
-
     cfg = Settings.load()
     target = None
     for w in core.find_tools():
