@@ -461,6 +461,13 @@ def test_result_card_reads_the_documented_action_key():
     assert "API.action(" in html, "undo does not call API.action()"
 
 
+def test_settings_has_one_back_control():
+    html = read("scrinium", "settings.html")
+    assert 'aria-label="Back to Main Window"' not in html
+    assert html.count('data-i18n="settings.back"') == 1
+    assert "var backBtn" not in js_part("settings.html")
+
+
 def test_settings_overflow_rule_is_not_shadowed():
     html = read("scrinium", "settings.html")
     assert html.count(".overflow-y-auto {") == 1
