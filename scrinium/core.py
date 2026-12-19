@@ -204,10 +204,10 @@ def tool_names() -> list[str]:
 
 
 if __name__ == "__main__":
-    print(t("core.list_head", dir=tools_dir()))
+    print(i18n.t("core.list_head", dir=tools_dir()))
     for tool in find_tools():
-        state = t("core.ready") if tool.check()[0] else t("core.blocked", msg=tool.check()[1])
+        state = i18n.t("core.ready") if tool.check()[0] else i18n.t("core.blocked", msg=tool.check()[1])
         mark = "[beta]" if tool.beta else "      "
         print(f"  {mark} {tool.name:<26} {state}")
     if not find_tools():
-        print(t("core.none"))
+        print(i18n.t("core.none"))

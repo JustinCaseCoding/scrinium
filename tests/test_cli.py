@@ -72,6 +72,16 @@ def test_settings_lang_switches_this_output():
     assert "KOMMANDO" in run_cli("help").stdout
 
 
+def test_core_module_lists_tools_without_a_name_error():
+    env = dict(os.environ, PYTHONPATH=REPO, XDG_CONFIG_HOME=_SANDBOX)
+    r = subprocess.run([sys.executable, "-m", "scrinium.core"],
+                       capture_output=True, text=True, cwd=REPO, env=env,
+                       timeout=120)
+    assert r.returncode == 0, r.stderr
+    assert "Tools in" in r.stdout
+    assert "(none)" in r.stdout
+
+
 def test_commands_are_listed():
     r = run_cli("commands")
     assert r.returncode == 0
