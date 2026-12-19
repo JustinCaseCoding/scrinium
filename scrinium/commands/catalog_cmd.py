@@ -238,9 +238,22 @@ def _install(cfg, target: str, as_json: bool) -> int:
 
 def _install_download(cfg, row: dict, tool_id: str, version: str,
                       as_json: bool) -> int:
-    url = catalog.asset_url(row)
+    try:
+        url = catalog.asset_url(row)
+    except catalog.Error as exc:
+        message = str(exc)
+        if as_json:
+            out(json.dumps({"error": message}, indent=2, ensure_ascii=False))
+        elif message == "missing_asset":
+            err_out(t("console.no_download_asset"))
+        else:
+            err_out(t("console.download_failed", message=message))
+        return 1
     if not url:
-        err_out(t("console.no_download_asset"))
+        if as_json:
+            out(json.dumps({"error": "missing_asset"}, indent=2, ensure_ascii=False))
+        else:
+            err_out(t("console.no_download_asset"))
         return 1
     folder = _cache_dir()
     with tempfile.TemporaryDirectory(prefix="scrinium_") as tmp:
