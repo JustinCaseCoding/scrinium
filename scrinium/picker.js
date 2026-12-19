@@ -63,6 +63,9 @@
     card.appendChild(foot);
 
     root.appendChild(card);
+    root.addEventListener('click', function (ev) {
+      if (ev.target === root) hide();
+    });
     document.body.appendChild(root);
 
     STATE.root = root;
