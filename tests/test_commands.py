@@ -145,6 +145,9 @@ def test_remove_tool_deletes_an_unregistered_package(cfg_home):
         "NAME = 'Manual'\n\n\ndef start():\n    return {'text': 'ok'}\n",
         encoding="utf-8")
 
+    state = bridge.state()
+    row = next(tool for tool in state["tools"] if tool["id"] == "manual")
+    assert row["own"] is True
     assert bridge.remove_tool("manual")["ok"] is True
     assert not folder.exists()
 
