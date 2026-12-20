@@ -1,6 +1,6 @@
 # Scrinium
 
-A quiet frame for small tools: run them from a real window or from a terminal,
+A framework for small tools: run them from a real window or from a terminal,
 and see what they would do before anything starts.
 
 > Tools run on the machine you are on. Only the catalogue and the tool packages
