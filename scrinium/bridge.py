@@ -6,6 +6,7 @@ import shutil
 import sys
 
 from . import core, i18n, texts
+from . import tool_ui as ui_contract
 from .settings import Settings, tools_dir
 
 STATE = {'tools': [], 'settings': {}, 'running': None, 'result': None}
@@ -85,6 +86,31 @@ def _pack(res) -> dict:
     elif res is not None:
         out['text'] = str(res)
     return out
+
+
+def _find_tool(wid: str):
+    for w in core.find_tools():
+        if w.id == wid:
+            return w
+    return None
+
+
+def tool_ui(wid: str) -> dict:
+    """Read the normalized ui tree of a tool, or the fallback signal."""
+    tool = _find_tool(wid)
+    if tool is None:
+        return {'ok': False, 'ui': None,
+                'error': texts.say('error.unknown_tool', id=wid), 'trace': ''}
+    return ui_contract.read(tool)
+
+
+def tool_ui_event(wid: str, key: str, values=None) -> dict:
+    """Call one ui event of a tool and return the normalized result."""
+    tool = _find_tool(wid)
+    if tool is None:
+        return {'ok': False, 'text': '', 'ui': None, 'updates': {},
+                'error': texts.say('error.unknown_tool', id=wid), 'trace': ''}
+    return ui_contract.event(tool, str(key or ''), values)
 
 
 def start_tool(wid: str) -> dict:

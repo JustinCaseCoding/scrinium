@@ -298,6 +298,12 @@ def bridge_api():
         def start_tool(self, wid):
             return bridge.start_tool(wid)
 
+        def tool_ui(self, wid):
+            return bridge.tool_ui(str(wid))
+
+        def tool_ui_event(self, wid, key, values=None):
+            return bridge.tool_ui_event(str(wid), str(key), values if isinstance(values, dict) else {})
+
         def toggle_tool(self, wid, on):
             return bridge.toggle_tool(wid, bool(on))
 

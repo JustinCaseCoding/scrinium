@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from scrinium import tool_ui
+from scrinium import bridge, tool_ui
 
 
 def fake_tool(**attrs):
@@ -146,6 +146,35 @@ def test_event_marks_error_result():
     result = tool_ui.event(fake_tool(ui_event=ui_event), "run", {})
     assert result["ok"] is False
     assert result["error"] == "failed"
+
+
+def test_bridge_unknown_tool_returns_error(monkeypatch):
+    monkeypatch.setattr(bridge.core, "find_tools", lambda: [])
+    result = bridge.tool_ui("missing")
+    assert result["ok"] is False
+    assert result["ui"] is None
+    assert "missing" in result["error"]
+    event = bridge.tool_ui_event("missing", "run", {})
+    assert event["ok"] is False
+    assert event["error"] == result["error"]
+
+
+def test_bridge_reads_tool_ui_and_routes_events(monkeypatch):
+    seen = []
+
+    def ui_event(key, values):
+        seen.append((key, values))
+        return {"text": "ok"}
+
+    tool = fake_tool(ui=lambda: [{"type": "text", "text": "hello"}], ui_event=ui_event)
+    tool.id = "demo"
+    monkeypatch.setattr(bridge.core, "find_tools", lambda: [tool])
+    result = bridge.tool_ui("demo")
+    assert result["ok"] is True
+    assert result["ui"]["children"][0]["text"] == "hello"
+    event = bridge.tool_ui_event("demo", "run", {"x": 1, "drop": object()})
+    assert event["text"] == "ok"
+    assert seen == [("run", {"x": 1})]
 
 
 def test_event_falls_back_to_run_action_and_catches_exceptions():
