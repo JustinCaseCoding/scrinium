@@ -30,6 +30,15 @@ def test_tool_ui_uses_only_component_classes():
     assert "new Function" not in js
 
 
+def test_tool_ui_js_and_css_are_linked_in_order():
+    html = read("scrinium/window.html")
+    assert 'href="tool_ui.css"' in html
+    assert 'src="tool_ui.js"' in html
+    assert html.index("tool_ui.css") < html.index('src="tool_ui.js"')
+    assert "ScriniumToolUI.render" in html
+    assert "function loadToolUi()" in html
+
+
 def test_tool_ui_path_picker_uses_a_language_key():
     js = read("scrinium/tool_ui.js")
     assert "ui.choose_folder" in js

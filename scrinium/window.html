@@ -558,8 +558,10 @@ body > div:first-child { border-radius: 16px; }
     </div>
   </div>
 
+  <link rel="stylesheet" href="tool_ui.css">
   <link rel="stylesheet" href="picker.css">
   <script src="picker.js"></script>
+  <script src="tool_ui.js"></script>
   <script>
 (function () {
   'use strict';
@@ -639,7 +641,7 @@ body > div:first-child { border-radius: 16px; }
   };
 
   var API = null;
-  var STATE = { tools: [], settings: {}, preview: null, result: null };
+  var STATE = { tools: [], settings: {}, preview: null, result: null, toolUi: null, toolUiError: null };
   var SELECTED = null;
   var VIEW = 'auto';
 
@@ -772,6 +774,7 @@ body > div:first-child { border-radius: 16px; }
       renderSelectedTool();
       renderLog(res && res.error ? 'error' : 'info', (res && res.text) || '');
       loadPreview();
+      loadToolUi();
     });
   }
 
@@ -782,7 +785,11 @@ body > div:first-child { border-radius: 16px; }
     ], 'no', function (v) {
       if (v !== 'yes' || !API) return;
       API.remove_tool(t.id).then(function (res) {
-        if (SELECTED === t.id) SELECTED = null;
+        if (SELECTED === t.id) {
+          SELECTED = null;
+          STATE.toolUi = null;
+          STATE.toolUiError = null;
+        }
         STATE.result = null;
         renderLog('info', txt('uninstall') + ': ' + (t.name || t.id));
         reload();
@@ -806,8 +813,11 @@ body > div:first-child { border-radius: 16px; }
         SELECTED = t.id;
         VIEW = 'auto';
         STATE.result = null;
+        STATE.toolUi = null;
+        STATE.toolUiError = null;
         renderSidebar();
         loadPreview();
+        loadToolUi();
       };
 
       var top = document.createElement('div');
@@ -926,6 +936,43 @@ body > div:first-child { border-radius: 16px; }
     if (!area) return;
     area.innerHTML = '';
 
+    if (STATE.toolUiError) {
+      var errCard = document.createElement('div');
+      errCard.className = 'tui-error';
+      var errHead = document.createElement('div');
+      errHead.textContent = STATE.toolUiError.error || txt('ui.error').replace('{msg}', '');
+      errCard.appendChild(errHead);
+      if (STATE.toolUiError.trace) {
+        var errTrace = document.createElement('pre');
+        errTrace.textContent = STATE.toolUiError.trace;
+        errCard.appendChild(errTrace);
+      }
+      area.appendChild(errCard);
+      return;
+    }
+
+    if (STATE.toolUi && window.ScriniumToolUI) {
+      var uiWid = SELECTED;
+      window.ScriniumToolUI.render(area, STATE.toolUi, {
+        txt: txt,
+        onEvent: function (key, values) {
+          if (!API || !API.tool_ui_event) return Promise.resolve({ ok: false, error: txt('notConnected') });
+          return API.tool_ui_event(uiWid, key, values);
+        },
+        onPickFolder: function () {
+          if (!API || !API.settings_pick_tool_folder) return Promise.resolve('');
+          return API.settings_pick_tool_folder();
+        },
+        onLog: function (level, msg) { renderLog(level, msg); },
+        onTree: function (tree) {
+          STATE.toolUi = tree;
+          STATE.toolUiError = null;
+          renderSelectedTool();
+        }
+      });
+      return;
+    }
+
     if (STATE.result) {
       var resCard = document.createElement('div');
       resCard.className = 'p-gutter-md rounded-md border ' + (STATE.result.error
@@ -982,6 +1029,36 @@ body > div:first-child { border-radius: 16px; }
     }
   }
 
+  function loadToolUi() {
+    if (!API || !SELECTED || !API.tool_ui) {
+      STATE.toolUi = null;
+      STATE.toolUiError = null;
+      renderSelectedTool();
+      return;
+    }
+    var wid = SELECTED;
+    API.tool_ui(wid).then(function (res) {
+      if (SELECTED !== wid) return;
+      if (res && res.ok) {
+        STATE.toolUi = res.ui || null;
+        STATE.toolUiError = null;
+      } else {
+        STATE.toolUi = null;
+        STATE.toolUiError = res || { ok: false, error: txt('ui.error').replace('{msg}', '') };
+      }
+      renderSelectedTool();
+      if (STATE.toolUiError) {
+        renderLog('error', STATE.toolUiError.error || txt('ui.error').replace('{msg}', ''));
+      }
+    }).catch(function (err) {
+      if (SELECTED !== wid) return;
+      STATE.toolUi = null;
+      STATE.toolUiError = { ok: false, error: String((err && err.message) || err) };
+      renderSelectedTool();
+      renderLog('error', STATE.toolUiError.error);
+    });
+  }
+
   function loadPreview() {
     if (!API || !SELECTED) {
       renderSelectedTool();
@@ -1008,6 +1085,7 @@ body > div:first-child { border-radius: 16px; }
     applyStaticLabels();
     renderSidebar();
     loadPreview();
+    loadToolUi();
   }
 
   function reload() {
