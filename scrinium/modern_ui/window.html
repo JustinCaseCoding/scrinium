@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+<meta charset="utf-8">
+<script>if (navigator.userAgent.indexOf("Windows") >= 0) document.documentElement.classList.add("win32");</script>
+<title>Scrinium</title>
+<link rel="stylesheet" href="tool_ui.css">
+<style>
+html, body { background: transparent !important; }
+html.win32, html.win32 body { background: #FDF8FD !important; }
+html.win32.dark, html.win32.dark body { background: #141218 !important; }
+body > div:first-child { border-radius: 16px; }
+.overflow-y-auto { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--md-outline-variant) transparent; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
+.lang-wrap { position: relative; }
+.lang-wrap::after { content: ''; position: absolute; right: 14px; top: 50%; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-65%) rotate(45deg); }
+
+.app-shell { background: var(--md-surface); }
+
+.rail { width: 96px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 6px; overflow-y: auto; scrollbar-width: none; }
+.brand-mark { flex-shrink: 0; width: 48px; height: 48px; margin-bottom: 4px; border-radius: 50%; background: var(--md-primary); color: var(--md-on-primary); display: flex; align-items: center; justify-content: center; }
+.rail-item { flex-shrink: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border-radius: 16px; color: var(--md-on-surface-variant); font-size: 12px; line-height: 15px; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.rail-item::after { display: none; }
+.rail-icon { width: 56px; height: 32px; padding: 5px 17px; border-radius: 16px; transition: background-color var(--md-motion), border-radius var(--md-motion); }
+.rail-item:hover .rail-icon { background: var(--md-surface-container-highest); }
+.rail-fab { color: var(--md-on-surface); margin-bottom: 12px; }
+.rail-fab .rail-icon { width: 56px; height: 56px; padding: 16px; border-radius: 18px; background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); box-shadow: var(--md-elevation-2); }
+.rail-fab:hover .rail-icon { background: var(--md-tertiary-container); border-radius: 28px; }
+
+.library { width: 264px; flex-shrink: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; margin: 12px 0; padding: 20px 8px 8px; border-radius: 28px; background: var(--md-surface-container-low); }
+.library-head { display: flex; flex-direction: column; gap: 2px; padding: 0 12px; }
+.wordmark { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -.5px; }
+.offline-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--md-on-surface-variant); }
+.offline-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--md-success); }
+.library-label { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 0; color: var(--md-on-surface-variant); }
+.count-badge { min-width: 24px; padding: 1px 8px; border-radius: 999px; background: var(--md-surface-container-highest); font-size: 12px; font-weight: 600; text-align: center; }
+
+#toolList { flex: 1; gap: 4px; padding: 2px; }
+#toolList > div { flex-shrink: 0; padding: 10px 8px; border: 0; border-radius: 20px; background: transparent; transition: background-color var(--md-motion), border-radius var(--md-motion); }
+#toolList > div:hover { background: var(--md-surface-container-high); }
+#toolList > div.border-light-primary { border-radius: 32px; background: var(--md-primary-container); color: var(--md-on-primary-container); }
+#toolList > div.border-light-primary span, #toolList > div.border-light-primary .ico, #toolList > div.border-light-primary div { color: var(--md-on-primary-container); }
+#toolList > div > div:first-child > div:first-child { flex: 1; }
+#toolList > div > div:first-child > div:first-child > .ico { width: 40px; height: 40px; padding: 10px; border-radius: 50%; background: var(--md-surface-container-highest); }
+#toolList > div.border-light-primary > div:first-child > div:first-child > .ico { background: var(--md-primary); color: var(--md-on-primary); }
+#toolList button.w-7 { width: 32px; height: 32px; border-radius: 50%; }
+#toolList > div:not(:hover):not(:focus-within):not(.border-light-primary) button.w-7 { width: 0; opacity: 0; }
+#toolList button.rounded-full { min-height: 28px; padding: 0 10px; border: 1px solid var(--md-outline-variant); background: transparent; color: var(--md-on-surface-variant); }
+#toolList button.rounded-full > span:first-child { display: none; }
+#toolList button.rounded-full.bg-light-success-container { display: inline-flex; justify-content: center; width: 32px; min-height: 32px; padding: 0; border: 0; color: inherit; }
+#toolList button.rounded-full.bg-light-success-container::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: 0 -6px currentColor, 0 6px currentColor; }
+#toolList button.bg-light-success-container > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#toolList > div > .mt-0\.5 { padding: 4px 8px 0 48px; }
+
+.stage { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px; }
+.display { font-size: 40px; line-height: 46px; font-weight: 700; letter-spacing: -.8px; }
+.lead { max-width: 52ch; font-size: 16px; line-height: 24px; color: var(--md-on-surface-variant); }
+
+#toolSelectedView { gap: 12px; }
+.hero { flex-shrink: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 28px; border-radius: 36px; background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.hero-icon { align-self: start; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; border-radius: 28px 28px 8px 28px; background: var(--md-primary); color: var(--md-on-primary); }
+.hero-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.hero-title { font-size: 36px; line-height: 42px; font-weight: 700; letter-spacing: -.6px; overflow-wrap: anywhere; }
+.hero-desc { max-width: 60ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.hero-desc:empty { display: none; }
+.hero-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.tool-state { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--md-surface); color: var(--md-on-surface); }
+.tool-state > span:first-child { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.run-btn { min-height: 72px; padding: 0 32px; border-radius: 24px; background: var(--md-primary); color: var(--md-on-primary); }
+.run-btn:hover:not(:disabled) { border-radius: 36px; box-shadow: var(--md-elevation-2); }
+
+#dynamicToolArea { flex: 1; min-height: 0; overflow-y: auto; padding: 4px; scrollbar-width: thin; scrollbar-color: var(--md-outline-variant) transparent; }
+#dynamicToolArea > * { flex-shrink: 0; }
+#dynamicToolArea > .border { border: 0; border-radius: 28px; padding: 24px; }
+#dynamicToolArea > .divide-y { border: 0; border-radius: 24px; }
+#dynamicToolArea > .divide-y > * { padding: 12px 20px; }
+#dynamicToolArea > .text-body-md:only-child { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; border-radius: 28px; background: var(--md-surface-container-low); }
+#dynamicToolArea > .text-body-md:only-child::before { content: ""; width: 56px; height: 40px; border: 3px solid var(--md-outline-variant); border-radius: 12px; }
+
+.dock { flex-shrink: 0; height: 176px; }
+.dock-grid { height: 100%; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 8px; }
+.dock-facts, .dock-log { min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px 18px; border-radius: 24px; }
+.dock-facts { overflow-y: auto; background: var(--md-surface-container); }
+.dock-facts dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; font-size: 12px; line-height: 18px; }
+.dock-facts dt { color: var(--md-on-surface-variant); }
+.dock-facts dd { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.dock-log { background: var(--md-surface-container-lowest); box-shadow: inset 0 0 0 1px var(--md-hairline); }
+#statusLogsContainer { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+
+.welcome { width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: flex-start; gap: 28px; padding: 40px; border-radius: 48px; background: var(--md-surface-container-low); }
+.welcome .display { font-size: 44px; line-height: 50px; }
+.empty-mark { width: 104px; height: 104px; display: flex; align-items: center; justify-content: center; border-radius: 44px 44px 12px 44px; background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.empty-mark .ico { font-size: 44px; }
+.welcome-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.catalogue-hero { flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 28px; border-radius: 36px; background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
+.catalogue-hero .lead { color: inherit; }
+#catalogueList { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 12px; }
+#catalogueList > div { flex-direction: column; align-items: flex-start; padding: 20px; border-radius: 28px; background: var(--md-surface-container); }
+#catalogueList > div > div { max-width: 100%; }
+#catalogueList button.rounded-full { min-height: 40px; margin-top: auto; padding-inline: 24px; border-color: transparent; background: var(--md-primary); color: var(--md-on-primary); }
+#catalogueList button.rounded-full:disabled { background: var(--md-surface-container-highest); color: var(--md-on-surface-variant); }
+
+@media (max-width: 1023px) {
+  .library { width: 224px; }
+  .stage { padding: 12px; }
+  .hero { gap: 14px; padding: 18px; border-radius: 28px; }
+  .hero-icon { width: 48px; height: 48px; border-radius: 18px 18px 6px 18px; }
+  .hero-title { font-size: 24px; line-height: 30px; }
+  .hero-desc { -webkit-line-clamp: 1; }
+  .run-btn { min-height: 56px; padding: 0 20px; border-radius: 20px; }
+  .dock { height: 140px; }
+  .dock-grid { grid-template-columns: minmax(0, 210px) minmax(0, 1fr); }
+  .dock-facts, .dock-log { padding: 10px 14px; border-radius: 20px; }
+  .display { font-size: 30px; line-height: 36px; }
+  .welcome { padding: 28px; gap: 20px; border-radius: 36px; }
+  .welcome .display { font-size: 32px; line-height: 38px; }
+  .catalogue-hero { padding: 20px; border-radius: 28px; }
+}
+</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container dark:selection:bg-dark-primary-container">
+  <div style="height:100vh;min-height:0;" class="app-shell flex overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="rail">
+      <div class="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="4" stroke="currentColor" stroke-width="2"></rect>
+            <path d="M8 9.5L11.5 12L8 14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M13 14.5H16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+          </svg></div>
+      <button id="sidebarAddToolBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="rail-item rail-fab">
+        <svg class="ico rail-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-design-text-token="label-lg" data-i18n="settings.add_tool" class=""></span>
+      </button>
+      <button id="sidebarCatalogueBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="rail-item">
+        <svg class="ico rail-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        <span data-design-text-token="label-lg" data-i18n="settings.catalog" class=""></span>
+      </button>
+      <button id="settingsBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="rail-item">
+        <svg class="ico rail-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span data-design-text-token="label-lg" data-i18n="settings.title" class=""></span>
+      </button>
+      <div class="relative w-full">
+        <button id="languageBtn" type="button" aria-haspopup="listbox" aria-expanded="false" class="rail-item">
+          <svg class="ico rail-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+          <span id="languageLabel"></span>
+        </button>
+      </div>
+    </header>
+
+    <aside class="library">
+      <div class="library-head">
+        <span data-design-text-token="title-lg" class="wordmark">Scrinium</span>
+        <span data-design-text-token="label-md" data-i18n="window.offline_badge" class="offline-badge"></span>
+      </div>
+      <div class="library-label">
+        <h2 data-design-text-token="label-lg" data-i18n="window.tools" class="text-label-lg"></h2>
+        <span id="toolCountBadge" data-design-text-token="label-md" class="count-badge tabular-nums">0</span>
+      </div>
+      <nav id="toolList" data-i18n-aria-label="window.installed_tools" class="flex flex-col overflow-y-auto min-h-0"></nav>
+    </aside>
+
+    <main class="stage">
+      <section id="emptyStateView" class="hidden flex-1 flex items-center justify-center">
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="welcome">
+          <div class="empty-mark"><svg class="ico text-[32px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+          <div class="flex flex-col gap-gutter-sm">
+            <h1 data-design-text-token="headline-md" data-i18n="window.no_tools" class="display"></h1>
+            <p data-design-text-token="body-md" data-i18n="window.no_tools_hint" class="lead text-pretty"></p>
+          </div>
+          <footer class="welcome-actions">
+            <button id="emptyAddToolBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="btn btn-lg btn-filled">
+              <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span data-design-text-token="label-lg" data-i18n="settings.add_tool" class=""></span>
+            </button>
+            <button id="emptyCatalogueBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="btn btn-lg btn-tonal">
+              <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+              <span data-design-text-token="label-lg" data-i18n="window.catalogue_browse" class=""></span>
+            </button>
+          </footer>
+        </article>
+      </section>
+
+      <section id="catalogueView" class="hidden flex-1 flex flex-col gap-gutter-md min-h-0">
+        <div class="catalogue-hero">
+          <div class="flex flex-col gap-gutter-sm min-w-0">
+            <h1 data-design-text-token="headline-md" data-i18n="settings.catalog" class="display"></h1>
+            <p data-design-text-token="body-md" data-i18n="settings.catalog_hint" class="lead text-pretty"></p>
+          </div>
+          <button id="catalogueReloadBtn" type="button" class="btn btn-filled shrink-0">
+            <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>
+            <span data-design-text-token="label-lg" data-i18n="settings.catalog_load" class=""></span>
+          </button>
+        </div>
+        <div id="catalogueNote" data-design-text-token="body-md" class="px-gutter-sm text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></div>
+        <div id="catalogueList" class="hidden flex-1 min-h-0 overflow-y-auto"></div>
+      </section>
+
+      <section id="toolSelectedView" class="hidden flex-1 flex flex-col min-h-0">
+        <div class="hero">
+          <div id="selectedToolIconWrap" class="hero-icon">
+            <svg id="selectedToolIcon" class="ico text-[32px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15h6M9 11h6"/></svg>
+          </div>
+          <div class="hero-text">
+            <h1 id="selectedToolName" data-design-text-token="headline-lg" class="hero-title">—</h1>
+            <p id="selectedToolDesc" data-design-text-token="body-md" class="hero-desc text-body-md text-pretty"></p>
+            <div class="hero-chips">
+              <span id="selectedToolStatusBadge" data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="tool-state text-label-md">
+                <span class="" aria-hidden="true"></span>
+                <span id="selectedToolStatusText" data-design-text-token="label-md">—</span>
+              </span>
+              <span id="selectedToolVersion" data-design-text-token="mono-md" class="tool-meta font-mono text-mono-md tabular-nums"></span>
+            </div>
+          </div>
+          <button id="runToolBtn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="btn btn-lg run-btn">
+            <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span data-design-text-token="label-lg" data-i18n="window.run_tool" class=""></span>
+          </button>
+          <span class="hidden"><span id="runHintText" data-design-text-token="body-md"></span></span>
+        </div>
+
+        <div id="dynamicToolArea" class="flex flex-col gap-gutter-md"></div>
+
+        <aside class="dock">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="dock-grid">
+            <section class="dock-facts">
+              <header><h2 data-design-text-token="title-lg" data-i18n="window.tool_details" class="text-label-lg"></h2></header>
+              <dl>
+                <dt data-design-text-token="label-md" data-i18n="tool.author"></dt>
+                <dd id="infoAuthor" data-design-text-token="body-md">—</dd>
+                <dt data-design-text-token="label-md" data-i18n="tool.runtime"></dt>
+                <dd data-design-text-token="body-md" data-i18n="tool.sandbox_local"></dd>
+                <dt data-design-text-token="label-md" data-i18n="tool.status"></dt>
+                <dd id="infoPermissions" data-design-text-token="body-md">—</dd>
+                <dt data-design-text-token="label-md" data-i18n="tool.checksum"></dt>
+                <dd id="infoChecksum" data-design-text-token="mono-md" class="font-mono">—</dd>
+              </dl>
+            </section>
+            <div class="dock-log">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-lg" data-i18n="window.status_logs" class="text-label-lg"></span>
+                <span data-design-text-token="label-md" data-i18n="tool.scope_local" class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
+              </div>
+              <div id="statusLogsContainer" class="overflow-y-auto font-mono text-mono-md tabular-nums"></div>
+            </div>
+          </article>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <link rel="stylesheet" href="picker.css">
+  <script src="picker.js"></script>
+  <script src="tool_ui.js"></script>
+  <script>
+(function () {
+  'use strict';
+
+  var SVG_MAP = {
+    add: '<path d="M12 5v14M5 12h14"/>',
+    arrow_back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+    arrow_forward: '<path d="M5 12h14M12 5l7 7-7 7"/>',
+    close: '<path d="M18 6L6 18M6 6l12 12"/>',
+    computer: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    dark_mode: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+    delete_outline: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/>',
+    extension: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+    extension_off: '<path d="M2 2l20 20M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91"/>',
+    light_mode: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+    offline_bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    picture_as_pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15h6M9 11h6"/>',
+    play_arrow: '<polygon points="6 4 20 12 6 20 6 4"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    translate: '<path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>',
+    verified_user: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+    folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>'
+  };
+  function iconSvg(name, cls) {
+    var p = SVG_MAP[name] || SVG_MAP.extension;
+    return '<svg class="ico ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
+  }
+
+  function storedTheme() {
+    // webkitgtk has no localStorage for file:// pages, so never let it throw
+    try {
+      return localStorage.getItem('scrinium_theme');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function applyTheme(mode) {
+    var m = mode || storedTheme() || 'dark';
+    var isDark = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', isDark);
+  }
+  applyTheme();
+  window.addEventListener('storage', function (ev) {
+    if (ev.key === 'scrinium_theme') applyTheme(ev.newValue);
+  });
+
+  window.addEventListener('unhandledrejection', function (ev) {
+    var msg = (ev && ev.reason) ? String(ev.reason) : 'Unknown error';
+    renderLog('error', msg);
+  });
+
+  // label alias -> key in scrinium/language/<code>.py
+  var ALIASES = {
+    sidebarTitle: 'window.tools',
+    addTool: 'settings.add_tool',
+    settings: 'settings.title',
+    emptyTitle: 'window.no_tools',
+    emptyDesc: 'window.no_tools_hint',
+    runTool: 'window.run_tool',
+    running: 'window.running',
+    active: 'settings.active',
+    disabled: 'settings.off',
+    uninstall: 'window.uninstall',
+    cancel: 'settings.cancel',
+    previewTitle: 'preview',
+    noPreview: 'window.no_preview',
+    infoTitle: 'window.tool_details',
+    authorLbl: 'source',
+    permLbl: 'status',
+    logsTitle: 'window.status_logs',
+    undo: 'undo',
+    notConnected: 'window.not_connected',
+    settingsFailed: 'window.settings_failed'
+  };
+
+  var API = null;
+  var STATE = { tools: [], settings: {}, preview: null, result: null, toolUi: null, toolUiError: null };
+  var SELECTED = null;
+  var VIEW = 'auto';
+
+  function lang() {
+    return (STATE.settings && STATE.settings.language === 'de') ? 'de' : 'en';
+  }
+  function txt(k) {
+    var t = STATE.texts || {};
+    var key = ALIASES[k] || k;
+    return t[key] || key;
+  }
+
+  function ready() {
+    // pywebview sets empty api object first, then methods
+    function isReady() {
+      return !!(window.pywebview && window.pywebview.api && typeof window.pywebview.api.state === 'function');
+    }
+    return new Promise(function (resolve) {
+      if (isReady()) return resolve(window.pywebview.api);
+      var done = false;
+      function check() {
+        if (!done && isReady()) {
+          done = true;
+          clearInterval(t);
+          resolve(window.pywebview.api);
+        }
+      }
+      window.addEventListener('pywebviewready', check);
+      var n = 0;
+      var t = setInterval(function () {
+        n += 1;
+        check();
+        if (!done && n > 150) {
+          done = true;
+          clearInterval(t);
+          resolve(null);
+        }
+      }, 40);
+    });
+  }
+
+  function renderLog(level, msg) {
+    var box = document.getElementById('statusLogsContainer');
+    if (!box) return;
+    var row = document.createElement('div');
+    row.className = 'shrink-0 break-words whitespace-pre-wrap ' + (level === 'error'
+      ? 'text-light-error dark:text-dark-error'
+      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant');
+    row.textContent = msg;
+    box.prepend(row);
+    while (box.childNodes.length > 120) {
+      box.removeChild(box.lastChild);
+    }
+  }
+
+  var MENU = null;
+
+  function closeMenu() {
+    if (MENU && MENU.parentNode) MENU.parentNode.removeChild(MENU);
+    MENU = null;
+  }
+
+  function openMenu(anchor, items, current, choose) {
+    closeMenu();
+    var menu = document.createElement('div');
+    menu.className = 'scrinium-menu fixed z-[100] min-w-[150px] p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high shadow-xl';
+    items.forEach(function (e) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'block w-full text-left px-gutter-md py-gutter-xs rounded-md font-label text-label-lg cursor-pointer ' + (e.value === current
+        ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
+        : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest');
+      b.textContent = e.label;
+      b.onclick = function (ev) {
+        ev.stopPropagation();
+        closeMenu();
+        choose(e.value);
+      };
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+    var r = anchor.getBoundingClientRect();
+    var l = Math.min(r.left, window.innerWidth - menu.offsetWidth - 8);
+    menu.style.top = (r.bottom + 6) + 'px';
+    menu.style.left = Math.max(8, l) + 'px';
+    MENU = menu;
+  }
+
+  function currentTool() {
+    for (var i = 0; i < STATE.tools.length; i++) {
+      if (STATE.tools[i].id === SELECTED) return STATE.tools[i];
+    }
+    return null;
+  }
+
+  function applyStaticLabels() {
+    document.documentElement.lang = lang();
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n');
+      if (k) el.textContent = txt(k);
+    });
+    document.querySelectorAll('[data-i18n-aria-label]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n-aria-label');
+      if (k) el.setAttribute('aria-label', txt(k));
+    });
+    var lbl = document.getElementById('languageLabel');
+    if (lbl) lbl.textContent = lang() === 'en' ? 'English' : 'Deutsch';
+  }
+
+  function iconButton(name, label) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.className = 'w-7 h-7 shrink-0 rounded-md inline-flex items-center justify-center cursor-pointer text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest';
+    b.innerHTML = iconSvg(name, 'text-[16px]');
+    return b;
+  }
+
+  function runTool(t) {
+    if (!API) return renderLog('error', txt('notConnected'));
+    if (!t.on) return renderLog('error', txt('error.tool_off'));
+    if (!t.ready) return renderLog('error', t.reason || txt('error.not_ready'));
+    SELECTED = t.id;
+    renderSidebar();
+    renderSelectedTool();
+    renderLog('info', (t.name || t.id) + ': ' + txt('running'));
+    API.start_tool(t.id).then(function (res) {
+      STATE.result = res || null;
+      renderSelectedTool();
+      renderLog(res && res.error ? 'error' : 'info', (res && res.text) || '');
+      loadPreview();
+      loadToolUi();
+    });
+  }
+
+  function confirmRemove(t, anchor) {
+    openMenu(anchor, [
+      { value: 'yes', label: txt('uninstall') + ': ' + (t.name || t.id) },
+      { value: 'no', label: txt('cancel') }
+    ], 'no', function (v) {
+      if (v !== 'yes' || !API) return;
+      API.remove_tool(t.id).then(function (res) {
+        if (SELECTED === t.id) {
+          SELECTED = null;
+          STATE.toolUi = null;
+          STATE.toolUiError = null;
+        }
+        STATE.result = null;
+        renderLog('info', txt('uninstall') + ': ' + (t.name || t.id));
+        reload();
+      });
+    });
+  }
+
+  function renderSidebar() {
+    var list = document.getElementById('toolList');
+    var badge = document.getElementById('toolCountBadge');
+    if (badge) badge.textContent = String(STATE.tools.length);
+    if (!list) return;
+    list.innerHTML = '';
+    STATE.tools.forEach(function (t) {
+      var card = document.createElement('div');
+      var active = t.id === SELECTED;
+      card.className = 'p-gutter-sm rounded-md border cursor-pointer transition-colors ' + (active
+        ? 'bg-light-surface-container-high dark:bg-dark-surface-container-high border-light-primary dark:border-dark-primary'
+        : 'bg-light-surface-container-low dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high');
+      card.onclick = function () {
+        SELECTED = t.id;
+        VIEW = 'auto';
+        STATE.result = null;
+        STATE.toolUi = null;
+        STATE.toolUiError = null;
+        renderSidebar();
+        loadPreview();
+        loadToolUi();
+      };
+
+      var top = document.createElement('div');
+      top.className = 'flex items-center justify-between gap-gutter-sm';
+      var left = document.createElement('div');
+      left.className = 'flex items-center gap-gutter-sm min-w-0';
+      left.innerHTML = iconSvg('extension', 'text-[20px] text-light-primary dark:text-dark-primary');
+      var title = document.createElement('span');
+      title.className = 'text-title-md truncate text-light-on-surface dark:text-dark-on-surface';
+      title.textContent = t.name || t.id;
+      left.appendChild(title);
+      top.appendChild(left);
+
+      var pill = document.createElement('button');
+      pill.type = 'button';
+      var status = t.on ? txt('active') : txt('disabled');
+      pill.className = 'inline-flex items-center gap-1 shrink-0 font-label text-label-md rounded-full px-gutter-sm py-0.5 border cursor-pointer ' + (t.on
+        ? 'border-light-success dark:border-dark-success text-light-success dark:text-dark-success bg-light-success-container dark:bg-dark-success-container'
+        : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant bg-light-surface-container dark:bg-dark-surface-container');
+      pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline') + '"></span><span></span>';
+      pill.lastChild.textContent = status;
+
+      var controls = document.createElement('div');
+      controls.className = 'flex items-center gap-1 shrink-0';
+
+      var runBtn = iconButton('play_arrow', txt('runTool'));
+      runBtn.onclick = function (e) {
+        e.stopPropagation();
+        runTool(t);
+      };
+      controls.appendChild(runBtn);
+
+      pill.onclick = function (e) {
+        e.stopPropagation();
+        if (!API) return;
+        var items = [
+          { value: 'on', label: txt('active') },
+          { value: 'off', label: txt('disabled') }
+        ];
+        if (t.own) items.push({ value: 'remove', label: txt('uninstall') });
+        openMenu(pill, items, t.on ? 'on' : 'off', function (v) {
+          if (v === 'remove') return confirmRemove(t, pill);
+          API.toggle_tool(t.id, v === 'on').then(reload);
+        });
+      };
+      controls.appendChild(pill);
+      top.appendChild(controls);
+      card.appendChild(top);
+
+      if (t.reason) {
+        var sub = document.createElement('div');
+        sub.className = 'text-label-md mt-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
+        sub.textContent = t.reason;
+        card.appendChild(sub);
+      }
+      list.appendChild(card);
+    });
+  }
+
+  function renderSelectedTool() {
+    var emptyView = document.getElementById('emptyStateView');
+    var toolView = document.getElementById('toolSelectedView');
+    var catView = document.getElementById('catalogueView');
+    var tool = currentTool();
+    if (catView && VIEW === 'catalogue') {
+      if (emptyView) emptyView.classList.add('hidden');
+      if (toolView) toolView.classList.add('hidden');
+      catView.classList.remove('hidden');
+      return;
+    }
+    if (catView) catView.classList.add('hidden');
+    if (!tool) {
+      if (emptyView) emptyView.classList.remove('hidden');
+      if (toolView) toolView.classList.add('hidden');
+      return;
+    }
+    if (emptyView) emptyView.classList.add('hidden');
+    if (toolView) toolView.classList.remove('hidden');
+
+    var nameEl = document.getElementById('selectedToolName');
+    var descEl = document.getElementById('selectedToolDesc');
+    var verEl = document.getElementById('selectedToolVersion');
+    var statusEl = document.getElementById('selectedToolStatusBadge');
+    var runBtn = document.getElementById('runToolBtn');
+    if (nameEl) nameEl.textContent = tool.name || tool.id;
+    if (descEl) descEl.textContent = tool.reason || '';
+    if (verEl) verEl.textContent = tool.version || (tool.beta ? 'beta' : '—');
+    var statusTxt = document.getElementById('selectedToolStatusText');
+    if (statusTxt) statusTxt.textContent = tool.on ? txt('active') : txt('disabled');
+    if (runBtn) {
+      var blocked = !tool.on || !tool.ready;
+      runBtn.disabled = blocked;
+      runBtn.title = !tool.on ? txt('error.tool_off')
+        : (tool.ready ? txt('runTool') : (tool.reason || txt('error.not_ready')));
+    }
+
+    var infoAuthor = document.getElementById('infoAuthor');
+    var infoPerm = document.getElementById('infoPermissions');
+    var infoSum = document.getElementById('infoChecksum');
+    if (infoAuthor) infoAuthor.textContent = tool.autor || tool.author || '—';
+    if (infoPerm) infoPerm.textContent = tool.ready ? 'OK' : (tool.reason || '—');
+    if (infoSum) infoSum.textContent = tool.sha256 ? tool.sha256.slice(0, 16) : '—';
+    // rows without real data would only show a dash
+    document.querySelectorAll('#toolSelectedView dl > dt').forEach(function (dt) {
+      var dd = dt.nextElementSibling;
+      if (dd && dd.textContent.trim() === '—') {
+        dt.classList.add('hidden');
+        dd.classList.add('hidden');
+      } else {
+        dt.classList.remove('hidden');
+        dd.classList.remove('hidden');
+      }
+    });
+
+    var area = document.getElementById('dynamicToolArea');
+    if (!area) return;
+    area.innerHTML = '';
+
+    if (STATE.toolUiError) {
+      var errCard = document.createElement('div');
+      errCard.className = 'tui-error';
+      var errHead = document.createElement('div');
+      errHead.textContent = STATE.toolUiError.error || txt('ui.error').replace('{msg}', '');
+      errCard.appendChild(errHead);
+      if (STATE.toolUiError.trace) {
+        var errTrace = document.createElement('pre');
+        errTrace.textContent = STATE.toolUiError.trace;
+        errCard.appendChild(errTrace);
+      }
+      area.appendChild(errCard);
+      return;
+    }
+
+    if (STATE.toolUi && window.ScriniumToolUI) {
+      var uiWid = SELECTED;
+      window.ScriniumToolUI.render(area, STATE.toolUi, {
+        txt: txt,
+        onEvent: function (key, values) {
+          if (!API || !API.tool_ui_event) return Promise.resolve({ ok: false, error: txt('notConnected') });
+          return API.tool_ui_event(uiWid, key, values);
+        },
+        onPickFolder: function () {
+          if (!API || !API.settings_pick_tool_folder) return Promise.resolve('');
+          return API.settings_pick_tool_folder();
+        },
+        onLog: function (level, msg) { renderLog(level, msg); },
+        onTree: function (tree) {
+          STATE.toolUi = tree;
+          STATE.toolUiError = null;
+          renderSelectedTool();
+        }
+      });
+      return;
+    }
+
+    if (STATE.result) {
+      var resCard = document.createElement('div');
+      resCard.className = 'p-gutter-md rounded-md border ' + (STATE.result.error
+        ? 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container border-light-outline-variant dark:border-dark-outline-variant'
+        : 'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container border-light-outline-variant dark:border-dark-outline-variant');
+      var resText = document.createElement('div');
+      resText.className = 'text-title-md';
+      resText.textContent = STATE.result.text || '';
+      resCard.appendChild(resText);
+      (STATE.result.actions || []).forEach(function (a) {
+        var btn = document.createElement('button');
+        btn.className = 'mt-2 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface cursor-pointer inline-flex items-center gap-1';
+        btn.innerHTML = iconSvg('undo', '') + '<span>' + (a[0] || txt('undo')) + '</span>';
+        btn.onclick = function () {
+          if (!API || !API.action) return;
+          API.action(SELECTED, a[1]).then(function (r) {
+            STATE.result = r;
+            renderSelectedTool();
+            loadPreview();
+          });
+        };
+        resCard.appendChild(btn);
+      });
+      area.appendChild(resCard);
+    }
+
+    if (STATE.preview && Array.isArray(STATE.preview.files) && STATE.preview.files.length) {
+      var pTitle = document.createElement('div');
+      pTitle.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface';
+      pTitle.textContent = txt('previewTitle') + ' (' + STATE.preview.files.length + ')';
+      area.appendChild(pTitle);
+
+      var list = document.createElement('div');
+      list.className = 'divide-y divide-light-outline-variant dark:divide-dark-outline-variant rounded-md border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden';
+      STATE.preview.files.slice(0, 50).forEach(function (d) {
+        var row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-xs bg-light-surface-container-low dark:bg-dark-surface-container-low';
+        var left = document.createElement('span');
+        left.className = 'text-body-md truncate text-light-on-surface dark:text-dark-on-surface';
+        left.textContent = d.name || '';
+        var right = document.createElement('span');
+        right.className = 'text-label-md shrink-0 text-light-primary dark:text-dark-primary';
+        right.textContent = d.target || d.reason || '';
+        row.appendChild(left);
+        row.appendChild(right);
+        list.appendChild(row);
+      });
+      area.appendChild(list);
+    } else if (!STATE.result) {
+      var emptyP = document.createElement('div');
+      emptyP.className = 'text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+      emptyP.textContent = txt('noPreview');
+      area.appendChild(emptyP);
+    }
+  }
+
+  function loadToolUi() {
+    if (!API || !SELECTED || !API.tool_ui) {
+      STATE.toolUi = null;
+      STATE.toolUiError = null;
+      renderSelectedTool();
+      return;
+    }
+    var wid = SELECTED;
+    API.tool_ui(wid).then(function (res) {
+      if (SELECTED !== wid) return;
+      if (res && res.ok) {
+        STATE.toolUi = res.ui || null;
+        STATE.toolUiError = null;
+      } else {
+        STATE.toolUi = null;
+        STATE.toolUiError = res || { ok: false, error: txt('ui.error').replace('{msg}', '') };
+      }
+      renderSelectedTool();
+      if (STATE.toolUiError) {
+        renderLog('error', STATE.toolUiError.error || txt('ui.error').replace('{msg}', ''));
+      }
+    }).catch(function (err) {
+      if (SELECTED !== wid) return;
+      STATE.toolUi = null;
+      STATE.toolUiError = { ok: false, error: String((err && err.message) || err) };
+      renderSelectedTool();
+      renderLog('error', STATE.toolUiError.error);
+    });
+  }
+
+  function loadPreview() {
+    if (!API || !SELECTED) {
+      renderSelectedTool();
+      return;
+    }
+    API.preview(SELECTED).then(function (v) {
+      STATE.preview = v;
+      renderSelectedTool();
+    }).catch(function () {
+      STATE.preview = null;
+      renderSelectedTool();
+    });
+  }
+
+  function applyState(z) {
+    if (!z) return;
+    STATE.tools = z.tools || [];
+    STATE.settings = z.settings || {};
+    STATE.texts = (z.settings && z.settings.texts) || z.texts || STATE.texts || {};
+    document.title = txt('window.title');
+    if (!SELECTED && STATE.tools.length) {
+      SELECTED = STATE.tools[0].id;
+    }
+    applyStaticLabels();
+    renderSidebar();
+    loadPreview();
+    loadToolUi();
+  }
+
+  function reload() {
+    if (!API) return;
+    API.state().then(applyState);
+  }
+
+  function pkgText(code) {
+    if (!code) return '';
+    return txt('error.package.' + code);
+  }
+
+  function renderCatalogue(data) {
+    var list = document.getElementById('catalogueList');
+    var note = document.getElementById('catalogueNote');
+    if (!list) return;
+    list.innerHTML = '';
+    list.classList.add('hidden');
+    if (!data || !data.ok) {
+      if (note) note.textContent = txt('settings.catalog_error').replace('{reason}', pkgText((data && data.message) || ''));
+      return;
+    }
+    var rows = data.entries || [];
+    if (!rows.length) {
+      if (note) note.textContent = txt('settings.catalog_empty');
+      return;
+    }
+    if (note) note.textContent = txt('settings.catalog_hint');
+    rows.forEach(function (entry) {
+      var row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-sm';
+
+      var left = document.createElement('div');
+      left.className = 'min-w-0';
+      var title = document.createElement('div');
+      title.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface truncate';
+      title.textContent = entry.name + (entry.version ? ' ' + entry.version : '');
+      left.appendChild(title);
+      if (entry.description) {
+        var desc = document.createElement('div');
+        desc.className = 'text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+        desc.textContent = entry.description;
+        left.appendChild(desc);
+      }
+      var source = document.createElement('div');
+      source.className = 'text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
+      source.textContent = txt('settings.catalog_source').replace('{repo}', entry.repo);
+      left.appendChild(source);
+      row.appendChild(left);
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'shrink-0 rounded-full px-gutter-md py-gutter-xs border font-label text-label-lg ' + (entry.installed
+        ? 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+        : 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary cursor-pointer');
+      btn.textContent = entry.installed ? txt('settings.catalog_installed') : txt('settings.catalog_install');
+      btn.disabled = !!entry.installed;
+      btn.onclick = function () {
+        if (!API || btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = txt('settings.catalog_running');
+        API.settings_catalog_install(entry.id).then(function (res) {
+          if (res && res.message && !res.ok) renderLog('error', pkgText(res.message));
+          reload();
+          return API.settings_catalog_read().then(renderCatalogue);
+        }).catch(function (e) {
+          renderLog('error', String(e));
+          btn.disabled = false;
+          btn.textContent = txt('settings.catalog_install');
+        });
+      };
+      row.appendChild(btn);
+      list.appendChild(row);
+    });
+    list.classList.remove('hidden');
+  }
+
+  function showCatalogue() {
+    VIEW = 'catalogue';
+    renderSelectedTool();
+    var note = document.getElementById('catalogueNote');
+    if (note) note.textContent = txt('settings.catalog_running');
+    if (!API) return;
+    API.settings_catalog_read().then(renderCatalogue).catch(function (e) {
+      renderCatalogue({ ok: false, message: String(e) });
+    });
+  }
+
+  function installTool() {
+    if (!API) return renderLog('error', txt('notConnected'));
+    ScriniumPicker.open({
+      api: API,
+      txt: txt,
+      pkgText: pkgText,
+      note: function (text) { renderLog('info', text); },
+      done: function () { reload(); }
+    });
+  }
+
+  function bindUi() {
+    var langBtn = document.getElementById('languageBtn');
+    if (langBtn) langBtn.onclick = function (ev) {
+      ev.stopPropagation();
+      if (!API) return renderLog('error', txt('notConnected'));
+      openMenu(langBtn, [
+        { value: 'en', label: 'English' },
+        { value: 'de', label: 'Deutsch' }
+      ], lang(), function (v) {
+        API.set_language(v).then(applyState);
+      });
+    };
+    document.addEventListener('click', closeMenu);
+
+    var setBtn = document.getElementById('settingsBtn');
+    if (setBtn) setBtn.onclick = function () {
+      if (!API) return renderLog('error', txt('notConnected'));
+      API.open_settings().then(function (r) {
+        if (r === 'open') return;
+        renderLog('error', txt('settingsFailed'));
+      });
+    };
+    var runBtn = document.getElementById('runToolBtn');
+    if (runBtn) runBtn.onclick = function () {
+      var t = currentTool();
+      if (!t) return renderLog('info', txt('error.no_tool'));
+      runTool(t);
+    };
+    ['sidebarAddToolBtn', 'emptyAddToolBtn'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.onclick = installTool;
+    });
+    ['sidebarCatalogueBtn', 'emptyCatalogueBtn', 'catalogueReloadBtn'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.onclick = function () {
+        if (!API) return renderLog('error', txt('notConnected'));
+        showCatalogue();
+      };
+    });
+  }
+
+  function start() {
+    bindUi();
+    applyStaticLabels();
+    ready().then(function (api) {
+      API = api;
+      if (!api) {
+        renderLog('error', txt('notConnected'));
+        renderSelectedTool();
+        return;
+      }
+      reload();
+    });
+  }
+
+  window.scrinium = { state: applyState, start: start };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</script>
+
+
+</body></html>
