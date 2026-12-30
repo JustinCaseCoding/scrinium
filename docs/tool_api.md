@@ -37,6 +37,8 @@ BETA = False               # optional, marks the tool as beta
 def check() -> tuple[bool, str]: ...
 def start() -> dict: ...
 def preview() -> dict: ...        # optional
+def ui() -> dict | list: ...      # optional, native tool window
+def ui_event(key: str, values: dict) -> dict: ...  # optional, ui events
 def run_action(key: str) -> dict: ...  # optional, for the buttons of the last result
 ```
 
@@ -88,6 +90,51 @@ Optional. Called before a run to show what would happen:
 `reason` is shown when the file will not be touched. Missing or broken
 `preview` only empties the panel, it never blocks a run.
 
+## ui() and ui_event()
+
+Optional. `ui()` returns a component tree; the host validates it and renders
+native Scrinium components. Tools never send HTML or JavaScript. The tree is a
+dict (`{"type": ..., "children": [...]}`) or a list of components; a list is
+wrapped in a column. Every component can carry `id`, `at` (grid placement),
+`hidden` and a `color` token (`primary`, `secondary`, `success`, `warning`,
+`danger`, `muted`) or hex colour. Display strings come from `say()`.
+
+Components:
+
+| type | keys |
+| --- | --- |
+| `heading`, `text`, `label`, `code`, `badge`, `divider` | `text`, `size` (`sm`/`md`/`lg`), `level` for heading, `tone` for badge |
+| `button` | `label`, `action`, `variant` (`primary`/`secondary`/`danger`/`ghost`), `size`, `disabled`, `loading`, `icon`, `width`, `height` |
+| `input` | `id`, `label`, `value`, `placeholder`, `multiline`, `min`, `max`, `step`, `disabled`, `action` |
+| `path` | like `input`, plus a folder picker button |
+| `switch`, `checkbox` | `id`, `label`, `value`, `disabled`, `action` |
+| `select` | `id`, `label`, `value`, `options`, `disabled`, `action` |
+| `slider` | `id`, `label`, `value`, `min`, `max`, `step`, `disabled`, `action`, `live` |
+| `table` | `columns` (strings), `rows` (lists of strings) |
+| `chart` | `kind` (`line`/`bar`/`sparkline`/`pie` with `labels` and `values`, or `gauge` with `value`, `min`, `max`, `label`), `title`, `height`, `unit`, `threshold` |
+| `grid`, `row`, `col`, `section` | `children`; `section` also takes `title` |
+
+`grid` uses twelve columns and a dict's `at=[column, row, width, height]`
+places it there; without `at` children fill the row. `section` is a card.
+
+Controls with an `action` call `ui_event(key, values)`, where `values` holds
+the current values of all controls with an `id`. The result may contain:
+
+```python
+{
+    "ok": True,
+    "text": "Sorted 12 files.",     # optional, shown in the tool log
+    "ui": {...},                    # optional, full replacement tree
+    "updates": {"status": {"text": "done", "disabled": True}},
+}
+```
+
+`updates` patches components by `id` in place: `text`, `label`, `title`,
+`value`, `disabled`, `loading`, `hidden`, `options`, `data` (for charts),
+`tone`, `color`. If a tool has no `ui()` or returns `None`, the default result
+and preview panel stays. If `ui_event` is missing, the host calls
+`run_action(key)` instead.
+
 ## Texts
 
 The code is english, the display is not. Every tool carries its own pair
@@ -138,4 +185,5 @@ escaping paths, for `tool.json`, `__init__.py` and for the fields `id`,
 - `language/en.py` and `language/de.py` with the same `<id>.*` keys
 - every visible text as `<id>.*` key, german only in `de.py`
 - `preview()` if a dry run makes sense
+- `ui()` for controls instead of the default result panel, with `ui_event()` for actions
 - a test that runs `start()` against a temp folder
