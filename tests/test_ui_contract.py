@@ -190,7 +190,7 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
         "settings.html does not land in the data - open_settings() returns "
         "'' silently in the exe")
 
-    for name in ("picker.css", "picker.js"):
+    for name in ("picker.css", "picker.js", "tool_ui.css", "tool_ui.js"):
         assert os.path.normcase(os.path.join(SCRINIUM, name)) in sources, (
             f"{name} is linked by both pages but not bundled - "
             "add tool dies with ScriniumPicker undefined in the exe")
