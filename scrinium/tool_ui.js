@@ -579,7 +579,7 @@
   }
 
   function renderButton(node, ctx) {
-    var btn = el('button', 'tui-btn tui-btn-' + node.variant + ' tui-btn-' + node.size);
+    var btn = el('button', 'tui-btn tui-btn-' + (node.variant || 'secondary') + ' tui-btn-' + (node.size || 'md'));
     btn.type = 'button';
     if (node.disabled || node.loading) btn.disabled = true;
     btn._tuiBaseDisabled = !!(node.disabled || node.loading);
@@ -655,10 +655,10 @@
         out.appendChild(renderNode(child, ctx));
       });
     } else if (node.type === 'heading') {
-      out = el('h' + Math.min(4, (node.level || 2) + 1), 'tui-heading tui-heading-' + (node.level || 2) + ' tui-size-' + node.size, node.text);
+      out = el('h' + Math.min(4, (node.level || 2) + 1), 'tui-heading tui-heading-' + (node.level || 2) + ' tui-size-' + (node.size || 'md'), node.text);
       out.setAttribute('data-tui-text', '1');
     } else if (node.type === 'text') {
-      out = el('p', 'tui-text tui-size-' + node.size, node.text);
+      out = el('p', 'tui-text tui-size-' + (node.size || 'md'), node.text);
       out.setAttribute('data-tui-text', '1');
     } else if (node.type === 'label') {
       out = el('span', 'tui-label', node.text);
