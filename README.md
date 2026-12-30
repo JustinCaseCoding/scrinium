@@ -182,6 +182,16 @@ Designed for someone who is 80 and has never seen this program:
 - Material Design, dark or light, following the system theme
 - Measured at four window sizes: nothing overflows, nothing gets cut off
 
+## Modern UI preview (draft)
+
+A Material 3 redesign draft is stored as an inactive snapshot in
+[`scrinium/modern_ui/`](scrinium/modern_ui/README.md). It is not loaded by the
+app yet; the review follow-ups are tracked in issues #91–#99.
+
+![Modern UI main window](docs/screenshots/modern-ui-window.png)
+
+![Modern UI settings](docs/screenshots/modern-ui-settings.png)
+
 ---
 
 ## The console
