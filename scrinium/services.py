@@ -236,6 +236,10 @@ def settings_state(cfg=None) -> dict:
             "accent": cfg.accent,
             "gui": cfg.gui,
             "dry_run": bool(cfg.dry_run),
+            "console_on_start": cfg.console_on_start,
+            "console_width": int(cfg.console_width or 0),
+            "console_collapsed": bool(cfg.console_collapsed),
+            "simple_view": bool(cfg.simple_view),
             "texts": ui_texts(cfg.language)}
 
 
@@ -287,7 +291,11 @@ def settings_read() -> dict:
                str(entry.get("path") or "") or ".")) not in listed]
     return {"language": cfg.language, "theme": cfg.theme, "accent": cfg.accent,
             "gui": cfg.gui, "version": VERSION, "tools": found,
-            "own_tools": own, "texts": ui_texts(cfg.language)}
+            "own_tools": own,
+            "console_on_start": cfg.console_on_start,
+            "console_width": int(cfg.console_width or 0),
+            "simple_view": bool(cfg.simple_view),
+            "texts": ui_texts(cfg.language)}
 
 
 def _reload() -> dict:
@@ -332,6 +340,86 @@ def set_gui(gui: str) -> dict:
     cfg.gui = value if value in GUI_MODES else "modern"
     cfg.save()
     return read_state()
+
+
+def set_console(on_start: str | None = None, width: int | None = None,
+                collapsed: bool | None = None) -> dict:
+    """The console panel preference: start mode, panel width and last state."""
+    from .settings import CONSOLE_ON_START
+
+    cfg = Settings.load()
+    if on_start is not None:
+        value = str(on_start or "").strip().lower()
+        cfg.console_on_start = value if value in CONSOLE_ON_START else "last"
+    if width is not None:
+        try:
+            cfg.console_width = max(0, min(1200, int(width)))
+        except (TypeError, ValueError):
+            pass
+    if collapsed is not None:
+        cfg.console_collapsed = bool(collapsed)
+    cfg.save()
+    return read_state()
+
+
+def set_simple_view(on: bool | None = None) -> dict:
+    """The simple view hides sidebar, console, history and rule editor."""
+    cfg = Settings.load()
+    if on is not None:
+        cfg.simple_view = bool(on)
+        cfg.save()
+    return read_state()
+
+
+def export_toolcfg(path: str) -> dict:
+    from . import toolcfg
+
+    return toolcfg.export_to(path)
+
+
+def import_toolcfg(path: str) -> dict:
+    from . import toolcfg
+
+    return toolcfg.import_from(path)
+
+
+def watch_stamp(folder: str) -> tuple:
+    """The newest change under a tool folder, so an edit can be noticed."""
+    from .core import _stamp
+
+    try:
+        return _stamp(folder)
+    except OSError:
+        return (0.0,)
+
+
+_WATCHED: dict[str, tuple] = {}
+
+
+def watch_check(folder: str) -> bool:
+    """Compare the folder's stamp with the last one seen; True when it moved."""
+    key = os.path.normcase(os.path.abspath(folder))
+    current = watch_stamp(folder)
+    previous = _WATCHED.get(key)
+    _WATCHED[key] = current
+    return previous is not None and previous != current
+
+
+def watch_seed(folder: str) -> None:
+    """Remember the current stamp without reporting it as a change."""
+    _WATCHED[os.path.normcase(os.path.abspath(folder))] = watch_stamp(folder)
+
+
+def tool_changed(wid: str) -> dict:
+    """True when a tool's files changed since the last time it was read."""
+    folder = ""
+    tool = tool_of(wid)
+    if tool is not None:
+        folder = os.path.abspath(tool.folder)
+    if not folder:
+        return {"ok": False, "id": wid, "changed": False}
+    return {"ok": True, "id": wid, "folder": folder,
+            "changed": watch_check(folder)}
 
 
 # -- start, action, preview -------------------------------------------------

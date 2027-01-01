@@ -227,8 +227,19 @@ Components:
 | `select` | `id`, `label`, `value`, `options`, `disabled`, `action` |
 | `slider` | `id`, `label`, `value`, `min`, `max`, `step`, `disabled`, `action`, `live` |
 | `table` | `columns` (strings), `rows` (lists of strings) |
-| `chart` | `kind` (`line`/`bar`/`sparkline`/`pie` with `labels` and `values`, or `gauge` with `value`, `min`, `max`, `label`), `title`, `height`, `unit`, `threshold` |
+| `chart` | `kind` (`line`/`bar`/`sparkline`/`pie` with `labels` and `values`, or `gauge` with `value`, `min`, `max`, `label`), `title`, `height`, `unit`, `threshold`, `click` |
+| `rulelist` | `title`, `items` (`ext` and `folder` pairs, a list or a mapping), `action` |
+| `markdown` | `text` (plain text, rendered as monospace blocks; never HTML) |
 | `grid`, `row`, `col`, `section` | `children`; `section` also takes `title` |
+
+A `rulelist` shows one row per extension -> folder pair with an add and a
+remove control. Both buttons call `action` with `values`: `rule_ext`,
+`rule_folder`, `rule_index` (on remove) and `rule_id` (the node id). Patch the
+rows with `updates: {rules: {"items": [...]}}`.
+
+A `chart` with `click` sends the clicked point to that event: `values` carries
+`chart_label`, `chart_value`, `chart_index` and `chart_id`. Points above
+`threshold` are marked; hovering a point shows a tooltip.
 
 `grid` uses twelve columns and a dict's `at=[column, row, width, height]`
 places it there; without `at` children fill the row. `section` is a card.
@@ -248,12 +259,32 @@ the current values of all controls with an `id`. The result may contain:
 
 `updates` patches components by `id` in place: `text`, `label`, `title`,
 `value`, `disabled`, `loading`, `hidden`, `options`, `data` (for charts),
-`rows` and `columns` (for tables), `tone`, `color`. A patch never rerenders
+`rows` and `columns` (for tables), `items` (for a rule list), `threshold`
+(for a chart), `tone`, `color`. A patch never rerenders
 components whose `id` is missing from `updates`. `reload: True` asks the host
 to call `ui()` again and replace the tree; a `ui` in the same result only
 applies when the tool has no `ui()` to re-read. If a tool has no `ui()` or
 returns `None`, the default result and preview panel stays. If `ui_event` is
 missing, the host calls `run_action(key)` instead.
+
+## MACROS
+
+Optional. A dict of named sequences of commands a tool offers as one button,
+one console line and one palette entry:
+
+```python
+MACROS = {
+    "publish": [{"name": "preview"}, {"name": "run"}],
+    "tidy": ["clean"],
+}
+```
+
+A step is a command name, a `(name, args)` tuple or a dict with `name`,
+optional `args` and `only_on_success` (default `True`). Each step is written
+to the tool's console; the macro stops at the first failing step unless it is
+marked `only_on_success: False`. A macro cannot call itself and runs on the
+same enabled check as any other command. A `button` whose `action` names a
+macro runs it too.
 
 ## Texts
 

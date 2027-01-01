@@ -73,3 +73,38 @@ def test_update_without_a_root_returns_null():
 
 def test_stale_live_event_is_dropped():
     assert run_case("stale_live_event_is_dropped") == {"text": "new", "calls": 2}
+
+
+def test_rulelist_renders_rows_and_patches_items():
+    out = run_case("rulelist_renders_rows_and_patches_items")
+    assert out["before"] == 2
+    assert out["firstExt"] == ".pdf"
+    assert out["after"] == 1
+    assert out["cells"] == [".zip", "Archives"]
+    assert out["calls"] == [["rule_edit", "", "", None]]
+
+
+def test_rulelist_remove_sends_the_row():
+    out = run_case("rulelist_remove_sends_the_row")
+    assert out["calls"] == [["rule_edit", ".pdf", "Docs", "0"]]
+    assert out["rows"] == 1
+
+
+def test_chart_click_sends_label_and_value():
+    out = run_case("chart_click_sends_label_and_value")
+    assert out["calls"] == [["pick_series", "Feb", "8", "1", "sales"]]
+    assert out["barLabel"] == "Feb"
+    assert out["barTip"] == "Feb: 8"
+
+
+def test_chart_threshold_marks_over_bars():
+    out = run_case("chart_threshold_marks_over_bars")
+    assert out["over"] == [False, True]
+    assert out["tips"] == ["a: 2", "b: 9"]
+
+
+def test_chart_hover_shows_a_tooltip():
+    out = run_case("chart_hover_shows_a_tooltip")
+    assert out["text"] == "Jan: 4"
+    assert out["visible"] is True
+    assert out["hiddenAfter"] is True

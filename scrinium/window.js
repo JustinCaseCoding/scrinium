@@ -148,8 +148,8 @@
   function legacyLog(box, level, msg) {
     var row = document.createElement('div');
     row.className = 'shrink-0 break-words whitespace-pre-wrap ' + (level === 'error'
-      ? 'text-light-error dark:text-dark-error'
-      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant');
+      ? 'text-error'
+      : 'text-on-surface-variant');
     row.textContent = msg;
     box.prepend(row);
     while (box.childNodes.length > 120) {
@@ -317,9 +317,9 @@
       top.className = 'flex items-center justify-between gap-gutter-sm';
       var left = document.createElement('span');
       left.className = 'flex items-center gap-gutter-sm min-w-0';
-      left.innerHTML = iconSvg('extension', 'text-[20px] text-light-primary dark:text-dark-primary');
+      left.innerHTML = iconSvg('extension', 'text-[20px] text-primary');
       var title = document.createElement('span');
-      title.className = 'text-title-md truncate text-light-on-surface dark:text-dark-on-surface';
+      title.className = 'text-title-md truncate text-on-surface';
       title.textContent = t.name || t.id;
       left.appendChild(title);
       top.appendChild(left);
@@ -328,13 +328,13 @@
       pill.type = 'button';
       var status = t.on ? txt('active') : txt('disabled');
       pill.className = 'tool-status inline-flex items-center gap-1 shrink-0 font-label text-label-md rounded-full px-gutter-sm py-0.5 border cursor-pointer ' + (t.on
-        ? 'border-light-success dark:border-dark-success text-light-success dark:text-dark-success bg-light-success-container dark:bg-dark-success-container'
-        : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant bg-light-surface-container dark:bg-dark-surface-container');
+        ? 'border-success text-success bg-success-container'
+        : 'border-outline-variant text-on-surface-variant bg-surface-container');
       pill.setAttribute('aria-haspopup', 'menu');
       pill.setAttribute('aria-expanded', 'false');
       pill.setAttribute('aria-label', (t.name || t.id) + ': ' + status);
       var dot = document.createElement('span');
-      dot.className = 'w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline');
+      dot.className = 'w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-success' : 'bg-outline');
       var statusLabel = document.createElement('span');
       statusLabel.textContent = status;
       pill.appendChild(dot);
@@ -357,7 +357,7 @@
 
       if (t.reason) {
         var sub = document.createElement('span');
-        sub.className = 'text-label-md mt-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
+        sub.className = 'text-label-md mt-0.5 text-on-surface-variant truncate';
         sub.textContent = t.reason;
         card.appendChild(sub);
       }
@@ -488,15 +488,15 @@
     if (STATE.result) {
       var resCard = document.createElement('div');
       resCard.className = 'p-gutter-md rounded-md border ' + (STATE.result.error
-        ? 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container border-light-outline-variant dark:border-dark-outline-variant'
-        : 'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container border-light-outline-variant dark:border-dark-outline-variant');
+        ? 'bg-error-container text-on-error-container border-outline-variant'
+        : 'bg-success-container text-on-success-container border-outline-variant');
       var resText = document.createElement('div');
       resText.className = 'text-title-md';
       resText.textContent = STATE.result.text || '';
       resCard.appendChild(resText);
       (STATE.result.actions || []).forEach(function (a) {
         var btn = document.createElement('button');
-        btn.className = 'mt-2 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface cursor-pointer inline-flex items-center gap-1';
+        btn.className = 'mt-2 px-gutter-md py-gutter-xs rounded-full border border-outline-variant bg-surface-container text-on-surface cursor-pointer inline-flex items-center gap-1';
         btn.innerHTML = iconSvg('undo', '');
         var btnLabel = document.createElement('span');
         btnLabel.textContent = a[0] || txt('undo');
@@ -551,12 +551,12 @@
       return;
     }
     var pTitle = document.createElement('div');
-    pTitle.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface';
+    pTitle.className = 'text-title-md text-on-surface';
     pTitle.textContent = txt('previewTitle');
     area.appendChild(pTitle);
 
     var counts = document.createElement('div');
-    counts.className = 'preview-counts text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+    counts.className = 'preview-counts text-label-md text-on-surface-variant';
     [['checked', p.checked], ['moved', p.moved], ['skipped', p.skipped]].forEach(function (pair) {
       if (typeof pair[1] !== 'number' || pair[1] < 0) return;
       var chip = document.createElement('span');
@@ -570,21 +570,21 @@
     var shown = Math.min(files.length, 50);
     if (total > shown) {
       var more = document.createElement('div');
-      more.className = 'preview-more text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+      more.className = 'preview-more text-label-md text-on-surface-variant';
       more.textContent = previewFill('window.preview.rows', { shown: shown, total: total });
       area.appendChild(more);
     }
 
     var list = document.createElement('div');
-    list.className = 'divide-y divide-light-outline-variant dark:divide-dark-outline-variant rounded-md border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden';
+    list.className = 'divide-y divide-outline-variant rounded-md border border-outline-variant overflow-hidden';
     files.slice(0, 50).forEach(function (d) {
       var row = document.createElement('div');
-      row.className = 'flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-xs bg-light-surface-container-low dark:bg-dark-surface-container-low';
+      row.className = 'flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-xs bg-surface-container-low';
       var left = document.createElement('span');
-      left.className = 'text-body-md truncate text-light-on-surface dark:text-dark-on-surface';
+      left.className = 'text-body-md truncate text-on-surface';
       left.textContent = d.name || '';
       var right = document.createElement('span');
-      right.className = 'text-label-md shrink-0 text-light-primary dark:text-dark-primary';
+      right.className = 'text-label-md shrink-0 text-primary';
       right.textContent = d.target || d.reason || '';
       row.appendChild(left);
       row.appendChild(right);
@@ -621,6 +621,7 @@
   }
 
   function loadToolUi() {
+    if (API && SELECTED) watchTool(SELECTED);
     if (!API || !SELECTED || !API.tool_ui) {
       STATE.toolUi = null;
       STATE.toolUiError = null;
@@ -684,6 +685,8 @@
     applyTheme(STATE.settings.theme || 'system');
     syncConsoleTool();
     syncDry();
+    syncSimpleView();
+    syncConsolePrefs();
     if (window.ScriniumConsole) window.ScriniumConsole.refresh();
     renderSidebar();
     loadPreview();
@@ -701,6 +704,23 @@
     return text || String(code);
   }
 
+  function catalogueRetryButton() {
+    var retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'px-gutter-md py-gutter-xs rounded-full border border-outline-variant text-primary font-label text-label-lg cursor-pointer';
+    retry.setAttribute('data-catalog-retry', '1');
+    retry.textContent = txt('settings.catalog_retry');
+    retry.onclick = function () {
+      if (!API || !API.settings_catalog_read) return;
+      var note = document.getElementById('catalogueNote');
+      if (note) note.textContent = txt('settings.catalog_running');
+      API.settings_catalog_read().then(renderCatalogue).catch(function (err) {
+        renderCatalogue({ ok: false, message: String((err && err.message) || err) });
+      });
+    };
+    return retry;
+  }
+
   function renderCatalogue(data) {
     var list = document.getElementById('catalogueList');
     var note = document.getElementById('catalogueNote');
@@ -708,12 +728,18 @@
     list.innerHTML = '';
     list.classList.add('hidden');
     if (!data || !data.ok) {
-      if (note) note.textContent = txt('settings.catalog_error').replace('{reason}', pkgText((data && data.message) || ''));
+      if (note) {
+        note.textContent = txt('settings.catalog_error').replace('{reason}', pkgText((data && data.message) || ''));
+        note.appendChild(catalogueRetryButton());
+      }
       return;
     }
     var rows = data.entries || [];
     if (!rows.length) {
-      if (note) note.textContent = txt('settings.catalog_empty');
+      if (note) {
+        note.textContent = txt('settings.catalog_empty');
+        note.appendChild(catalogueRetryButton());
+      }
       return;
     }
     if (note) note.textContent = txt('settings.catalog_hint');
@@ -724,17 +750,17 @@
       var left = document.createElement('div');
       left.className = 'min-w-0';
       var title = document.createElement('div');
-      title.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface truncate';
+      title.className = 'text-title-md text-on-surface truncate';
       title.textContent = entry.name + (entry.version ? ' ' + entry.version : '');
       left.appendChild(title);
       if (entry.description) {
         var desc = document.createElement('div');
-        desc.className = 'text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+        desc.className = 'text-body-md text-on-surface-variant';
         desc.textContent = entry.description;
         left.appendChild(desc);
       }
       var source = document.createElement('div');
-      source.className = 'text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
+      source.className = 'text-label-sm text-on-surface-variant truncate';
       source.textContent = txt('settings.catalog_source').replace('{repo}', entry.repo);
       left.appendChild(source);
       row.appendChild(left);
@@ -742,8 +768,8 @@
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'shrink-0 rounded-full px-gutter-md py-gutter-xs border font-label text-label-lg cursor-pointer ' + (entry.installed && !entry.update
-        ? 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
-        : 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary');
+        ? 'border-outline-variant text-on-surface-variant'
+        : 'border-primary text-primary');
       btn.textContent = entry.installed
         ? txt('settings.catalog_update')
         : txt('settings.catalog_install');
@@ -823,6 +849,8 @@
       if (!t) return renderLog('info', txt('error.no_tool'));
       runTool(t);
     };
+    var simpleOff = document.getElementById('simpleOffBtn');
+    if (simpleOff) simpleOff.onclick = function () { saveSimpleView(false); };
     ['sidebarAddToolBtn', 'emptyAddToolBtn'].forEach(function (id) {
       var b = document.getElementById(id);
       if (b) b.onclick = installTool;
@@ -836,12 +864,36 @@
     });
   }
 
+  function consoleOpts() {
+    var st = STATE.settings || {};
+    return { onStart: st.console_on_start || 'last',
+             width: st.console_width || 0,
+             lastCollapsed: !!st.console_collapsed };
+  }
+
+  function syncConsolePrefs() {
+    if (!window.ScriniumConsole) return;
+    var opts = consoleOpts();
+    if (typeof window.ScriniumConsole.applyStart === 'function') {
+      window.ScriniumConsole.applyStart(opts);
+    }
+    if (typeof window.ScriniumConsole.width === 'function') {
+      window.ScriniumConsole.width(opts.width || 0);
+    }
+    if (typeof window.ScriniumConsole.sync === 'function') {
+      window.ScriniumConsole.sync();
+    }
+  }
+
   function mountConsole() {
     if (!window.ScriniumConsole) return;
     window.ScriniumConsole.mount({
       api: API,
       txt: txt,
       activeTool: SELECTED || '',
+      onStart: (STATE.settings || {}).console_on_start || 'last',
+      width: (STATE.settings || {}).console_width || 0,
+      lastCollapsed: !!(STATE.settings || {}).console_collapsed,
       onEvent: function (res, wid, name) {
         if (res && res.preview) {
           STATE.preview = res.preview;
@@ -869,6 +921,20 @@
     if (window.ScriniumConsole) window.ScriniumConsole.setActiveTool(SELECTED || '');
   }
 
+  function syncSimpleView() {
+    var on = !!(STATE.settings && STATE.settings.simple_view);
+    document.body.classList.toggle('simple-view', on);
+    var off = document.getElementById('simpleOffBtn');
+    if (off) off.classList.toggle('hidden', !on);
+  }
+
+  function saveSimpleView(value) {
+    if (!API) return renderLog('error', txt('notConnected'));
+    STATE.settings.simple_view = !!value;
+    syncSimpleView();
+    if (API.simple_view) API.simple_view(!!value).catch(function () {});
+  }
+
   function syncDry() {
     var on = !!(STATE.settings && STATE.settings.dry_run);
     var btn = document.getElementById('consoleDryBtn');
@@ -877,6 +943,35 @@
       btn.classList.toggle('is-on', on);
     }
     if (window.ScriniumConsole) window.ScriniumConsole.state.dryRun = on;
+  }
+
+  var WATCH_MS = 1500;
+  var WATCH_TIMER = 0;
+  var WATCH_SEEN = '';
+
+  function watchTool(wid) {
+    if (!API || !wid || !API.watch_seed || !API.watch_tool) return;
+    if (WATCH_SEEN === wid) return;
+    WATCH_SEEN = wid;
+    API.watch_seed(wid).catch(function () {});
+  }
+
+  function pollWatch() {
+    if (!API || !SELECTED || !API.watch_tool) return;
+    var wid = SELECTED;
+    watchTool(wid);
+    Promise.resolve(API.watch_tool(wid)).then(function (res) {
+      if (!res || !res.ok || !res.changed || SELECTED !== wid) return;
+      WATCH_SEEN = '';
+      renderLog('info', txt('ui.reload') + ' (' + wid + ')');
+      loadToolUi();
+      loadPreview();
+    }).catch(function () {});
+  }
+
+  function startWatch() {
+    if (WATCH_TIMER) return;
+    WATCH_TIMER = setInterval(pollWatch, WATCH_MS);
   }
 
   function start() {
@@ -892,6 +987,7 @@
         return;
       }
       reload();
+      startWatch();
     });
   }
 

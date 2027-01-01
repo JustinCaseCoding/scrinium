@@ -13,6 +13,9 @@ CONFIG_NAME = "config.json"
 BROKEN_NAME = CONFIG_NAME + ".broken"
 GUI_MODES = ("modern", "legacy")
 THEMES = ("system", "dark", "light")
+CONSOLE_ON_START = ("on", "off", "last")
+TOOLCFG_SUFFIX = ".toolcfg"
+TOOLCFG_KIND = "scrinium.toolcfg"
 
 log = logging.getLogger(__name__)
 
@@ -107,6 +110,14 @@ class Settings:
     gui: str = "modern"
 
     dry_run: bool = False
+
+    console_on_start: str = "last"
+
+    console_width: int = 0
+
+    console_collapsed: bool = False
+
+    simple_view: bool = False
 
     tools_enabled: dict = field(default_factory=dict)
 
@@ -230,6 +241,9 @@ class Settings:
             cfg.gui = "modern"
         if cfg.theme not in THEMES:
             cfg.theme = "system"
+        if cfg.console_on_start not in CONSOLE_ON_START:
+            cfg.console_on_start = "last"
+        cfg.console_width = max(0, min(1200, int(cfg.console_width or 0)))
         return cfg
 
 

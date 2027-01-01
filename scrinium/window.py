@@ -442,6 +442,27 @@ def bridge_api():
         def dry_run(self, on=None):
             return bridge.dry_run(None if on is None else bool(on))
 
+        def console_set(self, on_start=None, width=None, collapsed=None):
+            return bridge.console_set(
+                None if on_start is None else str(on_start),
+                None if width is None else int(width),
+                None if collapsed is None else bool(collapsed))
+
+        def simple_view(self, on=None):
+            return bridge.simple_view(None if on is None else bool(on))
+
+        def export_toolcfg(self, path=''):
+            return bridge.export_toolcfg(str(path or ''))
+
+        def import_toolcfg(self, path=''):
+            return bridge.import_toolcfg(str(path or ''))
+
+        def watch_tool(self, wid):
+            return bridge.watch_tool(str(wid))
+
+        def watch_seed(self, wid):
+            return bridge.watch_seed(str(wid))
+
         def console_lines(self, wid='', level='', search='', since=0):
             return bridge.console_lines(str(wid or ''), str(level or ''),
                                         str(search or ''), int(since or 0))

@@ -146,14 +146,76 @@
       s.appendChild(svg('path', { d: area, 'class': 'tui-chart-area' }));
     }
     s.appendChild(svg('polyline', { points: points.join(' '), 'class': 'tui-chart-line' }));
+    var over = typeof threshold === 'number';
     values.forEach(function (value, i) {
-      var dot = svg('circle', { cx: xAt(i), cy: yAt(value), r: kind === 'sparkline' ? 2 : 3, 'class': 'tui-chart-bar' });
-      var title = svg('title');
-      title.textContent = (labels[i] ? labels[i] + ': ' : '') + formatNumber(value);
-      dot.appendChild(title);
+      var cls = 'tui-chart-bar';
+      if (kind === 'sparkline') cls += ' tui-chart-dot-spark';
+      if (over && value >= threshold) cls += ' is-over';
+      var dot = svg('circle', { cx: xAt(i), cy: yAt(value), r: kind === 'sparkline' ? 2 : 3, 'class': cls });
+      markPoint(dot, node, value, labels[i], i);
       s.appendChild(dot);
     });
     return s;
+  }
+
+  function markPoint(elem, node, value, label, index) {
+    var written = (label ? label + ': ' : '') + formatNumber(value);
+    elem.setAttribute('data-tui-point', String(index));
+    elem.setAttribute('data-tui-value', String(value));
+    if (label !== undefined && label !== null && label !== '') {
+      elem.setAttribute('data-tui-label', String(label));
+    }
+    elem.setAttribute('data-tui-tip', written);
+    var title = svg('title');
+    title.textContent = written;
+    elem.appendChild(title);
+    return elem;
+  }
+
+  function chartTip(body, text) {
+    var tip = body.querySelector('.tui-chart-tip');
+    if (!text) {
+      if (tip) tip.classList.add('hidden');
+      return;
+    }
+    if (!tip) {
+      tip = el('span', 'tui-chart-tip');
+      tip.setAttribute('role', 'status');
+      body.appendChild(tip);
+    }
+    tip.textContent = String(text);
+    tip.classList.remove('hidden');
+  }
+
+  function bindChart(body, node, ctx) {
+    if (!ctx || typeof ctx.options.onEvent !== 'function') return;
+    var svgEl = body.querySelector('svg');
+    if (!svgEl) return;
+    function pointOf(ev) {
+      var target = ev && ev.target;
+      while (target && target !== svgEl) {
+        if (target.getAttribute && target.getAttribute('data-tui-tip') !== null) return target;
+        target = target.parentNode;
+      }
+      return null;
+    }
+    svgEl.addEventListener('mouseover', function (ev) {
+      var hit = pointOf(ev);
+      chartTip(body, hit ? hit.getAttribute('data-tui-tip') : '');
+    });
+    svgEl.addEventListener('mouseout', function () { chartTip(body, ''); });
+    svgEl.addEventListener('click', function (ev) {
+      var hit = pointOf(ev);
+      if (!hit || !node.click) return;
+      var label = hit.getAttribute('data-tui-label');
+      var value = hit.getAttribute('data-tui-value');
+      var values = collectValues(ctx.root);
+      if (label !== null && label !== '') values.chart_label = label;
+      values.chart_value = value;
+      values.chart_index = hit.getAttribute('data-tui-point');
+      if (node.id) values.chart_id = node.id;
+      handleEvent(ctx, node.click, values, null);
+    });
   }
 
   function barChart(node) {
@@ -188,17 +250,17 @@
       var cx = pad.l + slot * (i + 0.5);
       var y = yAt(value);
       var base = yAt(Math.max(0, min));
+      var barCls = 'tui-chart-bar';
+      if (typeof threshold === 'number' && value >= threshold) barCls += ' is-over';
       var rect = svg('rect', {
         x: cx - barW / 2,
         y: Math.min(y, base),
         width: barW,
         height: Math.max(1, Math.abs(base - y)),
         rx: 2,
-        'class': 'tui-chart-bar'
+        'class': barCls
       });
-      var title = svg('title');
-      title.textContent = (labels[i] ? labels[i] + ': ' : '') + formatNumber(value);
-      rect.appendChild(title);
+      markPoint(rect, node, value, labels[i], i);
       s.appendChild(rect);
       if (labels[i] && (i % step === 0 || i === values.length - 1)) {
         var t = svg('text', { x: cx, y: height - 7, 'class': 'tui-chart-label', 'text-anchor': 'middle' });
@@ -242,9 +304,7 @@
         d = 'M' + cx + ',' + cy + ' L' + x1 + ',' + y1 + ' A' + r + ',' + r + ' 0 ' + large + ' 1 ' + x2 + ',' + y2 + ' Z';
       }
       var slice = svg('path', { d: d, 'class': SLICE_COLORS[i % SLICE_COLORS.length] });
-      var title = svg('title');
-      title.textContent = (labels[i] ? labels[i] + ': ' : '') + formatNumber(value);
-      slice.appendChild(title);
+      markPoint(slice, node, value, labels[i], i);
       s.appendChild(slice);
       startAngle = endAngle;
     });
@@ -392,13 +452,16 @@
     if (value !== undefined && value !== null) select.value = String(value);
   }
 
-  function updateChart(target, node) {
+  function updateChart(target, node, ctx) {
     var body = target.querySelector('[data-tui-chart]');
     if (!body) return;
     body.innerHTML = '';
     var chart = chartSvg(node);
     chart.setAttribute('data-tui-chart-svg', '1');
     body.appendChild(chart);
+    bindChart(body, node, ctx || (target._tuiCtx || null));
+    var tip = body.querySelector('.tui-chart-tip');
+    if (tip) tip.classList.add('hidden');
   }
 
   function replaceNode(target, fresh) {
@@ -406,8 +469,9 @@
     while (fresh.childNodes.length) target.appendChild(fresh.firstChild);
   }
 
-  function applyUpdates(root, updates) {
+  function applyUpdates(root, updates, ctx) {
     if (!root || !updates) return;
+    ctx = ctx || (root._tuiCtx || null);
     Object.keys(updates).forEach(function (id) {
       var target = findTarget(root, id);
       if (!target) return;
@@ -469,7 +533,14 @@
       if (Object.prototype.hasOwnProperty.call(patch, 'data')) {
         if (node.type === 'chart') {
           node.data = patch.data;
-          updateChart(target, node);
+          updateChart(target, node, ctx);
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(patch, 'items')) {
+        if (node.type === 'rulelist') {
+          node.items = Array.isArray(patch.items) ? patch.items : [];
+          replaceNode(target, renderRulelist(node, ctx));
+          target._tuiNode = node;
         }
       }
       if (Object.prototype.hasOwnProperty.call(patch, 'columns')
@@ -659,7 +730,7 @@
     return wrap;
   }
 
-  function renderChart(node) {
+  function renderChart(node, ctx) {
     var wrap = el('div', 'tui-chart');
     if (node.title) {
       var title = el('div', 'tui-chart-title', node.title);
@@ -669,8 +740,102 @@
     var body = el('div', 'tui-chart-body');
     body.setAttribute('data-tui-chart', '1');
     body.appendChild(chartSvg(node));
+    bindChart(body, node, ctx);
+    if (node.click) wrap.setAttribute('data-tui-clickable', '1');
     wrap.appendChild(body);
     return wrap;
+  }
+
+  function ruleField(cls, name, value, placeholder) {
+    var input = el('input', cls);
+    input.type = 'text';
+    input.setAttribute('data-tui-rule', name);
+    input.setAttribute('data-tui-field', '');
+    input.value = value == null ? '' : String(value);
+    if (placeholder) input.placeholder = placeholder;
+    return input;
+  }
+
+  function renderRulelist(node, ctx) {
+    var wrap = el('div', 'tui-rules');
+    var head = el('div', 'tui-rules-head');
+    if (node.title) {
+      var title = el('div', 'tui-rules-title', node.title);
+      title.setAttribute('data-tui-label', '1');
+      head.appendChild(title);
+    }
+    var extLabel = ctx && ctx.options && typeof ctx.options.txt === 'function'
+      ? ctx.options.txt('ui.rule_ext') : 'ui.rule_ext';
+    var folderLabel = ctx && ctx.options && typeof ctx.options.txt === 'function'
+      ? ctx.options.txt('ui.rule_folder') : 'ui.rule_folder';
+    var addLabel = ctx && ctx.options && typeof ctx.options.txt === 'function'
+      ? ctx.options.txt('ui.rule_add') : 'ui.rule_add';
+    var removeLabel = ctx && ctx.options && typeof ctx.options.txt === 'function'
+      ? ctx.options.txt('ui.rule_remove') : 'ui.rule_remove';
+    var headLabels = el('div', 'tui-rules-labels');
+    var l1 = el('span', 'tui-label', extLabel);
+    var l2 = el('span', 'tui-label', folderLabel);
+    headLabels.appendChild(l1);
+    headLabels.appendChild(l2);
+    wrap.appendChild(head);
+    wrap.appendChild(headLabels);
+    var rows = el('div', 'tui-rules-rows');
+    rows.setAttribute('data-tui-rules', '1');
+    var items = Array.isArray(node.items) ? node.items : [];
+    items.forEach(function (item, index) {
+      rows.appendChild(ruleRow(item, index, node, ctx, removeLabel));
+    });
+    if (!items.length) {
+      var empty = el('div', 'tui-rules-empty', ctx && ctx.options && typeof ctx.options.txt === 'function'
+        ? ctx.options.txt('ui.rule_empty') : '');
+      empty.setAttribute('data-tui-rules-empty', '1');
+      rows.appendChild(empty);
+    }
+    wrap.appendChild(rows);
+    if (node.action) {
+      var addBtn = el('button', 'tui-btn tui-btn-secondary tui-btn-md tui-rules-add');
+      addBtn.type = 'button';
+      addBtn.textContent = addLabel;
+      addBtn.setAttribute('data-tui-rule-add', '1');
+      addBtn.addEventListener('click', function () {
+        var values = collectValues(ctx.root);
+        values.rule_ext = '';
+        values.rule_folder = '';
+        if (node.id) values.rule_id = node.id;
+        handleEvent(ctx, node.action, values, addBtn);
+      });
+      wrap.appendChild(addBtn);
+    }
+    return wrap;
+  }
+
+  function ruleRow(item, index, node, ctx, removeLabel) {
+    var row = el('div', 'tui-rule-row');
+    row.setAttribute('data-tui-rule', String(index));
+    row.appendChild(ruleField('tui-control tui-rule-ext', 'ext',
+      item && item.ext !== undefined ? item.ext : '',
+      ctx && ctx.options && typeof ctx.options.txt === 'function' ? ctx.options.txt('ui.rule_ext') : ''));
+    row.appendChild(ruleField('tui-control tui-rule-folder', 'folder',
+      item && item.folder !== undefined ? item.folder : '',
+      ctx && ctx.options && typeof ctx.options.txt === 'function' ? ctx.options.txt('ui.rule_folder') : ''));
+    if (node.action) {
+      var remove = el('button', 'tui-btn tui-btn-ghost tui-btn-sm tui-rule-remove');
+      remove.type = 'button';
+      remove.textContent = removeLabel || '−';
+      var icon = iconSvg('delete');
+      if (icon) remove.insertBefore(icon, remove.firstChild || null);
+      remove.setAttribute('data-tui-rule-remove', '1');
+      remove.addEventListener('click', function () {
+        var values = collectValues(ctx.root);
+        values.rule_ext = item && item.ext ? item.ext : '';
+        values.rule_folder = item && item.folder ? item.folder : '';
+        values.rule_index = String(index);
+        if (node.id) values.rule_id = node.id;
+        handleEvent(ctx, node.action, values, remove);
+      });
+      row.appendChild(remove);
+    }
+    return row;
   }
 
   function renderNode(node, ctx) {
@@ -726,7 +891,9 @@
     } else if (node.type === 'table') {
       out = renderTable(node);
     } else if (node.type === 'chart') {
-      out = renderChart(node);
+      out = renderChart(node, ctx);
+    } else if (node.type === 'rulelist') {
+      out = renderRulelist(node, ctx);
     } else {
       out = el('div', 'tui-empty');
     }

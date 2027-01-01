@@ -101,7 +101,15 @@ def tool_ui_event(wid: str, key: str, values=None) -> dict:
     if not _is_enabled(tool):
         return {'ok': False, 'text': '', 'ui': None, 'updates': {},
                 'error': texts.say('error.tool_off'), 'trace': ''}
-    result = ui_contract.event(tool, str(key or ''), values)
+    from . import tool_commands
+
+    macros = tool_commands.declared_macros(getattr(tool, 'module', None))
+    name = str(key or '')
+    if name in macros:
+        out = console_macro(wid, macros[name])
+        return {'ok': bool(out.get('ok')), 'text': out.get('text') or '',
+                'ui': None, 'updates': {}, 'steps': out.get('steps') or []}
+    result = ui_contract.event(tool, name, values)
     if result.get('reload'):
         tree = ui_contract.read(tool)
         if not tree.get('ok'):
@@ -178,6 +186,85 @@ def dry_run(on: bool | None = None) -> dict:
     return {'ok': True, 'dry_run': bool(cfg.dry_run)}
 
 
+def console_set(on_start: str | None = None, width: int | None = None,
+                collapsed: bool | None = None) -> dict:
+    """Save the console preference: start mode, panel width or folded state."""
+    state = services.set_console(on_start, width, collapsed)
+    settings = state.get('settings') or {}
+    return {'ok': True, 'console_on_start': settings.get('console_on_start'),
+            'console_width': settings.get('console_width'),
+            'console_collapsed': settings.get('console_collapsed')}
+
+
+def simple_view(on: bool | None = None) -> dict:
+    """Read or switch the simple view that hides sidebar and console."""
+    state = services.set_simple_view(on)
+    settings = state.get('settings') or {}
+    return {'ok': True, 'simple_view': bool(settings.get('simple_view'))}
+
+
+def export_toolcfg(path: str = '') -> dict:
+    """Write settings and rules to a .toolcfg file; empty path picks a name."""
+    from . import toolcfg
+
+    target = str(path or '').strip() or toolcfg.default_path()
+    result = services.export_toolcfg(target)
+    refresh()
+    return result
+
+
+def import_toolcfg(path: str = '') -> dict:
+    """Merge a .toolcfg file into the settings; empty path asks the dialog."""
+    from . import toolcfg
+    from .settings import TOOLCFG_SUFFIX
+
+    target = str(path or '').strip()
+    if not target:
+        target = _choose_toolcfg()
+    if not target:
+        return {'ok': False, 'message': 'cancelled', 'applied': []}
+    if not target.lower().endswith(TOOLCFG_SUFFIX) \
+            and not target.lower().endswith('.json'):
+        target = os.path.splitext(target)[0] + TOOLCFG_SUFFIX
+    result = services.import_toolcfg(target)
+    if result.get('ok'):
+        refresh()
+    return result
+
+
+def _choose_toolcfg() -> str:
+    """The file dialog for a .toolcfg, the same for import and export."""
+    import webview
+
+    win = get_window()
+    if win is None:
+        return ''
+    try:
+        chosen = win.create_file_dialog(
+            webview.FileDialog.OPEN, allow_multiple=False,
+            file_types=('Scrinium settings (*.toolcfg)', 'All files (*.*)'))
+    except Exception:
+        LOG.exception('dialog: the toolcfg choice failed')
+        return ''
+    if isinstance(chosen, (list, tuple)):
+        return chosen[0] if chosen else ''
+    return str(chosen or '')
+
+
+def watch_tool(wid: str) -> dict:
+    """True when a tool's files changed since the window last asked."""
+    return services.tool_changed(wid)
+
+
+def watch_seed(wid: str) -> dict:
+    """Mark the current state of a tool as seen, so the first poll is quiet."""
+    tool = _find_tool(wid)
+    if tool is None:
+        return {'ok': False, 'id': wid}
+    services.watch_seed(tool.folder)
+    return {'ok': True, 'id': wid}
+
+
 def _call_declared(tool, name: str, fn, args: list[str], values: dict,
                    dry: bool) -> dict:
     """Call a command function from the tool's COMMANDS table."""
@@ -212,7 +299,14 @@ def _command_call(tool, name: str, args: list[str], values: dict,
                                            'actions': [], 'data': {}, 'error': False},
                     'dry': True, 'preview_missing': True}
     if name == 'run' and callable(getattr(module, 'start', None)):
-        kwargs = runner.start_kwargs(tool, tool.id, values) if values else {}
+        if not values:
+            # go through the shared start so progress and cancel reach the tool
+            result = services.start(tool.id)
+            if result.get('error') is False or not result.get('error'):
+                return {'ok': True, 'result': result}
+            return {'ok': False, 'result': result,
+                    'error': result.get('text') or ''}
+        kwargs = runner.start_kwargs(tool, tool.id, values)
         return runner.call(tool, 'start', [], kwargs, dry=False)
     if name == 'preview':
         if not callable(getattr(module, 'preview', None)):
@@ -273,6 +367,13 @@ def console_command(wid: str, name: str, args=None, values=None) -> dict:
         msg = texts.say('error.tool_off')
         line = _console_append(wid, 'error', msg)
         return {'ok': False, 'text': msg, 'error': msg, 'line': line}
+    macros = tool_commands.declared_macros(getattr(tool, 'module', None))
+    if key in macros:
+        if _MACRO_DEPTH[0] > 0:
+            msg = texts.say('console.unknown_command', name=name)
+            return {'ok': False, 'text': msg, 'error': msg,
+                    'line': _console_append(wid, 'error', msg)}
+        return console_macro(wid, macros[key])
     dry = bool(Settings.load().dry_run)
     out = _command_call(tool, key, words, data, dry)
     if out.get('ui'):
@@ -328,6 +429,9 @@ def _preview_pack(raw: dict) -> dict:
             'skipped': _count(raw.get('skipped'))}
 
 
+_MACRO_DEPTH = [0]
+
+
 def console_macro(wid: str, steps=None) -> dict:
     """Run several commands in order, each step visible in the console.
 
@@ -345,6 +449,14 @@ def console_macro(wid: str, steps=None) -> dict:
         else:
             rows.append({'name': str(step or ''), 'args': [], 'only_on_success': True})
     results = []
+    _MACRO_DEPTH[0] += 1
+    try:
+        return _run_macro(wid, rows, results, tool_commands)
+    finally:
+        _MACRO_DEPTH[0] -= 1
+
+
+def _run_macro(wid: str, rows: list, results: list, tool_commands) -> dict:
     for index, step in enumerate(rows, 1):
         name = tool_commands.clean_name(step['name'])
         if not name:

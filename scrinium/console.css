@@ -37,6 +37,11 @@
 .console-input-row { display: flex; gap: 6px; }
 .console-input-row input { flex: 1; min-width: 0; min-height: 40px; padding: 6px 12px; border: 1px solid var(--md-outline); border-radius: 12px; background: var(--md-surface); color: var(--md-on-surface); font-family: var(--md-font-mono); font-size: 13px; }
 .console-input-row input:focus { outline: 2px solid var(--md-primary); outline-offset: -2px; }
+.console-resize-handle { flex-shrink: 0; align-self: stretch; width: 10px; min-width: 10px; max-width: 10px; border-radius: 999px; background: var(--md-outline-variant); cursor: col-resize; touch-action: none; }
+.console-resize-handle.dock-handle { width: 100%; min-width: 0; max-width: none; height: 10px; min-height: 10px; align-self: center; justify-self: center; cursor: row-resize; }
+.console-resize-handle:focus-visible { outline: 3px solid var(--md-primary); outline-offset: 2px; }
+.console-resize-handle:hover { background: var(--md-primary); }
+#consolePanel.has-width { max-width: none; }
 #consolePanel.is-collapsed { height: 44px; }
 #consolePanel.is-collapsed .dock-grid { grid-template-columns: minmax(0, 1fr); }
 #consolePanel.is-collapsed .dock-facts, #consolePanel.is-collapsed .console-tabs,

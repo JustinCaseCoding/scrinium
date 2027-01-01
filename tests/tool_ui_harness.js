@@ -40,12 +40,19 @@ class Node {
     return child;
   }
   prepend(child) { this.childrenList.unshift(child); return child; }
-  setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'id') this.id = String(v); }
+  insertBefore(child, ref) {
+    const i = ref ? this.childrenList.indexOf(ref) : -1;
+    if (i >= 0) this.childrenList.splice(i, 0, child); else this.childrenList.push(child);
+    child.parentNode = this;
+    return child;
+  }
+  setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'id') this.id = String(v); if (k === 'class') this.className = String(v); }
   getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; }
   removeAttribute(k) { delete this.attrs[k]; }
   addEventListener(name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); }
-  dispatch(name) {
-    (this.listeners[name] || []).forEach(function (fn) { fn({ target: this }); });
+  dispatch(name, ev) {
+    const event = ev || { target: this };
+    (this.listeners[name] || []).forEach(function (fn) { fn(event); });
   }
   click() { this.dispatch('click'); }
   fireInput() { this.dispatch('input'); }
@@ -308,7 +315,113 @@ const cases = {
     }).then(function () {
       return { text: root.querySelector('[data-tui-id="status"]').textContent, calls: calls };
     });
+  },
+
+  rulelist_renders_rows_and_patches_items: function (h) {
+    const { doc } = h.makeDoc();
+    const calls = [];
+    const tree = { type: 'col', children: [
+      { type: 'rulelist', id: 'rules', title: 'Rules', action: 'rule_edit',
+        items: [{ ext: '.pdf', folder: 'Docs' }, { ext: '.jpg', folder: 'Photos' }] }
+    ] };
+    const root = h.ui.render(doc.body, tree, {
+      txt: function (k) { return k; },
+      onLog: function () {},
+      onEvent: function (key, values) {
+        calls.push([key, values.rule_ext, values.rule_folder, values.rule_index]);
+        return { ok: true, items: [{ ext: '.zip', folder: 'Archives' }],
+          updates: { rules: { items: [{ ext: '.zip', folder: 'Archives' }] } } };
+      }
+    });
+    const before = root.querySelectorAll('.tui-rule-row').length;
+    const inputs = root.querySelectorAll('input[data-tui-rule]');
+    const firstExt = inputs[0].value;
+    const addBtn = root.querySelector('[data-tui-rule-add]');
+    addBtn.click();
+    return new Promise(function (r) { setTimeout(r, 20); }).then(function () {
+      const after = root.querySelectorAll('.tui-rule-row').length;
+      const cells = root.querySelectorAll('input[data-tui-rule]').map(function (n) { return n.value; });
+      return { before: before, firstExt: firstExt, addText: addBtn.textContent,
+        after: after, cells: cells, calls: calls };
+    });
+  },
+
+  rulelist_remove_sends_the_row: function (h) {
+    const { doc } = h.makeDoc();
+    const calls = [];
+    const tree = { type: 'col', children: [
+      { type: 'rulelist', id: 'rules', action: 'rule_edit',
+        items: [{ ext: '.pdf', folder: 'Docs' }] }
+    ] };
+    const root = h.ui.render(doc.body, tree, {
+      txt: function (k) { return k; }, onLog: function () {},
+      onEvent: function (key, values) {
+        calls.push([key, values.rule_ext, values.rule_folder, values.rule_index]);
+        return { ok: true };
+      }
+    });
+    root.querySelector('[data-tui-rule-remove]').click();
+    return new Promise(function (r) { setTimeout(r, 20); }).then(function () {
+      return { calls: calls, rows: root.querySelectorAll('.tui-rule-row').length };
+    });
+  },
+
+  chart_click_sends_label_and_value: function (h) {
+    const { doc } = h.makeDoc();
+    const calls = [];
+    const tree = { type: 'col', children: [
+      { type: 'chart', id: 'sales', kind: 'bar', click: 'pick_series',
+        data: { labels: ['Jan', 'Feb'], values: [3, 8] } }
+    ] };
+    const root = h.ui.render(doc.body, tree, {
+      txt: function (k) { return k; }, onLog: function () {},
+      onEvent: function (key, values) {
+        calls.push([key, values.chart_label, values.chart_value, values.chart_index, values.chart_id]);
+        return { ok: true };
+      }
+    });
+    const bar = root.querySelectorAll('.tui-chart-bar')[1];
+    root.querySelector('svg').dispatch('click', { target: bar });
+    return new Promise(function (r) { setTimeout(r, 20); }).then(function () {
+      return { calls: calls, barLabel: bar.getAttribute('data-tui-label'),
+        barTip: bar.getAttribute('data-tui-tip') };
+    });
+  },
+
+  chart_threshold_marks_over_bars: function (h) {
+    const { doc } = h.makeDoc();
+    const tree = { type: 'col', children: [
+      { type: 'chart', id: 'load', kind: 'bar', data: { labels: ['a', 'b'],
+        values: [2, 9], threshold: 5 } }
+    ] };
+    const root = h.ui.render(doc.body, tree, { txt: function (k) { return k; }, onLog: function () {} });
+    const bars = root.querySelectorAll('.tui-chart-bar');
+    return { over: bars.map(function (b) { return b.classList.contains('is-over'); }),
+      tips: bars.map(function (b) { return b.getAttribute('data-tui-tip'); }) };
+  },
+
+  chart_hover_shows_a_tooltip: function (h) {
+    const { doc } = h.makeDoc();
+    const tree = { type: 'col', children: [
+      { type: 'chart', id: 'sales', kind: 'bar', click: 'pick',
+        data: { labels: ['Jan'], values: [4] } }
+    ] };
+    const root = h.ui.render(doc.body, tree, { txt: function (k) { return k; }, onLog: function () {},
+      onEvent: function () { return { ok: true }; } });
+    const svg = root.querySelector('svg');
+    const bar = root.querySelector('.tui-chart-bar');
+    svg.dispatch('mouseover', { target: bar });
+    const shown = root.querySelector('.tui-chart-tip');
+    const text = shown ? shown.textContent : '';
+    const visible = !!shown && !shown.classList.contains('hidden');
+    const hiddenBefore = root.querySelector('.tui-chart-tip.hidden') !== null;
+    svg.dispatch('mouseout', { target: bar });
+    const after = root.querySelector('.tui-chart-tip');
+    return { text: text, visible: visible,
+      hiddenAfter: !!after && after.classList.contains('hidden'),
+      hiddenBefore: hiddenBefore };
   }
+
 };
 
 const { doc, root } = createDocument();

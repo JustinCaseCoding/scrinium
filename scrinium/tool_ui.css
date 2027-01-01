@@ -364,6 +364,24 @@ textarea.tui-control { min-height: 92px; resize: vertical; }
 .tui-chart-gauge-text { fill: var(--tui-on); font-size: 20px; font-weight: 700; font-family: system-ui, sans-serif; text-anchor: middle; }
 .tui-chart-gauge-label { fill: var(--tui-muted); font-size: 13px; font-family: system-ui, sans-serif; text-anchor: middle; }
 
+
+.tui-chart-tip { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 4px 10px; border-radius: var(--md-shape-sm); background: var(--md-inverse-surface); color: var(--md-inverse-on-surface); font-family: var(--md-font); font-size: 13px; line-height: 18px; pointer-events: none; }
+.tui-chart-tip.hidden { display: none; }
+.tui-chart-bar.is-over { fill: var(--tui-error); }
+.tui-chart [data-tui-clickable] { cursor: pointer; }
+.tui-chart [data-tui-point] { cursor: pointer; }
+
+/* the rule list: one row per extension -> folder pair */
+.tui-rules { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; border-radius: 10px; border: 1px solid var(--tui-border); background: var(--tui-surface-2); }
+.tui-rules-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.tui-rules-title { font-size: 0.95rem; font-weight: 600; color: var(--tui-on); }
+.tui-rules-labels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 8px; padding: 0 2px; }
+.tui-rules-rows { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tui-rule-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
+.tui-rules-empty { padding: 6px 2px; color: var(--tui-muted); font-size: 0.9rem; }
+.tui-rules-add { align-self: flex-start; }
+.tui-rule-remove { min-width: 40px; }
+
 .tui-error {
   padding: 12px 14px;
   border-radius: 10px;

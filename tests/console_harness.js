@@ -186,6 +186,11 @@ function boot(opts) {
       calls.push(['dry', on]);
       if (on !== null && on !== undefined) dry = !!on;
       return Promise.resolve({ ok: true, dry_run: dry });
+    },
+    console_set: function (onStart, width, collapsed) {
+      calls.push(['console_set', onStart, width, collapsed]);
+      return Promise.resolve({ ok: true, console_on_start: onStart || 'last',
+        console_width: width || 0, console_collapsed: !!collapsed });
     }
   };
   const storage = {};
@@ -208,7 +213,10 @@ function boot(opts) {
   win.ScriniumConsole.mount({
     api: api,
     txt: function (key) { return TEXTS[key] || key; },
-    activeTool: opts.activeTool || 'alpha'
+    activeTool: opts.activeTool || 'alpha',
+    onStart: opts.onStart,
+    width: opts.width,
+    lastCollapsed: opts.lastCollapsed
   });
   return { win: win, doc: doc, root: root, api: api, calls: calls, storage: storage };
 }
@@ -414,7 +422,48 @@ const cases = {
     h.api.console_macro = null;
     const res = await h.win.ScriniumConsole.runMacro('alpha', ['preview', 'run']);
     return { ok: res.ok, commands: h.calls.filter(function (c) { return c[0] === 'command'; }) };
+  },
+
+  async console_width_persists() {
+    const h = boot({ lines: [{ id: 1, time: '10:00:00', level: 'info', tool: 'alpha', text: 'x' }] });
+    await settle();
+    h.win.ScriniumConsole.width(420);
+    await settle();
+    const panel = h.doc.getElementById('consolePanel');
+    return { width: h.win.ScriniumConsole.width(), style: panel.style.width,
+      stored: JSON.parse(h.storage['scrinium_console'] || '{}').width,
+      saved: h.calls.filter(function (c) { return c[0] === 'console_set'; }) };
+  },
+
+  async console_start_mode_hides_on_off() {
+    const off = boot({ onStart: 'off' });
+    await settle();
+    const collapsedOff = off.win.ScriniumConsole.collapsed();
+    const on = boot({ onStart: 'on' });
+    await settle();
+    const collapsedOn = on.win.ScriniumConsole.collapsed();
+    const last = boot({ onStart: 'last', lastCollapsed: true });
+    await settle();
+    const collapsedLast = last.win.ScriniumConsole.collapsed();
+    return { collapsedOff: collapsedOff, collapsedOn: collapsedOn,
+      collapsedLast: collapsedLast };
+  },
+
+  async console_resize_handle_sets_width() {
+    const h = boot({ lines: [] });
+    await settle();
+    const handle = h.doc.createElement('div');
+    handle.setAttribute('id', 'consoleResizeHandle');
+    h.doc.body.appendChild(handle);
+    h.win.ScriniumConsole.mount({ api: h.api, txt: function (k) { return k; },
+      activeTool: 'alpha', width: 360 });
+    const key = { key: 'ArrowRight', shiftKey: false, preventDefault: function () {} };
+    handle.dispatch('keydown', key);
+    await settle();
+    return { width: h.win.ScriniumConsole.width(),
+      saved: h.calls.filter(function (c) { return c[0] === 'console_set'; }).length };
   }
+
 };
 
 const caseName = process.argv[2];

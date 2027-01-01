@@ -126,3 +126,23 @@ def test_macro_falls_back_to_running_each_step_without_the_bridge():
     assert out["ok"] is True
     assert out["commands"] == [["command", "alpha", "preview", []],
                                ["command", "alpha", "run", []]]
+
+
+def test_console_width_is_saved_in_the_page_and_the_bridge():
+    out = run_case("console_width_persists")
+    assert out["width"] == 420
+    assert out["style"] == "420px"
+    assert out["stored"] == 420
+    assert out["saved"] == [["console_set", None, 420, False]]
+
+
+def test_console_on_start_honours_on_off_and_last_state():
+    out = run_case("console_start_mode_hides_on_off")
+    assert out == {"collapsedOff": True, "collapsedOn": False,
+                   "collapsedLast": True}
+
+
+def test_the_resize_handle_changes_width_by_keyboard_and_saves():
+    out = run_case("console_resize_handle_sets_width")
+    assert out["width"] == 368
+    assert out["saved"] == 1

@@ -41,6 +41,7 @@ class Command:
     args: list = field(default_factory=list)
     dangerous: bool = False
     source: str = "tool"
+    macro: list = field(default_factory=list)
 
     def help(self, lang: str = "en") -> str:
         if lang == "de":
@@ -108,6 +109,54 @@ def _declared(module) -> dict:
     return rows
 
 
+def declared_macros(module) -> dict:
+    """The tool's own MACROS table as name -> list of steps.
+
+    A macro is a sequence of commands: ``{"publish": [{"name": "preview"},
+    {"name": "run", "only_on_success": True}]}``. A step is a name, a dict
+    with name and optional args/only_on_success, or a tuple of
+    ``(name, args)``. Each step is written to the tool's console in order.
+    """
+    table = getattr(module, "MACROS", None)
+    if not isinstance(table, dict):
+        return {}
+    rows = {}
+    for name, steps in list(table.items())[:COMMAND_LIMIT]:
+        key = clean_name(name)
+        if not key:
+            continue
+        cleaned = _macro_steps(steps)
+        if cleaned:
+            rows[key] = cleaned
+    return rows
+
+
+def _macro_steps(steps) -> list[dict]:
+    if not isinstance(steps, (list, tuple)):
+        return []
+    rows = []
+    for step in list(steps)[:24]:
+        if isinstance(step, str):
+            name = clean_name(step)
+            if name:
+                rows.append({"name": name, "args": [], "only_on_success": True})
+            continue
+        if isinstance(step, (list, tuple)) and step:
+            name = clean_name(step[0])
+            args = [str(a) for a in (step[1] if len(step) > 1 and isinstance(step[1], (list, tuple)) else [])][:24]
+            if name:
+                rows.append({"name": name, "args": args, "only_on_success": True})
+            continue
+        if isinstance(step, dict):
+            name = clean_name(step.get("name"))
+            if not name:
+                continue
+            rows.append({"name": name,
+                         "args": [str(a) for a in (step.get("args") or [])][:24],
+                         "only_on_success": step.get("only_on_success", True) is not False})
+    return rows
+
+
 def _entry_from(name: str, spec, module, lang: str) -> Command | None:
     fn = None
     help_en = help_de = ""
@@ -164,6 +213,16 @@ def for_tool(tool, lang: str = "en") -> list[dict]:
         entry = _entry_from(name, spec, module, "tool")
         if entry is not None:
             rows.append(entry)
+    for name, steps in declared_macros(module).items():
+        if name in seen:
+            continue
+        seen.add(name)
+        entry = Command(name=name, label=name,
+                        help_en=f"Run {len(steps)} commands in order",
+                        help_de=f"{len(steps)} Befehle nacheinander ausführen",
+                        args=[], dangerous=False, source="tool")
+        entry.macro = steps
+        rows.append(entry)
     for name, pair in BUILTIN_HELP.items():
         if name in seen:
             continue
@@ -176,4 +235,10 @@ def for_tool(tool, lang: str = "en") -> list[dict]:
         rows.append(Command(name=name, label=name, help_en=pair[0],
                             help_de=pair[1], dangerous=is_dangerous(name),
                             source="scrinium"))
-    return [entry.as_dict(lang) for entry in rows]
+    out = []
+    for entry in rows:
+        row = entry.as_dict(lang)
+        if getattr(entry, "macro", None):
+            row["macro"] = list(entry.macro)
+        out.append(row)
+    return out
