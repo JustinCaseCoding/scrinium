@@ -9,7 +9,7 @@ import shutil
 import tempfile
 import zipfile
 
-EXTENSIONS = (".tool", ".tol")
+EXTENSIONS = (".tool",)
 
 ALLOWED = (".py", ".json", ".md", ".txt", ".svg", ".png", ".ico", ".csv")
 
@@ -21,7 +21,7 @@ BACKUP_SUFFIX = ".old"
 
 DATA_FIELD = "data"
 
-TEMP_PREFIX = ".tol_"
+TEMP_PREFIX = ".tool_"
 
 LEFTOVER_PREFIX = ".old_"
 

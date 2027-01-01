@@ -4,9 +4,9 @@
 Notes that cost us 19 MB in v1:
   * pyinstaller-hooks-contrib MUST be installed, otherwise customtkinter's
     data files are not collected and the app dies at runtime.
-  * Nothing but customtkinter may be bundled. pystray + Pillow for the tray
-    icon would triple the size - the tray is pure ctypes in
-    scrinium/platform_win.py instead.
+  * Nothing but customtkinter may be bundled. pystray + Pillow would triple
+    the size; the only win32 call left is the app user model id in
+    scrinium/platform_win.py.
 """
 
 import os

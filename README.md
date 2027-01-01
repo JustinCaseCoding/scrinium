@@ -71,8 +71,7 @@ scrinium/
     installer.py           <- install, update, uninstall
     updater.py             <- version check against released packages
     runner.py, launcher.py <- start a tool, keep the frame alive
-    monitors.py, platform_win.py
-    monitor.py, errorpage.py, icons.py, util.py
+    platform_win.py, errorpage.py, icons.py, util.py
     cli.py                 <- headless interface
     commands/              <- one module per console command
       run_cmd.py, catalog_cmd.py, tool_cmd.py,
