@@ -426,34 +426,72 @@
       area.appendChild(resCard);
     }
 
-    if (STATE.preview && Array.isArray(STATE.preview.files) && STATE.preview.files.length) {
-      var pTitle = document.createElement('div');
-      pTitle.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface';
-      pTitle.textContent = txt('previewTitle') + ' (' + STATE.preview.files.length + ')';
-      area.appendChild(pTitle);
+    renderPreview(area);
+  }
 
-      var list = document.createElement('div');
-      list.className = 'divide-y divide-light-outline-variant dark:divide-dark-outline-variant rounded-md border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden';
-      STATE.preview.files.slice(0, 50).forEach(function (d) {
-        var row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-xs bg-light-surface-container-low dark:bg-dark-surface-container-low';
-        var left = document.createElement('span');
-        left.className = 'text-body-md truncate text-light-on-surface dark:text-dark-on-surface';
-        left.textContent = d.name || '';
-        var right = document.createElement('span');
-        right.className = 'text-label-md shrink-0 text-light-primary dark:text-dark-primary';
-        right.textContent = d.target || d.reason || '';
-        row.appendChild(left);
-        row.appendChild(right);
-        list.appendChild(row);
-      });
-      area.appendChild(list);
-    } else if (!STATE.result) {
-      var emptyP = document.createElement('div');
-      emptyP.className = 'text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
-      emptyP.textContent = txt('noPreview');
-      area.appendChild(emptyP);
+  function previewFill(key, values) {
+    var text = txt(key);
+    Object.keys(values || {}).forEach(function (name) {
+      text = text.replace('{' + name + '}', values[name]);
+    });
+    return text;
+  }
+
+  function renderPreview(area) {
+    var p = STATE.preview;
+    var files = (p && Array.isArray(p.files)) ? p.files : [];
+    if (p && p.error) {
+      var errP = document.createElement('div');
+      errP.className = 'tui-error preview-error';
+      errP.setAttribute('role', 'alert');
+      errP.textContent = previewFill('window.preview.error', { msg: p.error });
+      area.appendChild(errP);
+      return;
     }
+    if (!files.length) {
+      return;
+    }
+    var pTitle = document.createElement('div');
+    pTitle.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface';
+    pTitle.textContent = txt('previewTitle');
+    area.appendChild(pTitle);
+
+    var counts = document.createElement('div');
+    counts.className = 'preview-counts text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+    [['checked', p.checked], ['moved', p.moved], ['skipped', p.skipped]].forEach(function (pair) {
+      if (typeof pair[1] !== 'number' || pair[1] < 0) return;
+      var chip = document.createElement('span');
+      chip.className = 'preview-count preview-count-' + pair[0];
+      chip.textContent = previewFill('window.preview.' + pair[0], { count: pair[1] });
+      counts.appendChild(chip);
+    });
+    if (counts.childNodes.length) area.appendChild(counts);
+
+    var total = (typeof p.checked === 'number' && p.checked > files.length) ? p.checked : files.length;
+    var shown = Math.min(files.length, 50);
+    if (total > shown) {
+      var more = document.createElement('div');
+      more.className = 'preview-more text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+      more.textContent = previewFill('window.preview.rows', { shown: shown, total: total });
+      area.appendChild(more);
+    }
+
+    var list = document.createElement('div');
+    list.className = 'divide-y divide-light-outline-variant dark:divide-dark-outline-variant rounded-md border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden';
+    files.slice(0, 50).forEach(function (d) {
+      var row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-xs bg-light-surface-container-low dark:bg-dark-surface-container-low';
+      var left = document.createElement('span');
+      left.className = 'text-body-md truncate text-light-on-surface dark:text-dark-on-surface';
+      left.textContent = d.name || '';
+      var right = document.createElement('span');
+      right.className = 'text-label-md shrink-0 text-light-primary dark:text-dark-primary';
+      right.textContent = d.target || d.reason || '';
+      row.appendChild(left);
+      row.appendChild(right);
+      list.appendChild(row);
+    });
+    area.appendChild(list);
   }
 
   function reloadToolUi(key) {
@@ -525,9 +563,10 @@
       if (SELECTED !== wid || seq !== PREVIEW_SEQ) return;
       STATE.preview = v || null;
       renderSelectedTool();
-    }).catch(function () {
+    }).catch(function (err) {
       if (SELECTED !== wid || seq !== PREVIEW_SEQ) return;
-      STATE.preview = null;
+      STATE.preview = { files: [], checked: 0, moved: 0, skipped: 0,
+        error: String((err && err.message) || err) };
       renderSelectedTool();
     });
   }

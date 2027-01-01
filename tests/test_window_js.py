@@ -72,3 +72,40 @@ def test_switching_tools_clears_the_old_preview(script):
     assert "alpha.txt" in out["before"]
     assert "alpha.txt" not in out["during"]
     assert "beta.txt" in out["after"]
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_a_preview_error_is_shown_instead_of_an_empty_panel(script):
+    out = run_case("preview_error_is_shown", script)
+    assert out["text"] == "Preview failed: cannot read the source folder"
+    assert out["role"] == "alert"
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_a_rejected_preview_call_is_not_an_empty_panel(script):
+    out = run_case("a_rejected_preview_is_not_empty", script)
+    assert out["text"] == "Preview failed: bridge gone"
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_preview_counts_and_the_row_limit_are_shown(script):
+    out = run_case("preview_counts_and_row_limit", script)
+    assert out["title"] == "Preview"
+    assert out["rowCount"] == 50
+    assert out["counts"] == ["Checked: 250", "Moved: 240", "Skipped: 10"]
+    assert out["more"] == "Showing 50 of 250"
+    assert "No items found" not in out["text"]
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_an_empty_preview_without_an_error_shows_no_warning(script):
+    out = run_case("preview_is_silent_without_error", script)
+    assert out["text"] == ""
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_preview_error_text_is_translated(script):
+    out = run_case("preview_error_in_german", script)
+    assert out["text"] == "Vorschau fehlgeschlagen: kaputt"
+    assert out["counts"] == ["Geprüft: 3", "Verschoben: 2", "Übersprungen: 1"]
+    assert out["title"] == "Vorschau"

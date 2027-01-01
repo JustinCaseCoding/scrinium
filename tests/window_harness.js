@@ -134,22 +134,22 @@ function createDocument() {
 }
 
 const TEXTS = {
+  'preview': 'Preview',
   'window.tools': 'My tools', 'window.no_tools': 'No tools yet.',
   'window.no_tools_hint': 'Hint', 'window.run_tool': 'Start',
   'window.running': 'Running …', 'window.no_preview': 'No items found for preview.',
+  'window.preview.error': 'Preview failed: {msg}',
+  'window.preview.checked': 'Checked: {count}',
+  'window.preview.moved': 'Moved: {count}',
+  'window.preview.skipped': 'Skipped: {count}',
+  'window.preview.rows': 'Showing {shown} of {total}',
   'window.tool_details': 'Details', 'window.status_logs': 'Log',
   'window.not_connected': 'Not connected', 'window.settings_failed': 'Settings failed',
   'window.uninstall': 'Uninstall', 'window.title': 'Scrinium',
   'window.installed_tools': 'Installed Tools', 'preview': 'Preview',
-  'window.preview': 'Preview', 'window.preview.checked': 'Checked',
-  'window.preview.moved': 'Moved', 'window.preview.skipped': 'Skipped',
-  'window.preview.error': 'Preview failed: {msg}',
-  'window.preview.list_empty': 'Nothing to do for this tool.',
-  'window.preview.rows': '{count} rows shown',
-  'window.preview.more': 'Showing {shown} of {count} rows.',
   'settings.active': 'Active', 'settings.off': 'Off', 'settings.cancel': 'Cancel',
   'settings.title': 'Settings', 'settings.add_tool': 'Add tool',
-  'error.tool_off': 'Tool is switched off.', 'error.not_ready': 'Not ready yet.',
+  'error.tool_off': 'Switched off', 'error.not_ready': 'Not ready yet.',
   'error.no_tool': 'No tool selected.', 'error.tool_busy': 'Another tool is running.',
   'tool.author': 'Author', 'tool.status': 'Status',
   'ui.error': 'Tool UI failed: {msg}', 'ui.reload': 'Tool UI reloaded', 'undo': 'Undo'
@@ -202,14 +202,16 @@ function boot(opts) {
     state: function () {
       return Promise.resolve({
         tools: JSON.parse(JSON.stringify(opts.tools || TOOLS)),
-        settings: { language: opts.lang || 'en', texts: TEXTS, theme: 'system', accent: '', gui: opts.gui || 'legacy' }
+        settings: { language: opts.lang || 'en', texts: texts, theme: 'system', accent: '', gui: opts.gui || 'legacy' }
       });
     },
     preview: function (wid) {
       calls.push('preview:' + wid);
       const d = deferred();
       pending.previews.push({ wid: wid, d: d });
-      if (opts.preview && opts.preview[wid] !== undefined) d.resolve(opts.preview[wid]);
+      const answer = opts.preview && opts.preview[opts.lang + ':' + wid] !== undefined
+        ? opts.preview[opts.lang + ':' + wid] : (opts.preview && opts.preview[wid]);
+      if (answer !== undefined) d.resolve(answer);
       return d.promise;
     },
     start_tool: function (wid) {
@@ -236,6 +238,11 @@ function boot(opts) {
   };
   if (opts.api) {
     Object.keys(opts.api).forEach(function (k) { api[k] = opts.api[k]; });
+  }
+  const texts = {};
+  Object.keys(TEXTS).forEach(function (k) { texts[k] = TEXTS[k]; });
+  if (opts.texts) {
+    Object.keys(opts.texts).forEach(function (k) { texts[k] = opts.texts[k]; });
   }
   win.pywebview = { api: api };
   const sandbox = {
@@ -351,6 +358,62 @@ const cases = {
       .d.resolve({ files: [{ name: 'beta.txt', target: 'B', reason: '' }], checked: 1, moved: 1, skipped: 0 });
     await settle(20);
     return { before: before, during: during, after: h.doc.getElementById('dynamicToolArea').textContent };
+  },
+
+  async preview_error_is_shown() {
+    const h = boot({ preview: { alpha: { files: [], checked: 0, moved: 0, skipped: 0,
+      error: 'cannot read the source folder' } } });
+    await settle(30);
+    const area = h.doc.getElementById('dynamicToolArea');
+    return { text: area.textContent, role: area.querySelector('.preview-error')
+      ? area.querySelector('.preview-error').getAttribute('role') : null };
+  },
+
+  async a_rejected_preview_is_not_empty() {
+    const h = boot({ api: { preview: function () { return Promise.reject(new Error('bridge gone')); },
+      tool_ui: function () { return Promise.resolve({ ok: true, ui: null, error: '' }); } } });
+    await settle(30);
+    return { text: h.doc.getElementById('dynamicToolArea').textContent };
+  },
+
+  async preview_counts_and_row_limit() {
+    const files = [];
+    for (let i = 0; i < 200; i++) files.push({ name: 'f' + i + '.pdf', target: 'Docs', reason: '' });
+    const h = boot({ preview: { alpha: { files: files, checked: 250, moved: 240, skipped: 10 } } });
+    await settle(30);
+    const area = h.doc.getElementById('dynamicToolArea');
+    const rows = area.childrenList.filter(function (c) { return c.className.indexOf('divide-y') >= 0; })[0];
+    const counts = area.querySelectorAll('.preview-count').map(function (c) { return c.textContent; });
+    const more = area.querySelector('.preview-more');
+    return { title: area.childrenList[0].textContent,
+      rowCount: rows ? rows.childrenList.length : 0,
+      counts: counts, more: more ? more.textContent : '',
+      text: area.textContent };
+  },
+
+  async preview_is_silent_without_error() {
+    const h = boot({ preview: { alpha: { files: [], checked: 0, moved: 0, skipped: 0 } } });
+    await settle(30);
+    return { text: h.doc.getElementById('dynamicToolArea').textContent };
+  },
+
+  async preview_error_in_german() {
+    const h = boot({ lang: 'de',
+      texts: { 'window.preview.error': 'Vorschau fehlgeschlagen: {msg}',
+        'window.preview.checked': 'Geprüft: {count}', 'window.preview.moved': 'Verschoben: {count}',
+        'window.preview.skipped': 'Übersprungen: {count}', 'preview': 'Vorschau' },
+      preview: { 'de:alpha': { files: [{ name: 'a', target: 'b' }], checked: 3, moved: 2, skipped: 1 } } });
+    await settle(30);
+    const area = h.doc.getElementById('dynamicToolArea');
+    const counts = area.querySelectorAll('.preview-count').map(function (c) { return c.textContent; });
+    const title = area.childrenList[0] ? area.childrenList[0].textContent : '';
+    // the same window with a broken preview: the alert carries the translated text
+    const broken = boot({ lang: 'de',
+      texts: { 'window.preview.error': 'Vorschau fehlgeschlagen: {msg}' },
+      preview: { 'de:alpha': { files: [], checked: 0, moved: 0, skipped: 0, error: 'kaputt' } } });
+    await settle(30);
+    return { title: title, counts: counts,
+      text: broken.doc.getElementById('dynamicToolArea').textContent };
   }
 };
 
