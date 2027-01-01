@@ -187,6 +187,57 @@ def test_outlined_fields_and_material_button_roles():
     assert "min-height: 48px" in css
 
 
+def test_one_field_variant_and_48_px_targets():
+    """Issue #82: one outlined field variant across settings and the tool ui."""
+    css = read("scrinium", "modern_ui", "tool_ui.css")
+    block = css[css.find(".tui-control {"):]
+    block = block[:block.find("}")]
+    assert "border: 1px solid var(--md-outline)" in block, "the tool ui field is not outlined"
+    assert "border-radius: var(--md-shape-md)" in block
+    assert "min-height: 52px" in block
+    assert "outline: 3px solid var(--tui-primary)" in css
+    html = read("scrinium", "modern_ui", "window.html")
+    assert ".m3-field-input" in html and "border: 1px solid var(--md-outline)" in html
+    # every tool ui control and button is at least 48 px tall
+    for name in (".tui-btn-sm", ".tui-btn-md", ".tui-btn-lg", ".tui-check"):
+        seg = css[css.find(name):]
+        seg = seg[:seg.find("}")] if "}" in seg else seg
+        assert "min-height: 48px" in seg or "min-height: 56px" in seg, name
+
+
+def test_every_icon_only_button_has_a_label_and_hidden_glyph():
+    """Issue #81/#87: icon-only controls carry an accessible name and a tooltip."""
+    html = read("scrinium", "modern_ui", "window.html")
+    # the accent dots are icon-only: each one has a translated accessible name
+    dots = re.findall(r"<button[^>]*class=\"accent-dot\"[^>]*>", html)
+    assert len(dots) >= 10
+    for dot in dots:
+        assert 'data-i18n-aria-label="settings.accent_' in dot, dot
+    # every inline svg glyph is hidden from assistive tech (the control carries the label)
+    glyphs = re.findall(r"<svg\b[^>]*>", html)
+    for glyph in glyphs:
+        assert 'aria-hidden="true"' in glyph, glyph[:100]
+    # the JS built icon-only run button has a title and aria-label from the language table
+    js = read("scrinium", "modern_ui", "window.js")
+    assert "function iconButton(name, label)" in js
+    assert "b.title = label" in js
+    assert "b.setAttribute('aria-label', label)" in js
+    assert 'aria-hidden="true" focusable="false"' in js
+    js = read("scrinium", "modern_ui", "window.js")
+    assert "b.title = label" in js and "b.setAttribute('aria-label', label)" in js
+    assert "(t.name || t.id) + ': ' + status" in js
+
+
+def test_the_run_button_keeps_the_label_while_loading():
+    """Issue #81: loading disables the button and keeps the label."""
+    js = read("scrinium", "modern_ui", "window.js")
+    assert "runBtn.disabled = blocked || RUNNING;" in js
+    assert "runBtn.setAttribute('aria-busy', 'true');" in js
+    assert "runBtn.title = fillText('window.running_name'" in js
+    html = read("scrinium", "modern_ui", "window.html")
+    assert '.run-btn[aria-busy="true"]::before' in html
+
+
 def test_one_local_icon_set_without_a_font_or_cdn():
     js = read("scrinium", "modern_ui", "icons.js")
     assert "window.ScriniumIcons" in js
