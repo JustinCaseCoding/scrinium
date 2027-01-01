@@ -364,6 +364,22 @@ html.dark select option {
 button.theme-pill[aria-pressed="true"] { background-color: #D5E3FF; color: #103158; }
 html.dark button.theme-pill[aria-pressed="true"] { background-color: #A8C7FA; color: #103158; }
 button.theme-pill[aria-pressed="true"] .ico { color: #103158; }
+button.gui-pill[aria-pressed="true"] { background-color: #D5E3FF; color: #103158; }
+html.dark button.gui-pill[aria-pressed="true"] { background-color: #A8C7FA; color: #103158; }
+.update-notes {
+  max-height: 160px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  margin: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: #EBE6F0;
+  color: #333139;
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", "JetBrains Mono", monospace;
+  font-size: 12px;
+  line-height: 18px;
+}
+html.dark .update-notes { background-color: #2B2930; color: #E6E1E5; }
 
 /* rounded window corners: the page stays transparent, the content rounds itself */
 html, body { background: transparent !important; }
@@ -439,6 +455,28 @@ body > div:first-child { border-radius: 16px; }
                 </button>
               </div>
             </div>
+
+            <!-- Interface Selector Row (Material / Legacy) -->
+            <div class="p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md">
+                <div class="w-10 h-10 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary flex items-center justify-center shrink-0">
+                  <svg class="ico text-[22px]" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <span data-design-text-token="title-md" data-i18n="settings.gui" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface"></span>
+                  <span data-design-text-token="body-md" data-i18n="settings.gui_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
+                </div>
+              </div>
+
+              <div role="radiogroup" data-i18n-aria-label="settings.gui" class="inline-flex items-center p-1 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant gap-1">
+                <button type="button" data-gui-choice="modern" class="gui-pill inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg" data-i18n="settings.gui_modern"></span>
+                </button>
+                <button type="button" data-gui-choice="legacy" class="gui-pill inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant transition-colors duration-state-change">
+                  <span data-design-text-token="label-lg" data-i18n="settings.gui_legacy"></span>
+                </button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -480,6 +518,28 @@ body > div:first-child { border-radius: 16px; }
 
           <div id="settingsCatalogList" class="hidden rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
             <!-- Populated by inline script -->
+          </div>
+        </section>
+
+        <!-- Section 4: Updates -->
+        <section aria-labelledby="updatesHeading" class="flex flex-col gap-gutter-md">
+          <h2 id="updatesHeading" data-design-text-token="title-lg" data-i18n="settings.updates" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface"></h2>
+
+          <div class="rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+              <p data-design-text-token="body-md" data-i18n="settings.updates_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+              <p id="updateStatus" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface"></p>
+              <p id="updateMeta" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+              <pre id="updateNotes" class="update-notes hidden"></pre>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <button id="updateCheckBtn" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+                  <span data-i18n="settings.update_check"></span>
+                </button>
+                <button id="updateInstallBtn" type="button" class="hidden inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+                  <span data-i18n="settings.update_install"></span>
+                </button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -527,12 +587,110 @@ body > div:first-child { border-radius: 16px; }
   }
   applyTheme();
 
+  function syncGui(gui) {
+    var current = gui === 'legacy' ? 'legacy' : 'modern';
+    document.querySelectorAll('.gui-pill').forEach(function (btn) {
+      var on = btn.getAttribute('data-gui-choice') === current;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
   window.addEventListener('unhandledrejection', function (ev) {
     console.error(ev ? ev.reason : 'Promise rejected');
   });
 
   var API = null;
   var DATA = null;
+  var UPDATE_INFO = null;
+  var UPDATE_BUSY = '';
+  var UPDATE_MESSAGE = '';
+  var UPDATE_SHOW_INSTALL = false;
+
+  function fill(key, values) {
+    var text = txt(key);
+    Object.keys(values || {}).forEach(function (name) {
+      text = text.replace('{' + name + '}', values[name]);
+    });
+    return text;
+  }
+
+  function renderUpdate() {
+    var status = document.getElementById('updateStatus');
+    var meta = document.getElementById('updateMeta');
+    var notes = document.getElementById('updateNotes');
+    var install = document.getElementById('updateInstallBtn');
+    var check = document.getElementById('updateCheckBtn');
+    if (!status) return;
+    if (UPDATE_BUSY) status.textContent = txt(UPDATE_BUSY);
+    else if (UPDATE_MESSAGE) status.textContent = UPDATE_MESSAGE;
+    else if (UPDATE_INFO) status.textContent = UPDATE_INFO.message || '';
+    else status.textContent = txt('settings.update_never');
+    if (meta) {
+      var parts = [];
+      if (UPDATE_INFO && UPDATE_INFO.current) {
+        parts.push(fill('settings.update_installed', {version: UPDATE_INFO.current}));
+      } else if (DATA && DATA.version) {
+        parts.push(fill('settings.update_installed', {version: DATA.version}));
+      }
+      if (UPDATE_INFO && UPDATE_INFO.size_h) {
+        parts.push(fill('settings.update_size', {size: UPDATE_INFO.size_h}));
+      }
+      meta.textContent = parts.join(' · ');
+    }
+    if (notes) {
+      var body = (UPDATE_INFO && UPDATE_INFO.available && UPDATE_INFO.notes) ? UPDATE_INFO.notes : '';
+      notes.textContent = body ? txt('settings.update_notes') + '\n' + body : '';
+      notes.classList.toggle('hidden', !body);
+    }
+    if (install) {
+      install.classList.toggle('hidden', !UPDATE_SHOW_INSTALL || !!UPDATE_BUSY);
+      install.disabled = !!UPDATE_BUSY;
+    }
+    if (check) {
+      check.disabled = !!UPDATE_BUSY;
+    }
+  }
+
+  function checkForUpdate() {
+    if (!API) return;
+    UPDATE_BUSY = 'settings.update_checking';
+    UPDATE_MESSAGE = '';
+    UPDATE_SHOW_INSTALL = false;
+    renderUpdate();
+    API.update_check().then(function (res) {
+      UPDATE_BUSY = '';
+      UPDATE_INFO = res || {};
+      UPDATE_SHOW_INSTALL = !!(res && res.ok && res.available);
+      if (res && !res.ok) {
+        UPDATE_MESSAGE = fill('settings.update_failed', {reason: res.error || res.message || ''});
+      } else {
+        UPDATE_MESSAGE = '';
+      }
+      renderUpdate();
+    });
+  }
+
+  function installUpdate() {
+    if (!API) return;
+    UPDATE_BUSY = 'settings.update_installing';
+    UPDATE_SHOW_INSTALL = false;
+    renderUpdate();
+    API.update_install().then(function (res) {
+      UPDATE_BUSY = '';
+      if (res && res.info) UPDATE_INFO = res.info;
+      UPDATE_SHOW_INSTALL = false;
+      if (res && res.status === 'no_source') {
+        UPDATE_MESSAGE = res.message || txt('update.no_source');
+      } else if (res && res.ok) {
+        UPDATE_MESSAGE = res.restart ? txt('settings.update_restart') : (res.message || '');
+      } else {
+        UPDATE_MESSAGE = fill('settings.update_failed', {
+          reason: (res && (res.message || res.status)) || ''
+        });
+      }
+      renderUpdate();
+    });
+  }
 
   function ready() {
     // pywebview sets empty api object first, then methods
@@ -568,6 +726,8 @@ body > div:first-child { border-radius: 16px; }
 
     var langTxt = document.getElementById('settingsLanguageLabel');
     if (langTxt && dat.language) langTxt.textContent = dat.language === 'de' ? 'Deutsch' : 'English';
+    syncGui(dat.gui);
+    renderUpdate();
 
     var list = document.getElementById('settingsToolList');
     if (!list) return;
@@ -763,6 +923,20 @@ body > div:first-child { border-radius: 16px; }
         });
       };
       document.addEventListener('click', closeMenu);
+      document.querySelectorAll('.gui-pill').forEach(function (btn) {
+        btn.onclick = function () {
+          if (!API) return;
+          var value = btn.getAttribute('data-gui-choice');
+          syncGui(value);
+          API.settings_set_gui(value).then(function () {
+            if (API) API.close_settings();
+          });
+        };
+      });
+      var updateCheckBtn = document.getElementById('updateCheckBtn');
+      if (updateCheckBtn) updateCheckBtn.onclick = checkForUpdate;
+      var updateInstallBtn = document.getElementById('updateInstallBtn');
+      if (updateInstallBtn) updateInstallBtn.onclick = installUpdate;
       var addBtn = document.getElementById('settingsAddToolBtn');
       if (addBtn) addBtn.onclick = function () {
         ScriniumPicker.open({
