@@ -304,6 +304,17 @@ one 1280x820 png per state. `CHROME_BIN` picks the browser; without it the
 script uses the first `chromium-*` under `~/.hermes/tools/` or a system
 `chromium`.
 
+A release is cut from a clean `main` with `scripts/release.py` (bump, commit,
+push, tag, verify the published assets) and rehearsed first with `--dry-run`:
+
+```bash
+python scripts/release.py 0.4.0-alpha.10 --dry-run
+python scripts/release.py 0.4.0-alpha.10 --notes release-notes.md --docs-dir ../SCR_docs
+```
+
+Steps, flags and the printed next-state facts are in
+[`docs/release.md`](docs/release.md).
+
 ---
 
 ## Documentation
