@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import time
 import types
 import pytest
@@ -471,3 +472,125 @@ def test_runner_treats_a_disabled_tool_without_module_as_disabled(
     assert result["error"] == "disabled"
     broken = types.SimpleNamespace(module=None, id="broken", error="boom")
     assert runner.call(broken, "start", [])["error"].startswith("tool did not load")
+
+
+SLOW_TOOL = (
+    "import threading\n"
+    "NAME = 'Slow'\n"
+    "ENTERED = threading.Event()\n"
+    "RELEASE = threading.Event()\n"
+    "RUNS = []\n"
+    "\n"
+    "def start():\n"
+    "    RUNS.append('start')\n"
+    "    ENTERED.set()\n"
+    "    RELEASE.wait(5)\n"
+    "    RELEASE.clear()\n"
+    "    return {'text': f'start runs={len(RUNS)}'}\n"
+    "\n"
+    "def run_action(key):\n"
+    "    RUNS.append(key)\n"
+    "    ENTERED.set()\n"
+    "    RELEASE.wait(5)\n"
+    "    RELEASE.clear()\n"
+    "    return {'text': f'{key} runs={len(RUNS)}'}\n"
+)
+
+
+def _slow_tool(root) -> None:
+    install_tool(root, "slow", SLOW_TOOL,
+                 manifest={"id": "slow", "name": "Slow", "version": "1.0.0"})
+
+
+def _tool_module(ident: str):
+    return sys.modules[f"scrinium_tool_{ident}"]
+
+
+def _while_busy(monkeypatch, call, busy_calls):
+    """Runs `call` in a thread that blocks inside the tool until released."""
+    results = {}
+    tools = {t.id: t for t in core.find_tools()}
+
+    def run():
+        try:
+            results["first"] = call()
+        except Exception as exc:  # pragma: no cover - surfaced below
+            results["error"] = exc
+
+    # The scan is not thread safe: a second find_tools() would drop the loaded
+    # module and with it the events the worker is blocked on.
+    monkeypatch.setattr(bridge.core, "find_tools", lambda *a, **k: list(tools.values()))
+    worker = threading.Thread(target=run)
+    worker.start()
+    module = next(entry[1] for entry in core._CACHE.values())
+    assert module.ENTERED.wait(5), "the tool never started"
+    busy_calls()
+    module.RELEASE.set()
+    worker.join(5)
+    assert not worker.is_alive()
+    return results["first"]
+
+
+def test_a_concurrent_start_returns_busy_while_a_tool_runs(
+        tmp_path, config_home, monkeypatch):
+    root = tools_root(config_home)
+    _slow_tool(root)
+    refused = {}
+
+    first = _while_busy(
+        monkeypatch,
+        lambda: bridge.start_tool("slow"),
+        lambda: refused.update(bridge.start_tool("slow")))
+
+    assert first["text"] == "start runs=1"
+    assert first["error"] is False
+    assert refused["error"] is True
+    assert refused["text"] == bridge.texts.say("error.tool_busy")
+    assert "not running" not in refused["text"].lower()
+    assert _tool_module("slow").RUNS == ["start"]
+
+
+def test_a_concurrent_action_returns_busy_while_a_tool_runs(
+        tmp_path, config_home, monkeypatch):
+    root = tools_root(config_home)
+    _slow_tool(root)
+    refused = {}
+
+    first = _while_busy(
+        monkeypatch,
+        lambda: bridge.action("slow", "undo"),
+        lambda: refused.update(bridge.action("slow", "undo")))
+
+    assert first["text"] == "undo runs=1"
+    assert refused["error"] is True
+    assert refused["text"] == bridge.texts.say("error.tool_busy")
+    assert _tool_module("slow").RUNS == ["undo"]
+
+
+def test_a_start_during_a_start_is_refused_and_the_next_start_runs(
+        tmp_path, config_home, monkeypatch):
+    """A busy start neither queues nor runs twice; the lock frees afterwards."""
+    root = tools_root(config_home)
+    _slow_tool(root)
+    refused = {}
+
+    first = _while_busy(
+        monkeypatch,
+        lambda: bridge.start_tool("slow"),
+        lambda: refused.update(bridge.start_tool("slow")))
+
+    assert first["text"] == "start runs=1"
+    assert refused["text"] == bridge.texts.say("error.tool_busy")
+    assert bridge.start_tool("slow")["text"] == "start runs=2"
+
+
+def test_the_busy_lock_is_released_after_a_crashing_tool(
+        tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "crash", "NAME = 'Crash'\n"
+                 "def start():\n    raise RuntimeError('boom')\n")
+    first = bridge.start_tool("crash")
+    assert first["error"] is True and "boom" in first["text"]
+    again = bridge.start_tool("crash")
+    assert again["text"] == first["text"]
+    assert again["error"] is True
