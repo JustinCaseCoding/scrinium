@@ -304,7 +304,7 @@ button.accent-dot:active { transform: scale(.95); }
 
         <div id="dynamicToolArea" class="flex flex-col gap-gutter-md"></div>
 
-        <aside class="dock">
+        <aside id="consolePanel" class="dock" data-console-panel="1">
           <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="dock-grid">
             <section class="dock-facts">
               <header><h2 data-design-text-token="title-lg" data-i18n="window.tool_details" class="text-label-lg"></h2></header>
@@ -320,11 +320,38 @@ button.accent-dot:active { transform: scale(.95); }
               </dl>
             </section>
             <div class="dock-log">
-              <div class="flex items-center justify-between gap-gutter-sm">
-                <span data-design-text-token="label-lg" data-i18n="window.status_logs" class="text-label-lg"></span>
-                <span data-design-text-token="label-md" data-i18n="tool.scope_local" class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
+              <div class="console-head">
+                <span data-design-text-token="label-lg" data-i18n="console.title" class="text-label-lg"></span>
+                <button id="consoleDryBtn" type="button" class="console-chip" aria-pressed="false" data-i18n="console.dry_run"></button>
+                <button id="consoleToggleBtn" type="button" class="console-chip console-toggle" aria-expanded="true" data-i18n-aria-label="console.collapse">
+                  <svg class="ico text-[18px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                </button>
+                <span id="consoleUnreadBadge" class="count-badge hidden" aria-live="polite"></span>
+                <button id="consoleCopyBtn" type="button" class="console-chip" data-i18n="console.copy"></button>
+                <button id="consoleClearBtn" type="button" class="console-chip" data-i18n="console.clear"></button>
               </div>
-              <div id="statusLogsContainer" role="log" aria-live="polite" data-i18n-aria-label="window.status_logs" class="overflow-y-auto font-mono text-mono-md tabular-nums"></div>
+              <div class="console-tabs" role="tablist" data-i18n-aria-label="console.title" id="consoleTabs"></div>
+              <div class="console-filters">
+                <select id="consoleLevel" data-i18n-aria-label="console.filter_level">
+                  <option value="" data-i18n="console.filter_all"></option>
+                  <option value="info" data-i18n="console.level_info"></option>
+                  <option value="warn" data-i18n="console.level_warn"></option>
+                  <option value="error" data-i18n="console.level_error"></option>
+                  <option value="ok" data-i18n="console.level_ok"></option>
+                </select>
+                <input id="consoleSearch" type="search" data-i18n-aria-label="console.filter_search" data-i18n-placeholder="console.filter_search">
+                <button id="consoleFilterReset" type="button" class="console-chip" data-i18n="console.filter_reset"></button>
+              </div>
+              <div id="statusLogsContainer" role="log" aria-live="polite" data-i18n-aria-label="window.status_logs" class="console-lines overflow-y-auto font-mono text-mono-md tabular-nums"></div>
+              <button id="consoleJumpBtn" type="button" class="console-chip console-jump hidden" data-i18n="console.jump_bottom"></button>
+              <div id="consoleConfirmBar" class="console-confirm hidden" role="alertdialog" aria-modal="false">
+                <span id="consoleConfirmText"></span>
+                <button id="consoleConfirmGo" type="button" class="console-chip is-danger" data-i18n="console.confirm_run"></button>
+                <button id="consoleConfirmNo" type="button" class="console-chip" data-i18n="console.cancel"></button>
+              </div>
+              <div class="console-input-row">
+                <input id="consoleInput" type="text" spellcheck="false" autocomplete="off" data-i18n-aria-label="console.input_placeholder" data-i18n-placeholder="console.input_placeholder">
+              </div>
             </div>
           </article>
         </aside>
@@ -523,9 +550,23 @@ button.accent-dot:active { transform: scale(.95); }
     </div>
   </div>
 
+  <div id="commandPalette" class="palette-scrim hidden" role="presentation">
+    <div class="palette-dialog" role="dialog" aria-modal="true" aria-labelledby="paletteTitle">
+      <div class="palette-head">
+        <h2 id="paletteTitle" class="palette-title" data-i18n="console.palette"></h2>
+        <button id="paletteClose" type="button" class="console-chip" data-i18n="console.cancel"></button>
+      </div>
+      <p class="palette-hint" data-i18n="console.palette_hint"></p>
+      <input id="paletteInput" class="palette-input" type="search" spellcheck="false" autocomplete="off" data-i18n-placeholder="console.palette_placeholder" data-i18n-aria-label="console.palette_hint">
+      <div id="paletteList" class="palette-list" role="listbox"></div>
+    </div>
+  </div>
+
   <link rel="stylesheet" href="picker.css">
+  <link rel="stylesheet" href="console.css">
   <script src="picker.js"></script>
   <script src="tool_ui.js"></script>
+  <script src="console.js"></script>
   <script src="theme.js"></script>
   <script src="window.js"></script>
 
