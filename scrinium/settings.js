@@ -30,8 +30,7 @@
     document.querySelectorAll('.theme-pill').forEach(function (btn) {
       var on = btn.getAttribute('data-theme-choice') === m;
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      btn.classList.remove('bg-light-primary', 'dark:bg-dark-primary',
-                           'text-light-on-primary', 'dark:text-dark-on-primary');
+      btn.classList.remove('bg-primary', 'text-on-primary');
       // set on the element itself: escapes every specificity trap in the stylesheet.
       btn.style.backgroundColor = on ? (isDark ? '#A8C7FA' : '#D5E3FF') : '';
       btn.style.color = on ? '#103158' : '';
@@ -193,8 +192,7 @@
       host.parentNode.appendChild(STATUS);
     }
     STATUS.textContent = message || '';
-    STATUS.classList.toggle('text-light-error', !!danger);
-    STATUS.classList.toggle('dark:text-dark-error', !!danger);
+    STATUS.classList.toggle('text-error', !!danger);
     STATUS.classList.toggle('hidden', !message);
   }
 
@@ -244,7 +242,7 @@
       var left = document.createElement('div');
       left.className = 'min-w-0';
       var title = document.createElement('div');
-      title.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface truncate';
+      title.className = 'text-title-md text-on-surface truncate';
       title.textContent = t.name || t.id || t.path || 'Tool';
       left.appendChild(title);
       row.appendChild(left);
@@ -254,8 +252,8 @@
         sel.type = 'button';
         sel.setAttribute('aria-pressed', t.on ? 'true' : 'false');
         sel.className = 'pkg-status-btn rounded-full px-gutter-md py-gutter-xs border cursor-pointer font-label text-label-lg ' + (t.on
-          ? 'bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container border-light-outline-variant dark:border-dark-outline-variant'
-          : 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant');
+          ? 'bg-success-container text-on-success-container border-outline-variant'
+          : 'bg-surface-container-high text-on-surface-variant border-outline-variant');
         sel.textContent = t.on ? txt('settings.active') : txt('settings.off');
         sel.onclick = function () {
           if (!API) return;
@@ -266,7 +264,7 @@
       if (t.path) {
         var rm = document.createElement('button');
         rm.type = 'button';
-        rm.className = 'pkg-uninstall-btn rounded-full px-gutter-md py-gutter-xs border border-light-outline-variant dark:border-dark-outline-variant text-light-error dark:text-dark-error cursor-pointer';
+        rm.className = 'pkg-uninstall-btn rounded-full px-gutter-md py-gutter-xs border border-outline-variant text-error cursor-pointer';
         rm.textContent = txt('settings.remove');
         rm.onclick = function () {
           if (!API) return;
@@ -299,22 +297,22 @@
     scrim.setAttribute('aria-modal', 'true');
     scrim.setAttribute('aria-label', txt('settings.remove_title'));
     var box = document.createElement('div');
-    box.className = 'max-w-md w-full rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md';
+    box.className = 'max-w-md w-full rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md';
     var title = document.createElement('h2');
-    title.className = 'font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface';
+    title.className = 'font-headline text-title-lg text-on-surface';
     title.textContent = txt('settings.remove_title');
     var text = document.createElement('p');
-    text.className = 'font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+    text.className = 'font-body text-body-md text-on-surface-variant';
     text.textContent = txt('settings.remove_text').replace('{name}', name);
     var actions = document.createElement('div');
     actions.className = 'flex items-center justify-end gap-gutter-sm';
     var cancel = document.createElement('button');
     cancel.type = 'button';
-    cancel.className = 'min-h-[48px] px-gutter-lg rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg text-light-on-surface dark:text-dark-on-surface';
+    cancel.className = 'min-h-[48px] px-gutter-lg rounded-full border border-outline-variant font-label text-label-lg text-on-surface';
     cancel.textContent = txt('settings.cancel');
     var ok = document.createElement('button');
     ok.type = 'button';
-    ok.className = 'min-h-[48px] px-gutter-lg rounded-full border border-light-error dark:border-dark-error font-label text-label-lg text-light-error dark:text-dark-error';
+    ok.className = 'min-h-[48px] px-gutter-lg rounded-full border border-error font-label text-label-lg text-error';
     ok.textContent = txt('settings.remove');
     actions.appendChild(cancel);
     actions.appendChild(ok);
@@ -357,19 +355,19 @@
       var left = document.createElement('div');
       left.className = 'min-w-0';
       var title = document.createElement('div');
-      title.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface truncate';
+      title.className = 'text-title-md text-on-surface truncate';
       title.textContent = entry.name + (entry.version ? ' ' + entry.version : '');
       left.appendChild(title);
 
       if (entry.description) {
         var desc = document.createElement('div');
-        desc.className = 'text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+        desc.className = 'text-body-md text-on-surface-variant';
         desc.textContent = entry.description;
         left.appendChild(desc);
       }
 
       var source = document.createElement('div');
-      source.className = 'text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
+      source.className = 'text-label-sm text-on-surface-variant truncate';
       source.textContent = txt('settings.catalog_source').replace('{repo}', entry.repo);
       left.appendChild(source);
       row.appendChild(left);
@@ -377,8 +375,8 @@
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'shrink-0 rounded-full px-gutter-md py-gutter-xs border font-label text-label-lg cursor-pointer ' + (entry.installed && !entry.update
-        ? 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
-        : 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary');
+        ? 'border-outline-variant text-on-surface-variant'
+        : 'border-primary text-primary');
       btn.textContent = entry.installed
         ? txt('settings.catalog_update')
         : txt('settings.catalog_install');
@@ -465,6 +463,22 @@
           });
         };
       });
+      var exportBtn = document.getElementById('settingsExportBtn');
+      if (exportBtn) exportBtn.onclick = function () {
+        if (!API || !API.export_toolcfg) return;
+        API.export_toolcfg('').then(function (res) {
+          if (res && res.ok) showStatus(fill('settings.export_done', { path: res.path || '' }));
+          else if (res && res.message && res.message !== 'cancelled') showStatus(fill('settings.export_failed', { reason: res.message }), true);
+        }).catch(function (err) { showStatus(fill('settings.export_failed', { reason: String((err && err.message) || err) }), true); });
+      };
+      var importBtn = document.getElementById('settingsImportBtn');
+      if (importBtn) importBtn.onclick = function () {
+        if (!API || !API.import_toolcfg) return;
+        API.import_toolcfg('').then(function (res) {
+          if (res && res.ok) { showStatus(fill('settings.import_done', { path: res.path || '' })); load(); }
+          else if (res && res.message && res.message !== 'cancelled') showStatus(fill('settings.import_failed', { reason: res.message }), true);
+        }).catch(function (err) { showStatus(fill('settings.import_failed', { reason: String((err && err.message) || err) }), true); });
+      };
       var updateCheckBtn = document.getElementById('updateCheckBtn');
       if (updateCheckBtn) updateCheckBtn.onclick = checkForUpdate;
       var updateInstallBtn = document.getElementById('updateInstallBtn');
