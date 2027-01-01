@@ -51,6 +51,17 @@
     showStatus(String((ev && ev.reason && ev.reason.message) || (ev && ev.reason) || 'Promise rejected'), true);
   });
 
+  // lang and theme before paint: the page starts in English and the
+  // configured language and theme follow as soon as they are known.
+  (function () {
+    try {
+      var saved = localStorage.getItem('scrinium_lang');
+      if (saved === 'de' || saved === 'en') document.documentElement.lang = saved;
+    } catch (e) {
+      // no storage for file urls, the data read sets the language later
+    }
+  })();
+
   var API = null;
   var DATA = null;
   var UPDATE_INFO = null;
@@ -163,7 +174,7 @@
   }
 
   function txt(k) {
-    return (DATA && DATA.texts && DATA.texts[k]) ? DATA.texts[k] : k;
+    return (DATA && DATA.texts && DATA.texts[k]) ? DATA.texts[k] : '';
   }
 
   var STATUS = null;
@@ -190,6 +201,11 @@
   function renderTools(dat) {
     DATA = dat || {};
     document.documentElement.lang = DATA.language === 'de' ? 'de' : 'en';
+    try {
+      localStorage.setItem('scrinium_lang', DATA.language === 'de' ? 'de' : 'en');
+    } catch (e) {
+      // no storage for file urls, the language still lands on the document
+    }
     document.title = txt('settings.title');
 
     var langTxt = document.getElementById('settingsLanguageLabel');
@@ -411,8 +427,8 @@
   }
 
   function pkgMessage(code) {
-    var key = 'error.package.' + code;
-    return txt(key);
+    if (!code) return '';
+    return txt('error.package.' + code) || String(code);
   }
 
   function start() {

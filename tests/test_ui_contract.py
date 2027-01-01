@@ -803,6 +803,21 @@ def test_no_text_below_13_px_in_the_stylesheets():
     assert not offenders, "text below 13 px:\n  " + "\n  ".join(offenders)
 
 
+def test_pages_start_in_english_and_avoid_raw_keys_before_state():
+    """Issue #65: no German flash and no raw key text before the first state."""
+    for name in ("window.html", "settings.html", "modern_ui/window.html"):
+        html = read("scrinium", name)
+        assert '<html lang="en">' in html, f"{name} starts without a document language"
+    for name in ("window.js", "modern_ui/window.js", "settings.js"):
+        script = js_part(name)
+        assert "return t[key] || key;" not in script, (
+            f"{name} shows the raw key until the first state arrives")
+        assert "window.alert" not in script and "\nalert(" not in script, (
+            f"{name} presents errors through a native alert")
+        assert "scrinium_lang" in script, (
+            f"{name} does not remember the language for the next paint")
+
+
 def test_the_window_follows_the_system_theme_by_default():
     for name in ("window.html", "settings.html"):
         html = read("scrinium", name)

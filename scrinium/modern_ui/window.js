@@ -31,6 +31,15 @@
     document.documentElement.classList.toggle('dark', isDark);
   }
 
+  (function () {
+    try {
+      var saved = localStorage.getItem('scrinium_lang');
+      if (saved === 'de' || saved === 'en') document.documentElement.lang = saved;
+    } catch (e) {
+      // no storage for file urls
+    }
+  })();
+
   window.addEventListener('unhandledrejection', function (ev) {
     var msg = (ev && ev.reason) ? String(ev.reason) : 'Unknown error';
     renderLog('error', msg);
@@ -77,7 +86,7 @@
   function txt(k) {
     var t = STATE.texts || {};
     var key = ALIASES[k] || k;
-    return t[key] || key;
+    return t[key] || '';
   }
 
   function ready() {
@@ -132,6 +141,11 @@
 
   function applyStaticLabels() {
     document.documentElement.lang = lang();
+    try {
+      localStorage.setItem('scrinium_lang', lang());
+    } catch (e) {
+      // no storage for file urls, the state read keeps the language
+    }
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var k = el.getAttribute('data-i18n');
       if (k) el.textContent = txt(k);
