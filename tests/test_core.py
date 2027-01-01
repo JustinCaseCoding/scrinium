@@ -56,6 +56,15 @@ def test_pycache_ignored(tmp_path):
     _tool(str(tmp_path / '.git'), GOOD_TOOL)
     assert core.find_tools(str(tmp_path)) == []
 
+
+def test_old_backup_folders_ignored(tmp_path):
+    """A leftover `.old` from a package swap is not a second tool."""
+    _tool(str(tmp_path / 'hand'), GOOD_TOOL)
+    _tool(str(tmp_path / 'hand.old'), GOOD_TOOL)
+    _tool(str(tmp_path / 'other.old'), GOOD_TOOL)
+    found = core.find_tools(str(tmp_path))
+    assert [tool.id for tool in found] == ['hand']
+
 def test_finds_unknown_tool(tmp_path):
     """The core loads something it knew nothing about when it was written."""
     _tool(str(tmp_path / '_invented'), GOOD_TOOL)

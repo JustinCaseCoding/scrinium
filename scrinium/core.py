@@ -184,7 +184,7 @@ def _find_in(base: str) -> list[Tool]:
         path = os.path.join(base, entry)
         if not os.path.isdir(path):
             continue
-        if entry.startswith((".", "__")):
+        if entry.startswith((".", "__")) or entry.endswith(".old"):
             continue
         if not os.path.isfile(os.path.join(path, REQUIRED[0])):
             continue

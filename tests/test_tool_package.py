@@ -246,3 +246,158 @@ def test_failed_registration_removes_the_unpacked_folder(tmp_path, monkeypatch):
     from scrinium import core
     assert [tool.id for tool in core.find_tools()] == []
 
+
+def versioned(tmp_path, version, root="", manifest=None):
+    data = dict(MANIFEST, version=version)
+    data.update(manifest or {})
+    entries = {
+        f"{root}tool.json": json.dumps(data),
+        f"{root}__init__.py": TOOL.replace("hallo", version),
+    }
+    return build(tmp_path, entries, name=f"beispiel-{version}.tool")
+
+
+def test_failed_swap_rolls_back_the_old_folder(tmp_path, monkeypatch):
+    """A half done swap must leave the working tool, not a broken one."""
+    target = tmp_path / "tools"
+    first = package.install(versioned(tmp_path, "1.0.0"), str(target))
+    assert first["ok"] is True
+    old = os.path.join(first["path"], "__init__.py")
+    before = open(old, encoding="utf-8").read()
+
+    real_replace = os.replace
+
+    def half_replace(source, destination):
+        if os.path.basename(os.fspath(source)).startswith(".tol_") and \
+                os.path.basename(os.fspath(destination)) == "beispiel":
+            raise OSError("file is locked")
+        return real_replace(source, destination)
+
+    monkeypatch.setattr(os, "replace", half_replace)
+
+    second = package.install(versioned(tmp_path, "2.0.0"), str(target))
+    monkeypatch.setattr(os, "replace", real_replace)
+
+    assert second["ok"] is False
+    assert second["message"] == "unreadable"
+    assert os.path.isdir(first["path"])
+    assert open(old, encoding="utf-8").read() == before
+    assert not os.path.isdir(first["path"] + ".old")
+    assert sorted(os.listdir(target)) == ["beispiel"]
+
+    again = package.install(versioned(tmp_path, "2.0.0"), str(target))
+    assert again["ok"] is True
+    assert "2.0.0" in open(old, encoding="utf-8").read()
+
+
+def test_old_backup_wins_over_stale_copy(tmp_path):
+    """A leftover .old from a crashed run is replaced, not merged."""
+    target = tmp_path / "tools"
+    first = package.install(versioned(tmp_path, "1.0.0"), str(target))
+    assert first["ok"] is True
+    stale = first["path"] + ".old"
+    os.makedirs(stale)
+
+    second = package.install(versioned(tmp_path, "2.0.0"), str(target))
+    assert second["ok"] is True
+    assert not os.path.isdir(stale)
+    assert os.path.isfile(os.path.join(first["path"], "__init__.py"))
+    assert os.listdir(target) == ["beispiel"]
+
+
+def test_local_data_survives_an_update(tmp_path):
+    target = tmp_path / "tools"
+    manifest = {"data": "beispiel/data"}
+    first = package.install(versioned(tmp_path, "1.0.0", manifest=manifest),
+                            str(target))
+    assert first["ok"] is True
+    store = target / "beispiel" / "data"
+    store.mkdir()
+    (store / "state.json").write_text("{\"seen\": 3}", encoding="utf-8")
+
+    second = package.install(versioned(tmp_path, "2.0.0", manifest=manifest),
+                             str(target))
+    assert second["ok"] is True
+    assert os.path.isfile(str(store / "state.json"))
+    assert "2.0.0" in open(
+        os.path.join(second["path"], "__init__.py"), encoding="utf-8").read()
+
+    from scrinium import core
+    assert [tool.id for tool in core.find_tools(str(target))] == ["beispiel"]
+
+
+def test_local_data_returns_when_the_swap_fails(tmp_path, monkeypatch):
+    target = tmp_path / "tools"
+    manifest = {"data": "beispiel/data"}
+    first = package.install(versioned(tmp_path, "1.0.0", manifest=manifest),
+                            str(target))
+    assert first["ok"] is True
+    store = target / "beispiel" / "data"
+    store.mkdir()
+    (store / "state.json").write_text("keep me", encoding="utf-8")
+
+    real_replace = os.replace
+
+    def broken_swap(source, destination):
+        if os.path.basename(os.fspath(source)).startswith(".tol_") and \
+                os.path.basename(os.fspath(destination)) == "beispiel":
+            raise OSError("locked")
+        return real_replace(source, destination)
+
+    monkeypatch.setattr(os, "replace", broken_swap)
+    second = package.install(versioned(tmp_path, "2.0.0", manifest=manifest),
+                             str(target))
+    monkeypatch.setattr(os, "replace", real_replace)
+
+    assert second["ok"] is False
+    assert (store / "state.json").read_text(encoding="utf-8") == "keep me"
+    assert "1.0.0" in open(
+        os.path.join(first["path"], "__init__.py"), encoding="utf-8").read()
+
+
+def test_package_data_folder_does_not_overwrite_local_data(tmp_path):
+    target = tmp_path / "tools"
+    manifest = {"data": "beispiel/data"}
+    first = package.install(versioned(tmp_path, "1.0.0", manifest=manifest),
+                            str(target))
+    assert first["ok"] is True
+    store = target / "beispiel" / "data"
+    store.mkdir()
+    (store / "state.json").write_text("mine", encoding="utf-8")
+
+    entries = {
+        "tool.json": json.dumps(dict(MANIFEST, version="2.0.0", **manifest)),
+        "__init__.py": TOOL,
+        "data/state.json": "shipped",
+        "data/other.csv": "a,b\n",
+    }
+    second = package.install(build(tmp_path, entries, name="withdata.tool"),
+                             str(target))
+    assert second["ok"] is True
+    assert (store / "state.json").read_text(encoding="utf-8") == "mine"
+    assert not (store / "other.csv").exists()
+
+
+def test_old_folders_are_not_discovered(tmp_path):
+    from scrinium import core
+
+    target = tmp_path / "tools"
+    first = package.install(versioned(tmp_path, "1.0.0"), str(target))
+    assert first["ok"] is True
+
+    backup = target / "beispiel.old"
+    os.makedirs(backup)
+    (backup / "__init__.py").write_text(TOOL, encoding="utf-8")
+
+    found = core.find_tools(str(target))
+    assert [tool.id for tool in found] == ["beispiel"]
+    assert found[0].folder == os.path.join(str(target), "beispiel")
+
+
+def test_swap_removes_the_backup_after_success(tmp_path):
+    target = tmp_path / "tools"
+    first = package.install(versioned(tmp_path, "1.0.0"), str(target))
+    second = package.install(versioned(tmp_path, "2.0.0"), str(target))
+    assert first["ok"] is True and second["ok"] is True
+    assert not os.path.isdir(first["path"] + ".old")
+    assert sorted(os.listdir(target)) == ["beispiel"]

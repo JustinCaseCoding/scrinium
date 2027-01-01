@@ -17,6 +17,14 @@ REQUIRED = ("id", "name", "version")
 
 MAX_PACKAGE = 8 * 1024 * 1024
 
+BACKUP_SUFFIX = ".old"
+
+DATA_FIELD = "data"
+
+TEMP_PREFIX = ".tol_"
+
+LEFTOVER_PREFIX = ".old_"
+
 
 def _safe(rel: str) -> bool:
     """No absolute paths, no drive letters, no .., no backslashes."""
@@ -89,18 +97,138 @@ def check(path: str) -> tuple[bool, str, dict]:
     return True, "ok", manifest
 
 
+def _data_dir(manifest: dict, base: str) -> str | None:
+    """Folder a tool keeps its own data in, outside the replaced files."""
+    raw = str(manifest.get(DATA_FIELD, "") or "").strip()
+    if not raw or not _safe(raw):
+        return None
+    parts = raw.split("/")
+    if any(part.startswith(".") for part in parts):
+        return None
+    folder = os.path.normpath(os.path.join(base, *parts))
+    root = os.path.normpath(base)
+    if folder == root or os.path.dirname(folder) == root:
+        return None
+    return folder
+
+
+def _remove(path: str) -> None:
+    """Deletes a folder or file, ignoring anything that is not ours."""
+    try:
+        if os.path.isdir(path) and not os.path.islink(path):
+            shutil.rmtree(path, ignore_errors=True)
+        elif os.path.exists(path):
+            os.unlink(path)
+    except OSError:
+        pass
+
+
+def _stow(data: str | None, target: str, temp: str) -> str:
+    """Moves a tool's data out of the old folder before the swap.
+
+    Returns where the data is parked until the new files are in place.
+    """
+    if not data:
+        return ""
+    parked = temp + ".data"
+    if os.path.exists(parked):
+        _remove(parked)
+    if os.path.isdir(data):
+        shutil.move(data, parked)
+    return parked
+
+
+def _unstow(data: str | None, parked: str) -> None:
+    """Puts the data back into the installed folder."""
+    if not parked or not data or not os.path.exists(parked):
+        return
+    if os.path.exists(data):
+        _remove(data)
+    os.makedirs(os.path.dirname(data), exist_ok=True)
+    try:
+        os.replace(parked, data)
+    except OSError:
+        shutil.move(parked, data)
+
+
+def _drop_inside(target: str, data: str | None) -> None:
+    """Removes a packaged data folder so local data is never overwritten."""
+    if not data:
+        return
+    relative = os.path.relpath(data, target)
+    if relative.startswith(os.pardir + os.sep) or relative == os.pardir:
+        return
+    _remove(data)
+
+
+def _swap(target: str, temp: str) -> None:
+    """Moves the stage into place through ``<target>.old``.
+
+    The old folder is renamed, never deleted before the new files land.
+    A failed second rename puts the backup back and raises. A backup that
+    cannot be removed afterwards is left for :func:`_clean_backup`.
+    """
+    backup = target + BACKUP_SUFFIX
+    _remove(backup)
+    moved = False
+    if os.path.isdir(target):
+        os.replace(target, backup)
+        moved = True
+    try:
+        os.replace(temp, target)
+    except OSError:
+        if moved:
+            try:
+                os.replace(backup, target)
+            except OSError:
+                pass
+        raise
+    if moved:
+        shutil.rmtree(backup, ignore_errors=True)
+
+
+def _clean_backup(target: str) -> None:
+    """Removes the backup the swap could not delete (locked file)."""
+    backup = target + BACKUP_SUFFIX
+    if os.path.isdir(backup):
+        shutil.rmtree(backup, ignore_errors=True)
+
+
+def _clean_leftovers(base: str, skip: str = "") -> None:
+    """Removes stale staging folders from an interrupted earlier run."""
+    try:
+        entries = os.listdir(base)
+    except OSError:
+        return
+    for entry in entries:
+        if not entry.startswith((TEMP_PREFIX, LEFTOVER_PREFIX)):
+            continue
+        path = os.path.join(base, entry)
+        if skip and os.path.abspath(path) == os.path.abspath(skip):
+            continue
+        if os.path.isdir(path):
+            shutil.rmtree(path, ignore_errors=True)
+
+
 def install(path: str, base: str) -> dict:
-    """Unpacks a package into ``base/<id>`` and returns the result."""
+    """Unpacks a package into ``base/<id>`` and returns the result.
+
+    A repeat install swaps through ``<target>.old`` and puts the backup
+    back when the swap fails. Local data the tool keeps in its data folder
+    survives the update; anything a package ships there is discarded.
+    """
     ok, message, manifest = check(path)
     if not ok:
         return {"ok": False, "message": message, "manifest": manifest}
 
     ident = str(manifest["id"]).strip()
     target = os.path.join(base, ident)
-    repeated = os.path.isdir(target)
+    data = _data_dir(manifest, base)
 
     os.makedirs(base, exist_ok=True)
-    temp = tempfile.mkdtemp(prefix=".tol_", dir=base)
+    _clean_leftovers(base)
+    temp = tempfile.mkdtemp(prefix=TEMP_PREFIX, dir=base)
+    parked = ""
     try:
         with zipfile.ZipFile(path) as zf:
             names = [i.filename for i in zf.infolist() if not i.is_dir()]
@@ -113,12 +241,19 @@ def install(path: str, base: str) -> dict:
                 os.makedirs(os.path.dirname(file_path), exist_ok=True)
                 with zf.open(name) as source, open(file_path, "wb") as sink:
                     shutil.copyfileobj(source, sink)
-        if repeated:
-            shutil.rmtree(target, ignore_errors=True)
-        os.replace(temp, target)
+        _drop_inside(temp, data)
+        parked = _stow(data, target, temp)
+        _swap(target, temp)
     except (OSError, zipfile.BadZipFile) as exc:
-        shutil.rmtree(temp, ignore_errors=True)
-        return {"ok": False, "message": "unreadable", "error": str(exc)}
+        _unstow(data, parked)
+        _remove(temp)
+        _clean_leftovers(base, skip=parked)
+        return {"ok": False, "message": "unreadable", "error": str(exc),
+                "path": target}
+
+    _unstow(data, parked)
+    _clean_leftovers(base, skip=parked)
+    _clean_backup(target)
 
     return {
         "ok": True,
