@@ -244,9 +244,10 @@ scrinium path              # where the config file lives
 scrinium commands          # every command there is
 ```
 
-Every command prints named status codes; every command that reports data
-accepts `--json` for scripts. The full command table, exit codes, settings and
-every example are in
+Every command prints named status codes. `run`, `settings`, `catalog`, `tool`,
+`tools`, `update`, `commands` and `help` accept `--json` for scripts; `window`
+and `path` do not. The full command table, exit codes, settings and every
+example are in
 [`SCR_docs`](https://github.com/JustinCaseCoding/SCR_docs).
 
 ---
