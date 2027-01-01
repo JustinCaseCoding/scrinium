@@ -9,6 +9,7 @@ import tempfile
 from . import parsers
 from .. import catalog
 from .. import package
+from .. import services
 from .. import settings as settings_mod
 
 from ..i18n import t
@@ -177,9 +178,7 @@ def catalog_main(argv: list[str]) -> int:
             err_out(t("console.not_installed", id=target))
             err_out(t("console.install_first", id=target))
             return 2
-        tool_id = _tool_id(entry)
-        cfg.toggle_tool(tool_id, args.action == "enable")
-        cfg.save()
+        tool_id = services.toggle_entry(entry, args.action == "enable")
         state = t("console.enabled" if args.action == "enable"
                           else "console.disabled")
         out(t("console.tool_state", id=tool_id, state=state))
@@ -196,9 +195,8 @@ def catalog_main(argv: list[str]) -> int:
             err_out(t("console.not_installed", id=target))
             return 2
 
-        plan = settings_mod.uninstall_tool(folder, tool_id, args.purge)
-        deleted = settings_mod.apply_delete(plan, args.purge)
-        if deleted:
+        result = services.uninstall(folder, tool_id, purge=args.purge)
+        if result["deleted"]:
             out(t("console.uninstalled_deleted", id=tool_id))
         else:
             out(t("console.uninstalled_kept", id=tool_id))
@@ -278,9 +276,14 @@ def _download_failed(message: str, as_json: bool) -> int:
 
 
 def _upgrade(cfg, entries: list[dict], as_json: bool) -> int:
-    """Installs the catalogue version over every older installed copy."""
-    from contextlib import redirect_stdout
-    from io import StringIO
+    """Installs the catalogue version over every older installed copy.
+
+    The download, the id check and the unpack go through
+    :func:`services.install_package`, the same path the window's Update
+    action uses.
+    """
+    import contextlib
+    import io
 
     changed = []
     problems = []
@@ -290,8 +293,8 @@ def _upgrade(cfg, entries: list[dict], as_json: bool) -> int:
         new = str(row.get("version") or "")
         if not old or not new or old == new:
             continue
-        quiet = StringIO()
-        with redirect_stdout(quiet):
+        quiet = io.StringIO()
+        with contextlib.redirect_stdout(quiet):
             code = _install_download(cfg, row, tool_id, new, True,
                                      confirm=True)
         if code == 0:
@@ -371,25 +374,13 @@ def _install_file(cfg, path: str, as_json: bool, origin: str,
         if package.installed(_tools_base(), ident) and not confirm:
             return _refuse(as_json, "already_installed", ident,
                            str(manifest.get("version", "")))
-    before = _installed_version(str(manifest.get("id", "")).strip()) if ok \
-        else ""
-    result = package.install(path, _tools_base())
+    before = services.installed_version(str(manifest.get("id", "")).strip()) \
+        if ok else ""
+    result = services.install_package(path, expected_id=expected or "",
+                                      confirm=confirm)
     if not result.get("ok"):
         err_out(str(result.get("message") or t("console.install_failed")))
         return 1
-    cfg = settings_mod.Settings.load()
-    listed = cfg.tool_add(result.get("path") or "")
-    if listed not in ("ok", "already_installed"):
-        folder = result.get("path") or ""
-        if folder and os.path.dirname(os.path.abspath(folder)) == \
-                os.path.abspath(_tools_base()):
-            shutil.rmtree(folder, ignore_errors=True)
-        err_out(listed)
-        return 1
-    if listed == "ok":
-        cfg.save()
-        cfg.toggle_tool(str(result.get("id")), True)
-        cfg.save()
     after = str(result.get("version") or "")
     replaced = bool(before)
     if as_json:
@@ -397,7 +388,7 @@ def _install_file(cfg, path: str, as_json: bool, origin: str,
                         "version": after,
                         "previous": before,
                         "replaced": replaced,
-                        "state": listed, "from": origin},
+                        "state": "ok", "from": origin},
                        indent=2, ensure_ascii=False))
         return 0
     if replaced:

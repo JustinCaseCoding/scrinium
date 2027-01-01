@@ -10,7 +10,7 @@ from .. import settings as settings_mod
 
 from ..i18n import t
 from .output import _plural, err_out, out
-from .shared import _one_line, _resolve_installed, _tool_id
+from .shared import _one_line, _resolve_installed, _tool_id, own_entries
 
 
 def _ask_disabled(tool_id: str) -> bool:
@@ -75,7 +75,7 @@ def run_main(argv: list[str]) -> int:
                 err_out(t("console.force_hint"))
                 return 2
     else:
-        picks = [e for e in cfg.own_tools if cfg.tool_is_enabled(_tool_id(e))]
+        picks = [e for e in own_entries(cfg) if cfg.tool_is_enabled(_tool_id(e))]
         if not picks:
             err_out(t("console.no_enabled_tools"))
             err_out(t("console.see_catalog"))

@@ -540,7 +540,7 @@ def test_update_command_on_windows_targets_the_program_folder(tmp_path, monkeypa
     seen = {}
     monkeypatch.setattr(U, "check_for_update", lambda *a, **k: dict(info))
     monkeypatch.setattr(U, "source_root", lambda: "")
-    monkeypatch.setattr(update_cmd.os, "name", "nt")
+    monkeypatch.setattr(U.os, "name", "nt")
     monkeypatch.setattr(settings, "config_dir", lambda: str(cfg))
     monkeypatch.setattr(I, "current_install_dir", lambda: str(program))
 
@@ -555,20 +555,21 @@ def test_update_command_on_windows_targets_the_program_folder(tmp_path, monkeypa
 
 
 def test_bridge_installs_into_the_program_folder(tmp_path, monkeypatch):
-    from scrinium import bridge
+    from scrinium import bridge, services
 
     cfg = tmp_path / "appdata" / "Scrinium"
     cfg.mkdir(parents=True)
     program = tmp_path / "Programs" / "Scrinium"
     program.mkdir(parents=True)
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
-    monkeypatch.setattr(bridge, "config_dir", lambda: str(tmp_path / "cfg"))
+    monkeypatch.setattr(services.settings_mod, "config_dir",
+                        lambda: str(tmp_path / "cfg"))
     seen = {}
     monkeypatch.setattr(U, "check_for_update",
                         lambda *a, **k: {"available": True, "current": "1.0",
                                          "version": "v1.1", "error": ""})
     monkeypatch.setattr(U, "source_root", lambda: "")
-    monkeypatch.setattr(bridge.os, "name", "nt")
+    monkeypatch.setattr(services.os, "name", "nt")
     monkeypatch.setattr(I, "current_install_dir", lambda: str(program))
     monkeypatch.setattr(U, "apply_update",
                         lambda info, target: seen.setdefault("target", target) and

@@ -19,10 +19,19 @@ FALSE_WORDS = ("0", "false", "off", "no", "n", "f")
 
 
 def load(tool_id: str):
-    """Find a tool by id or name for the console, which asks before a run."""
+    """Find a tool by id, folder name or name for the console."""
     wanted = str(tool_id or "").strip().lower()
-    for tool in core.find_tools(load_disabled=True):
-        if tool.id.lower() == wanted or tool.name.lower() == wanted:
+    if not wanted:
+        return None
+    tools = core.find_tools(load_disabled=True)
+    for tool in tools:
+        if tool.id.lower() == wanted:
+            return tool
+    for tool in tools:
+        if core.tool_id(tool.folder).lower() == wanted:
+            return tool
+    for tool in tools:
+        if tool.name.lower() == wanted:
             return tool
     return None
 
@@ -203,7 +212,8 @@ def parse_words(words: list[str], schema: dict | None = None
 
 
 def call(tool, action: str, args: list[str] | None = None,
-         kwargs: dict | None = None, dry: bool = False) -> dict:
+         kwargs: dict | None = None, dry: bool = False,
+         progress=None, cancel=None) -> dict:
     if tool is None:
         return {"ok": False, "error": "no such tool"}
     module = _module(tool)
@@ -219,9 +229,6 @@ def call(tool, action: str, args: list[str] | None = None,
 
     args = list(args or [])
     kwargs = dict(kwargs or {})
-    need = _arity(fn)
-    if need and not args and not kwargs:
-        return {"ok": False, "error": f"{action}() needs an argument"}
     names = kwarg_names(fn)
     if names is not None:
         wrong = [k for k in kwargs if k not in names]
@@ -229,13 +236,21 @@ def call(tool, action: str, args: list[str] | None = None,
             return {"ok": False,
                     "error": f"{action}() has no setting "
                              + ", ".join(sorted(wrong))}
+    extra = {}
+    if progress is not None and (names is None or "progress" in names):
+        extra["progress"] = progress
+    if cancel is not None and (names is None or "cancelled" in names):
+        extra["cancelled"] = cancel
+    need = _arity(fn)
+    if need and not args and not kwargs and not extra:
+        return {"ok": False, "error": f"{action}() needs an argument"}
     if dry and _takes_dry(fn):
-        kwargs["dry"] = True
+        extra["dry"] = True
 
     os.environ["SCRINIUM_DRY"] = "1" if dry else "0"
     try:
-        if kwargs:
-            raw = fn(*args[:need], **kwargs)
+        if kwargs or extra:
+            raw = fn(*args[:need], **kwargs, **extra)
         elif need:
             raw = fn(*args[:need])
         else:
@@ -386,11 +401,13 @@ def call_kwargs(tool, tool_id: str, values: dict | None = None) -> dict:
 
 
 def start_tool(tool, tool_id: str | None = None, dry: bool = False,
-               values: dict | None = None) -> dict:
+               values: dict | None = None, progress=None,
+               cancel=None) -> dict:
     """The one runner path both the console and the window use to start a tool."""
     name = tool_id or getattr(tool, "id", "")
     kwargs = start_kwargs(tool, name, values)
-    return call(tool, "start", [], kwargs, dry=dry)
+    return call(tool, "start", [], kwargs, dry=dry, progress=progress,
+                cancel=cancel)
 
 
 def write_settings(tool, tool_id: str, values: dict) -> dict:

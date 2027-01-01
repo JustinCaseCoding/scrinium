@@ -5,6 +5,7 @@ import importlib.util
 import json
 import logging
 import os
+import re
 import sys
 import traceback
 from dataclasses import dataclass, field
@@ -14,6 +15,7 @@ from typing import Any
 
 REQUIRED = ("__init__.py",)
 PREFIX = "scrinium_tool_"
+ID_RE = re.compile(r"[a-z0-9][a-z0-9_-]*")
 LOG = logging.getLogger(__name__)
 
 # folder -> (stamp, module, error, name, beta); reloadable state only per session
@@ -40,10 +42,11 @@ class Tool:
     module: Any = None
     beta: bool = False
     error: str = ""
+    ident: str = ""
 
     @property
     def id(self) -> str:
-        return os.path.basename(self.folder).lstrip("_")
+        return self.ident or tool_id(self.folder)
 
     def check(self) -> tuple[bool, str]:
         if self.error:
@@ -145,6 +148,21 @@ def tool_id(folder: str) -> str:
     return os.path.basename(os.path.abspath(folder)).lstrip("_")
 
 
+def valid_id(value) -> str:
+    """The manifest id when it is a plain lowercase id, else an empty string."""
+    word = value.strip() if isinstance(value, str) else ""
+    return word if ID_RE.fullmatch(word) else ""
+
+
+def manifest_id(folder: str) -> str:
+    """The tool id: the validated ``tool.json`` id, else the folder name.
+
+    ``tool.json`` is the one source; a folder copied by hand without a
+    manifest (or with an unusable id) keeps falling back to its own name.
+    """
+    return valid_id(_manifest(folder).get("id")) or tool_id(folder)
+
+
 def _manifest(folder: str) -> dict:
     try:
         with open(os.path.join(folder, "tool.json"), encoding="utf-8") as fh:
@@ -165,12 +183,13 @@ def _restore(tool: Tool, entry: tuple) -> Tool:
 
 def _load(folder: str) -> Tool:
     folder = os.path.abspath(folder)
-    ident = tool_id(folder)
-    tool = Tool(folder=folder, name=ident)
+    ident = manifest_id(folder)
+    tool = Tool(folder=folder, name=ident, ident=ident)
     try:
         stamp = _stamp(folder)
     except OSError:
         # vanished while reading: do not import and do not cache
+        tool.ident = ident
         tool.error = i18n.t("error.no_python_module")
         return tool
 
@@ -231,6 +250,7 @@ def _forget(folder: str) -> None:
     folder = os.path.abspath(folder)
     _CACHE.pop(folder, None)
     _drop_submodules(f"{PREFIX}{tool_id(folder)}")
+    _drop_submodules(f"{PREFIX}{manifest_id(folder)}")
 
 
 def _drop_bytecode(folder: str) -> None:
@@ -294,7 +314,8 @@ def _enabled_map() -> dict:
 def _listed(folder: str, ident: str) -> Tool:
     """A tool somebody switched off: listed from tool.json, never imported."""
     folder = os.path.abspath(folder)
-    tool = Tool(folder=folder, name=ident)
+    ident = manifest_id(folder)
+    tool = Tool(folder=folder, name=ident, ident=ident)
     manifest = _manifest(folder)
     tool.name = _manifest_name(folder, ident)
     tool.beta = bool(manifest.get("beta", False))
@@ -320,7 +341,7 @@ def _scan(base: str, load_disabled: bool = False) -> list[Tool]:
             continue
         if not os.path.isfile(os.path.join(path, REQUIRED[0])):
             continue
-        ident = entry.lstrip("_")
+        ident = manifest_id(path)
         if switched.get(ident) is False:
             found.append(_wanted(path, ident, load_disabled))
             continue
@@ -353,7 +374,7 @@ def _configured(found: list[Tool], load_disabled: bool = False) -> list[Tool]:
         if os.path.normcase(path) in seen:
             continue
         seen.add(os.path.normcase(path))
-        ident = tool_id(path)
+        ident = manifest_id(path)
         if cfg.tool_is_enabled(ident):
             extra.append(_load(path))
         else:

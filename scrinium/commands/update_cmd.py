@@ -3,16 +3,10 @@
 from __future__ import annotations
 
 import json
-import os
 
-from .. import i18n, updater
-from .. import settings as settings_mod
+from .. import i18n, services, updater
 from . import parsers
 from .output import err_out, out
-
-
-def _source_root() -> str:
-    return updater.source_root()
 
 
 def _show(info: dict, as_json: bool) -> None:
@@ -24,10 +18,6 @@ def _show(info: dict, as_json: bool) -> None:
         for key in ("version", "size_h", "url"):
             if info.get(key):
                 out(f"  {key:<10} {info[key]}")
-
-
-def _pull(root: str) -> tuple[bool, str]:
-    return updater.pull_source(root)
 
 
 def update_main(argv: list[str]) -> int:
@@ -48,7 +38,7 @@ def update_main(argv: list[str]) -> int:
             return 2
         mode = "check"
 
-    info = updater.check_for_update(settings_mod.config_dir(), force=True)
+    info = services.update_check()
     _show(info, args.as_json)
 
     if info.get("error"):
@@ -58,31 +48,15 @@ def update_main(argv: list[str]) -> int:
     if not info.get("available"):
         return 0
 
-    root = _source_root()
-    if root:
-        ok, line = _pull(root)
-        if args.as_json:
-            out(json.dumps({"pulled": ok, "source": root, "result": line},
-                           indent=2, ensure_ascii=False))
-        else:
-            out(line)
-        return 0 if ok else 1
-
-    if os.name == "nt":
-        from ..installer import current_install_dir
-
-        result = updater.apply_update(info, current_install_dir())
-        if args.as_json:
-            out(json.dumps(result, indent=2, ensure_ascii=False))
-        else:
-            out(result.get("path") or result.get("error", ""))
-        return 0 if result.get("ok") else 1
-
-    result = updater.apply_wheel_update(info, settings_mod.config_dir())
+    result = services.update_install()
     if args.as_json:
         out(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0 if result.get("ok") else 1
+    if result.get("status") == "pulled":
+        out(result.get("message", ""))
     elif result.get("ok"):
         out(i18n.t("update.installed", version=info.get("version", "")))
     else:
-        err_out(i18n.t("update.install_failed", msg=result.get("error", "")))
+        err_out(i18n.t("update.install_failed",
+                       msg=result.get("message", "")))
     return 0 if result.get("ok") else 1

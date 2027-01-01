@@ -1,42 +1,25 @@
+"""Window binding: what the browser calls, handed to :mod:`scrinium.services`.
+
+Every decision - starting a tool, installing, removing, switching on and
+off, upgrading - lives in ``services.py``; this module only adds what
+belongs to the open window: reading the picker's drives, choosing files
+in a dialog, refreshing the page and opening the settings window.
+"""
+
 from __future__ import annotations
 
 import ctypes
 import json
 import logging
 import os
-import re
-import shutil
 import sys
-import threading
-from contextlib import contextmanager
 
-from . import core, i18n, runner, texts
+from . import core, services, texts
 from . import tool_ui as ui_contract
-from .settings import (Settings, apply_delete, config_dir, tools_dir,
-                       uninstall_tool)
 
 LOG = logging.getLogger(__name__)
 
-STATE = {'tools': [], 'settings': {}, 'running': None, 'result': None}
 _WINDOW = None
-_RUN_LOCK = threading.Lock()
-
-
-@contextmanager
-def _busy_guard():
-    """Holds the run lock for one start or action; yields whether it was won."""
-    if not _RUN_LOCK.acquire(blocking=False):
-        yield False
-        return
-    try:
-        yield True
-    finally:
-        _RUN_LOCK.release()
-
-
-def _busy() -> dict:
-    return {'text': texts.say('error.tool_busy'), 'actions': [], 'data': {},
-            'error': True}
 
 
 def get_window():
@@ -48,92 +31,53 @@ def set_window(window_obj) -> None:
     _WINDOW = window_obj
 
 
-def _manifest(folder) -> dict:
-    try:
-        with open(os.path.join(folder, 'tool.json'), encoding='utf-8') as f:
-            data = json.load(f)
-    except FileNotFoundError:
-        return {}
-    except Exception:
-        LOG.exception('manifest of %s unreadable', folder)
-        return {}
-    if not isinstance(data, dict):
-        return {}
-    return {k: str(data[k]) for k in ('version', 'author', 'sha256')
-            if data.get(k)}
-
-
-def _tool_name(w) -> str:
-    """The name the tool ships for the current language, else its own."""
-    key = f"{w.id}.name"
-    lang_table = i18n.table(i18n.get_lang())
-    if key in lang_table:
-        return lang_table[key]
-    return w.name
-
-
-def _read_state() -> dict:
-    cfg = Settings.load()
-    texts.set_language(cfg.language)
-    found = core.find_tools()
-    i18n.reset_tools()
-    for w in found:
-        i18n.add_tool(w.folder, w.id)
-    own = {os.path.normcase(os.path.abspath(e.get('path', '')))
-           for e in cfg.own_tools if isinstance(e, dict)}
-    root = os.path.normcase(os.path.abspath(tools_dir()))
-
-    def is_own(folder):
-        path = os.path.normcase(os.path.abspath(folder))
-        return path in own or os.path.dirname(path) == root
-
-    STATE['tools'] = [dict(_manifest(w.folder),
-                           id=w.id, name=_tool_name(w), beta=w.beta,
-                           error=w.error,
-                           on=cfg.tool_is_enabled(w.id),
-                           own=is_own(w.folder),
-                           ready=w.check()[0], reason=w.check()[1])
-                      for w in found]
-    STATE['settings'] = {'language': cfg.language,
-                         'tools_enabled': cfg.tools_enabled,
-                         'theme': cfg.theme,
-                         'accent': cfg.accent,
-                         'gui': cfg.gui,
-                         'texts': ui_texts(cfg.language)}
-    return STATE
-
-
 def state() -> dict:
-    return _read_state()
+    return services.read_state()
+
+
+def ui_texts(lang: str) -> dict:
+    return services.ui_texts(lang)
 
 
 def _pack(res) -> dict:
-    """Normalises a tool result into the keys the UI reads."""
-    out = {'text': '', 'actions': [], 'data': {}, 'error': False}
-    if isinstance(res, dict):
-        out['text'] = str(res.get('text') or '')
-        out['actions'] = res.get('actions') or []
-        out['data'] = res.get('data') or {}
-        out['error'] = bool(res.get('error', False))
-    elif res is not None:
-        out['text'] = str(res)
-    return out
+    return services.pack(res)
+
+
+def _manifest(folder) -> dict:
+    return services.manifest(folder)
 
 
 def _find_tool(wid: str):
-    for w in core.find_tools():
-        if w.id == wid:
-            return w
-    return None
+    return services.tool_of(wid)
 
 
 def _is_enabled(tool) -> bool:
     return core.enabled(tool)
 
 
+def _find_enabled(wid: str):
+    """A tool the window may call; a switched-off one is listed, never loaded."""
+    for w in core.find_tools():
+        if w.id == wid:
+            return w
+    return None
+
+
+def _find_listed(wid: str):
+    """Any tool by id, a switched-off one included, but not imported."""
+    for w in core.find_tools():
+        if w.id != wid and core.tool_id(w.folder) != wid:
+            continue
+        if core.enabled(w):
+            return w
+        return core.Tool(folder=w.folder, name=w.name, ident=w.id,
+                         beta=w.beta)
+    return None
+
+
 def tool_ui(wid: str) -> dict:
     """Read the normalized ui tree of a tool, or the fallback signal."""
-    tool = _find_tool(wid)
+    tool = _find_listed(wid)
     if tool is None:
         return {'ok': False, 'ui': None,
                 'error': texts.say('error.unknown_tool', id=wid), 'trace': ''}
@@ -145,7 +89,7 @@ def tool_ui(wid: str) -> dict:
 
 def tool_ui_event(wid: str, key: str, values=None) -> dict:
     """Call one ui event of a tool and return the normalized result."""
-    tool = _find_tool(wid)
+    tool = _find_enabled(wid)
     if tool is None:
         return {'ok': False, 'text': '', 'ui': None, 'updates': {},
                 'error': texts.say('error.unknown_tool', id=wid), 'trace': ''}
@@ -168,47 +112,83 @@ def tool_ui_event(wid: str, key: str, values=None) -> dict:
 
 
 def start_tool(wid: str) -> dict:
-    with _busy_guard() as held:
-        if not held:
-            return _busy()
-        for w in core.find_tools():
-            if w.id != wid:
-                continue
-            if not _is_enabled(w):
-                return {'text': texts.say('error.tool_off'), 'actions': [],
-                        'data': {}, 'error': True}
-            ok, reason = w.check()
-            if not ok:
-                return {'text': reason, 'actions': [], 'data': {}, 'error': True}
-            STATE['running'] = wid
-            try:
-                out = runner.start_tool(w, wid)
-                if out.get('ok'):
-                    result = _pack(out.get('result'))
-                else:
-                    result = _pack({'text': runner.describe(out),
-                                    'error': True})
-            finally:
-                STATE['running'] = None
-            STATE['result'] = result
-            return result
-        return {'text': texts.say('error.unknown_tool', id=wid), 'actions': [],
-                'data': {}, 'error': True}
+    result = services.start(wid)
+    refresh()
+    return result
 
 
 def toggle_tool(wid: str, on: bool) -> dict:
-    cfg = Settings.load()
-    cfg.toggle_tool(wid, on)
-    cfg.save()
-    return _read_state()
+    return services.toggle(wid, on)
 
 
 def set_language(language: str) -> dict:
-    cfg = Settings.load()
-    cfg.language = language
-    cfg.save()
-    texts.set_language(language)
-    return _read_state()
+    return services.set_language(language)
+
+
+def preview(wid: str) -> dict:
+    return services.preview(wid)
+
+
+def action(wid: str, key: str) -> dict:
+    return services.action(wid, key)
+
+
+def settings_read() -> dict:
+    return services.settings_read()
+
+
+def settings_set_language(lang: str) -> dict:
+    return services.set_language(lang if lang in ('de', 'en') else 'en')
+
+
+def settings_set_gui(gui: str) -> dict:
+    return services.set_gui(gui)
+
+
+def settings_set_theme(theme: str) -> dict:
+    return services.set_theme(theme)
+
+
+def settings_set_accent(accent: str) -> dict:
+    return services.set_accent(accent)
+
+
+def update_check(force: bool = True) -> dict:
+    return services.update_check(force)
+
+
+def update_install() -> dict:
+    return services.update_install()
+
+
+def settings_tool_add(path: str) -> dict:
+    result = services.add_folder(path)
+    if result.get('ok'):
+        refresh()
+    return result
+
+
+def settings_tool_remove(path: str) -> dict:
+    result = services.remove_by_path(path)
+    refresh()
+    return result
+
+
+def remove_tool(wid: str) -> dict:
+    result = services.remove(wid)
+    refresh()
+    return result
+
+
+def refresh() -> None:
+    win = get_window()
+    if win is None:
+        return
+    try:
+        win.evaluate_js('scrinium.state(' +
+                        json.dumps(services.read_state()).replace('</', '<\\/') + ')')
+    except Exception:
+        LOG.exception('refresh: the window did not take the state')
 
 
 def _pick_folder(win) -> str:
@@ -227,264 +207,6 @@ def choose_tool_folder() -> str:
     if win is None:
         return ''
     return _pick_folder(win)
-
-
-def ui_texts(lang: str) -> dict:
-    """Every text the window and the settings page may show."""
-    texts.set_language(lang)
-    return {k: texts.say(k) for k in texts.all_keys()}
-
-
-def settings_read() -> dict:
-    from . import VERSION
-
-    cfg = Settings.load()
-
-    found = []
-    loaded = core.find_tools()
-    for w in loaded:
-        found.append({'id': w.id, 'name': w.name, 'path': w.folder,
-                      'beta': w.beta, 'on': cfg.tool_is_enabled(w.id)})
-
-    listed = {os.path.normcase(w.folder) for w in loaded}
-    own = []
-    for entry in cfg.own_tools:
-        if not isinstance(entry, dict):
-            continue
-        path = str(entry.get('path') or '')
-        if os.path.normcase(os.path.abspath(path or '.')) in listed:
-            continue
-        own.append(dict(entry))
-
-    return {
-        'language': cfg.language,
-        'theme': cfg.theme,
-        'accent': cfg.accent,
-        'gui': cfg.gui,
-        'version': VERSION,
-        'tools': found,
-        'own_tools': own,
-        'texts': ui_texts(cfg.language),
-    }
-
-
-def settings_set_language(lang: str) -> dict:
-    cfg = Settings.load()
-    cfg.language = lang if lang in ('de', 'en') else 'en'
-    cfg.save()
-    texts.set_language(cfg.language)
-    return _read_state()
-
-
-def settings_set_gui(gui: str) -> dict:
-    from .settings import GUI_MODES
-
-    cfg = Settings.load()
-    value = str(gui or '').strip().lower()
-    cfg.gui = value if value in GUI_MODES else 'modern'
-    cfg.save()
-    return _read_state()
-
-
-def update_check(force: bool = True) -> dict:
-    from . import updater
-
-    cfg = Settings.load()
-    info = dict(updater.check_for_update(config_dir(), force=bool(force)))
-    info['ok'] = not bool(info.get('error'))
-    info['message'] = updater.describe(info, cfg.language)
-    return info
-
-
-def update_install() -> dict:
-    from . import updater
-
-    cfg = Settings.load()
-    info = dict(updater.check_for_update(config_dir(), force=True))
-    lang = cfg.language
-    result = {'ok': False, 'status': 'error', 'restart': False,
-              'message': updater.describe(info, lang), 'info': info}
-    if info.get('error'):
-        return result
-    if not info.get('available'):
-        result.update(ok=True, status='current')
-        return result
-    root = updater.source_root()
-    if root:
-        ok, line = updater.pull_source(root)
-        result.update(ok=ok, status='pulled' if ok else 'pull_failed',
-                      restart=ok, message=line)
-        return result
-    if os.name == 'nt':
-        from .installer import current_install_dir
-
-        applied = updater.apply_update(info, current_install_dir())
-        ok = bool(applied.get('ok'))
-        result.update(ok=ok, status='installed' if ok else 'install_failed',
-                      restart=ok, path=applied.get('path', ''),
-                      message=applied.get('error') or applied.get('path') or '')
-        return result
-    applied = updater.apply_wheel_update(info, config_dir())
-    ok = bool(applied.get('ok'))
-    result.update(ok=ok, status='installed' if ok else 'install_failed',
-                  restart=ok, path=applied.get('path', ''),
-                  message=applied.get('error') or applied.get('path') or '')
-    return result
-
-
-def settings_set_theme(theme: str) -> dict:
-    from .settings import THEMES
-
-    cfg = Settings.load()
-    value = str(theme or '').strip().lower()
-    cfg.theme = value if value in THEMES else 'system'
-    cfg.save()
-    return _read_state()
-
-
-def settings_set_accent(accent: str) -> dict:
-    """An empty accent restores the default palette."""
-    cfg = Settings.load()
-    value = str(accent or '').lower()
-    cfg.accent = value if re.fullmatch(r'#[0-9a-f]{6}', value) else ''
-    cfg.save()
-    return _read_state()
-
-
-def settings_tool_add(path: str) -> dict:
-    cfg = Settings.load()
-    message = cfg.tool_add(path)
-    if message != 'ok':
-        return {'ok': False, 'error': message}
-    cfg.save()
-    core.reload_tools()
-    return {'ok': True, 'own_tools': cfg.own_tools,
-            'tools': _read_state()['tools']}
-
-
-def settings_tool_remove(path: str) -> dict:
-    target = os.path.abspath(str(path or "").strip())
-    install_root = os.path.abspath(tools_dir())
-    inside = os.path.dirname(target) == install_root
-    plan = uninstall_tool(target, "", purge=inside)
-    deleted = apply_delete(plan, inside)
-    core.reload_tools()
-    refresh()
-    state = _read_state()
-    return {'ok': bool(plan.get('listed') or deleted),
-            'deleted': deleted, 'own_tools': plan.get('own_tools', []),
-            'tools': state['tools']}
-
-
-def remove_tool(wid: str) -> dict:
-    target = None
-    for w in core.find_tools():
-        if w.id == wid:
-            target = os.path.abspath(w.folder)
-            break
-    if target is None:
-        return {'ok': False, 'deleted': False, 'tools': _read_state()['tools']}
-
-    install_root = os.path.abspath(tools_dir())
-    inside = os.path.dirname(target) == install_root
-    plan = uninstall_tool(target, wid, purge=inside)
-    deleted = apply_delete(plan, inside)
-
-    core.reload_tools()
-    refresh()
-    state = _read_state()
-    return {'ok': bool(plan.get('listed') or deleted), 'deleted': deleted,
-            'tools': state['tools']}
-
-
-def refresh() -> None:
-    win = get_window()
-    if win is None:
-        return
-    try:
-        win.evaluate_js('scrinium.state(' +
-                        json.dumps(_read_state()).replace('</', '<\\/') + ')')
-    except Exception:
-        LOG.exception('refresh: the window did not take the state')
-
-
-def _count(value, default: int = 0) -> int:
-    try:
-        return max(0, int(value))
-    except (TypeError, ValueError):
-        return default
-
-
-def _preview_out(files: list, checked: int, moved: int, skipped: int,
-                 error: str = '') -> dict:
-    out = {'files': files, 'checked': checked, 'moved': moved,
-           'skipped': skipped}
-    if error:
-        out['error'] = error
-    return out
-
-
-def preview(wid: str) -> dict:
-    for w in core.find_tools():
-        if w.id != wid:
-            continue
-        if not _is_enabled(w):
-            return _preview_out([], 0, 0, 0, texts.say('error.tool_off'))
-        if w.module is None:
-            return _preview_out([], 0, 0, 0)
-        preview_fn = getattr(w.module, 'preview', None)
-        if not callable(preview_fn):
-            return _preview_out([], 0, 0, 0)
-        try:
-            raw = preview_fn()
-        except Exception as exc:
-            LOG.exception('tool %s crashed in preview()', w.id)
-            return _preview_out([], 0, 0, 0, str(exc))
-        if not isinstance(raw, dict):
-            return _preview_out([], 0, 0, 0)
-        files = []
-        for d in (raw.get('files') or []):
-            if not isinstance(d, dict):
-                continue
-            files.append({'name': str(d.get('name', '')),
-                          'target': d.get('target') or '',
-                          'reason': d.get('reason') or '',
-                          'size': d.get('size', 0)})
-        checked = _count(raw.get('checked'), len(files))
-        moved = _count(raw.get('moved'))
-        skipped = _count(raw.get('skipped'))
-        return _preview_out(files[:200], checked, moved, skipped)
-    return _preview_out([], 0, 0, 0)
-
-
-def action(wid: str, key: str) -> dict:
-    with _busy_guard() as held:
-        if not held:
-            return _busy()
-        for w in core.find_tools():
-            if wid and w.id != wid:
-                continue
-            if not _is_enabled(w):
-                return {'text': texts.say('error.tool_off'), 'actions': [],
-                        'data': {}, 'error': True}
-            if w.module is None:
-                continue
-            run_action = getattr(w.module, 'run_action', None)
-            if not callable(run_action):
-                continue
-            kwargs = (runner.call_kwargs(w, w.id)
-                      if runner.takes_kwargs(w, 'run_action') else {})
-            out = runner.call(w, 'run_action', [key], kwargs)
-            if out.get('ok'):
-                result = out.get('result')
-                if isinstance(result, dict):
-                    return _pack(result)
-                return {'text': str(result), 'actions': [], 'data': {},
-                        'error': False}
-            return {'text': runner.describe(out), 'actions': [], 'data': {},
-                    'error': True}
-        return {'text': texts.say('error.unknown_action'), 'actions': [],
-                'data': {}, 'error': True}
 
 
 def open_settings() -> str:
@@ -616,184 +338,46 @@ def choose_tool_package() -> str:
     return str(chosen)
 
 
-def _details(ok: bool, message: str, name: str = '', version: str = '',
-             author: str = '', ident: str = '', source: str = '',
-             warn: bool = False, **extra) -> dict:
-    """What the confirm dialog shows before code is unpacked into the tools dir."""
-    out = {'ok': ok, 'message': message, 'name': name, 'version': version,
-           'author': author, 'id': ident, 'source': source, 'warn': warn}
-    out.update(extra)
-    return out
-
-
 def catalog_details(entry: dict) -> dict:
-    """Name, version, author, id and repo of a catalogue row, before downloading."""
-    from . import catalog
-
-    ident = str(entry.get('id') or '')
-    row = entry if entry.get('repo') else None
-    if row is None:
-        ok, _message, rows = catalog.load()
-        if ok:
-            row = catalog.find(rows, ident)
-    if row is None:
-        return _details(False, 'unknown_tool', ident=ident)
-    return _details(True, 'ok',
-                    name=str(row.get('name') or ident),
-                    version=str(row.get('version') or ''),
-                    author=str(row.get('author') or ''),
-                    ident=ident, source=str(row.get('repo') or ''),
-                    warn=True,
-                    checksum=str(row.get('sha256') or ''),
-                    tag=str(row.get('tag') or ''),
-                    replace=package_installed(ident))
+    return services.catalog_details(entry)
 
 
 def package_details(what) -> dict:
-    """Details for a .tool file, or for a catalogue entry by id."""
-    if isinstance(what, dict):
-        path = str(what.get('file') or '')
-        if path:
-            return file_details(path)
-        return catalog_details(what)
-    return file_details(str(what or ''))
+    return services.package_details(what)
 
 
 def file_details(path: str) -> dict:
-    """Name, version, author, id and source of a .tool file, not unpacked."""
-    from . import package
-
-    ok, message, manifest = package.check(path)
-    if not ok:
-        return _details(False, message, source=os.path.abspath(path))
-    ident = str(manifest.get('id', '')).strip()
-    return _details(True, 'ok',
-                    name=str(manifest.get('name', '') or ident),
-                    version=str(manifest.get('version', '')),
-                    author=str(manifest.get('author', '')),
-                    ident=ident, source=os.path.abspath(path),
-                    warn=True,
-                    replace=package.installed(tools_dir(), ident))
+    return services.file_details(path)
 
 
 def package_installed(ident: str) -> bool:
     from . import package
+    from .settings import tools_dir
 
     return package.installed(tools_dir(), ident)
 
 
 def install_tool_package(path: str, expected_id: str = "",
                          confirm: bool = False) -> dict:
-    """Unpacks a package, refusing to overwrite a tool without confirmation."""
-    from . import package
-
-    ok, _message, manifest = package.check(path)
-    if not ok:
-        return {'ok': False, 'message': _message}
-    ident = str(manifest.get('id', '')).strip()
-    if expected_id and ident != str(expected_id):
-        return {'ok': False, 'message': 'id_mismatch', 'expected': expected_id}
-    if package.installed(tools_dir(), ident) and not confirm:
-        return {'ok': False, 'message': 'already_installed', 'id': ident,
-                'name': str(manifest.get('name', ident)),
-                'version': str(manifest.get('version', '')),
-                'replace': True}
-
-    result = package.install(path, tools_dir())
-    if not result.get('ok'):
-        return dict(result)
-
-    cfg = Settings.load()
-    where = result.get('path') or ''
-    message = cfg.tool_add(where)
-    base = os.path.abspath(tools_dir())
-    if message not in ('ok', 'already_installed'):
-        if where and os.path.dirname(os.path.abspath(where)) == base:
-            shutil.rmtree(where, ignore_errors=True)
-        return {'ok': False, 'message': message, 'path': where}
-    cfg.save()
-    core.reload_tools()
-    out = dict(result)
-    out['tools'] = _read_state()['tools']
+    result = services.install_package(path, expected_id=expected_id,
+                                      confirm=confirm)
     refresh()
-    return out
-
-
-def _catalog_source() -> tuple[bool, str, list[dict]]:
-    """The catalogue online first, else the copy kept on disk."""
-    from . import catalog
-    from .commands.shared import _catalog_rows
-
-    ok, message, rows = _catalog_rows()
-    if not ok:
-        return False, message, []
-    return True, message, rows
-
-
-def _version_of(ident: str) -> str:
-    for tool in _read_state()['tools']:
-        if tool.get('id') == ident:
-            return str(tool.get('version') or '')
-    return ""
+    return result
 
 
 def catalog_read() -> dict:
-    ok, message, rows = _catalog_source()
-    return {'ok': ok, 'message': message, 'entries': _mark_installed(rows)}
-
-
-def _mark_installed(rows: list[dict]) -> list[dict]:
-    """Flags what is installed right now; a row at another version can update."""
-    present = {tool.get('id'): tool for tool in _read_state()['tools']}
-    for row in rows:
-        tool = present.get(row['id'])
-        row['installed'] = tool is not None
-        row['update'] = bool(tool and row.get('version')
-                             and tool.get('version')
-                             and str(tool.get('version')) != row['version'])
-    return rows
+    return services.catalog_read()
 
 
 def catalog_install(ident: str, confirm: bool = False) -> dict:
-    """Installs a catalogue entry; replacing an installed tool needs confirm."""
-    import shutil
-    import tempfile
-
-    from . import catalog
-
-    ok, message, rows = _catalog_source()
-    if not ok:
-        return {'ok': False, 'message': message, 'entries': []}
-
-    entry = next((row for row in rows if row['id'] == ident), None)
-    if entry is None:
-        return {'ok': False, 'message': 'unknown_tool', 'entries': rows}
-
-    folder = tempfile.mkdtemp(prefix='scrinium_catalog_')
-    path = os.path.join(folder, entry['asset'])
-    try:
-        ok, message = catalog.download(entry, path)
-        if not ok:
-            return {'ok': False, 'message': message, 'entries': rows}
-        result = install_tool_package(path, expected_id=entry['id'],
-                                      confirm=bool(confirm))
-    finally:
-        shutil.rmtree(folder, ignore_errors=True)
-
-    result['entries'] = _mark_installed(rows)
+    result = services.catalog_install(ident, confirm=confirm)
+    refresh()
     return result
 
 
 def update_tool(ident: str) -> dict:
-    """Updates one installed tool to the catalogue version and names old -> new."""
-    old = _version_of(ident)
-    result = catalog_install(ident, confirm=True)
-    result['id'] = ident
-    result['old'] = old
-    if result.get('ok'):
-        result['new'] = str(result.get('version') or '')
-        result['text'] = texts.say('settings.catalog_updated', id=ident,
-                                   old=old or '?', new=result['new'] or '?')
+    result = services.update_tool(ident)
+    refresh()
     return result
 
 

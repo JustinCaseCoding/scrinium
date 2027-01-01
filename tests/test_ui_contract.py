@@ -55,10 +55,11 @@ def js_part(name: str) -> str:
 # --------------------------------------------------------------------------
 def test_window_reads_the_keys_python_sends():
     """window.html must not invent keys (sprache vs language)."""
-    bridge = read("scrinium", "bridge.py")
-    m = re.search(r"STATE\[.settings.\] = \{(.*?)\}", bridge, re.S)
-    assert m, "settings structure not found"
-    sent = set(re.findall(r"['\"](\w+)['\"]:", m.group(1)))
+    services = read("scrinium", "services.py")
+    m = re.search(r"def settings_state\(.*?\) -> dict:\n    .*?\n    return \{(.*?)\}",
+                  services, re.S)
+    assert m, "settings state structure not found"
+    sent = set(re.findall(r'"(\w+)":', m.group(1)))
 
     used = set(re.findall(r"settings\.(\w+)", js_part("window.html")))
     from scrinium import texts
@@ -108,8 +109,8 @@ def test_window_does_not_read_the_old_key():
 
 def test_settings_window_reads_the_keys_python_sends():
     """The same for settings.html against settings_read()."""
-    bridge = read("scrinium", "bridge.py")
-    block = bridge[bridge.find("def settings_read"):]
+    services = read("scrinium", "services.py")
+    block = services[services.find("def settings_read"):]
     block = block[:block.find("\ndef ")]
     sent = set(re.findall(r"['\"](\w+)['\"]:", block))
 

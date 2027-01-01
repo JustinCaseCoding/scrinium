@@ -328,7 +328,8 @@ def test_offline_install_uses_cached_package(capsys, sandbox, monkeypatch):
     code, text = call(capsys, ["catalog", "install", "scr_demo"])
     assert code == 0
     assert "cache" in text
-    assert settings_mod.Settings.load().own_tools
+    assert (sandbox["cfg"] / "scrinium" / "tools" / "scr_demo").is_dir()
+    assert settings_mod.Settings.load().own_tools == []
 
 
 def test_pack_accepts_underscored_ids(tmp_path):
@@ -1048,3 +1049,65 @@ def test_reinstall_says_replaced_not_already_installed(capsys, sandbox,
     assert code == 0, text
     assert "replaced demo: 1.0.0 -> 1.0.0" in text
     assert "already installed" not in text
+
+
+def test_run_sees_a_hand_copied_tool(capsys, sandbox):
+    from scrinium import bridge, core, services
+
+    hand = sandbox["cfg"] / "scrinium" / "tools" / "_hand"
+    hand.mkdir(parents=True)
+    (hand / "tool.json").write_text(
+        json.dumps({"id": "hand", "name": "Hand", "version": "1.0.0"}),
+        encoding="utf-8")
+    (hand / "__init__.py").write_text(
+        "NAME = 'Hand'\n\ndef start():\n    return {'text': 'copied'}\n",
+        encoding="utf-8")
+
+    assert [t.id for t in core.find_tools()] == ["hand"]
+    code, text = call(capsys, ["run", "hand"])
+    assert code == 0, text
+    assert "copied" in text
+    assert settings_mod.Settings.load().own_tools == []
+    assert [row["id"] for row in services.own_entries()] == ["hand"]
+    assert [row["id"] for row in bridge.settings_read()["tools"]] == ["hand"]
+
+
+def test_catalog_install_does_not_store_the_tool_in_own_tools(
+        capsys, sandbox, monkeypatch):
+    _fake_catalog(monkeypatch)
+    _keep_package(sandbox)
+    assert call(capsys, ["catalog", "install", "scr_demo"])[0] == 0
+    saved = json.loads((sandbox["cfg"] / "scrinium" / "config.json")
+                       .read_text(encoding="utf-8"))
+    assert saved["own_tools"] == []
+    assert (sandbox["cfg"] / "scrinium" / "tools" / "scr_demo" / "tool.json").is_file()
+
+
+def test_tool_id_comes_from_the_validated_manifest(capsys, sandbox):
+    from scrinium import core, runner
+
+    folder = sandbox["cfg"] / "scrinium" / "tools" / "_renamed"
+    folder.mkdir(parents=True)
+    (folder / "tool.json").write_text(
+        json.dumps({"id": "real_id", "name": "Real", "version": "1.0.0"}),
+        encoding="utf-8")
+    (folder / "__init__.py").write_text(
+        "NAME = 'Real'\n\ndef start():\n    return {'text': 'from manifest'}\n",
+        encoding="utf-8")
+
+    tools = core.find_tools()
+    assert [t.id for t in tools] == ["real_id"]
+    assert runner.load("real_id") is not None
+    assert runner.load("renamed") is not None
+    code, text = call(capsys, ["run", "real_id"])
+    assert code == 0, text
+    assert "from manifest" in text
+
+    bad = sandbox["cfg"] / "scrinium" / "tools" / "odd"
+    bad.mkdir(parents=True)
+    (bad / "tool.json").write_text(
+        json.dumps({"id": "Not An Id!", "name": "Odd", "version": "1.0.0"}),
+        encoding="utf-8")
+    (bad / "__init__.py").write_text("def start():\n    return {}\n",
+                                     encoding="utf-8")
+    assert "odd" in [t.id for t in core.find_tools()]
