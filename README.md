@@ -71,6 +71,7 @@ scrinium/
   scrinium/                <- the frame
     __main__.py            <- entry point, window or console
     core.py                <- finds the tools, knows none of them
+    services.py            <- every decision the window and console share
     bridge.py              <- connection between window and tools
     window.py, window.html <- the classic window
     modern_ui/             <- the Material 3 window (default)
@@ -79,7 +80,8 @@ scrinium/
     catalog.py, package.py <- catalogue, .tool packages
     installer.py, updater.py <- install, update, uninstall
     runner.py, launcher.py <- start a tool, keep the frame alive
-    monitors.py, platform_win.py
+    tool_ui.py, tool_commands.py <- tool ui contract, declared tool commands
+    console_history.py, errorpage.py, icons.py, util.py, platform_win.py
     cli.py, commands/      <- console interface, one module per command
   docs/tool_api.md         <- the tool contract, in full
 ```
