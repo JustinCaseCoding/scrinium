@@ -95,8 +95,11 @@ def test_bridge_update_check_and_install(cfg_home, monkeypatch):
     check = bridge.update_check()
     assert check["ok"] is True and check["available"] is True
     assert "1.1" in check["message"]
+    monkeypatch.setattr(updater, "apply_wheel_update",
+                        lambda info, cfg: {"ok": True, "path": "x.whl", "error": ""})
     install = bridge.update_install()
-    assert install["status"] == "no_source"
+    assert install["ok"] is True and install["status"] == "installed"
+    assert install["restart"] is True
     monkeypatch.setattr(updater, "source_root", lambda: "/tmp/repo")
     monkeypatch.setattr(updater, "pull_source", lambda root: (True, "Fast-forward"))
     install = bridge.update_install()
@@ -109,6 +112,12 @@ def test_bridge_update_check_and_install(cfg_home, monkeypatch):
     install = bridge.update_install()
     assert install["ok"] is True and install["status"] == "installed"
     assert install["restart"] is True
+    monkeypatch.setattr(bridge.os, "name", "posix")
+    monkeypatch.setattr(updater, "apply_wheel_update",
+                        lambda info, cfg: {"ok": False, "path": "", "error": "pip failed"})
+    install = bridge.update_install()
+    assert install["ok"] is False and install["status"] == "install_failed"
+    assert install["restart"] is False
 
 
 def test_settings_show(cfg_home, capsys):

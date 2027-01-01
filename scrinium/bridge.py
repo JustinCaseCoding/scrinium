@@ -257,7 +257,11 @@ def update_install() -> dict:
                       restart=ok, path=applied.get('path', ''),
                       message=applied.get('error') or applied.get('path') or '')
         return result
-    result.update(status='no_source', message=texts.say('update.no_source'), info=info)
+    applied = updater.apply_wheel_update(info, config_dir())
+    ok = bool(applied.get('ok'))
+    result.update(ok=ok, status='installed' if ok else 'install_failed',
+                  restart=ok, path=applied.get('path', ''),
+                  message=applied.get('error') or applied.get('path') or '')
     return result
 
 
