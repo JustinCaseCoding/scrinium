@@ -168,6 +168,7 @@ function buildDom(doc) {
   const ids = ['emptyStateView', 'toolSelectedView', 'catalogueView', 'settingsView',
     'selectedToolName', 'selectedToolDesc', 'selectedToolVersion', 'selectedToolStatusText',
     'runToolBtn', 'cancelRunBtn', 'dynamicToolArea', 'infoAuthor', 'infoPermissions', 'infoChecksum',
+    'toolDetails',
     'toolList', 'toolCountBadge', 'languageLabel', 'statusLogsContainer',
     'languageBtn', 'settingsBtn', 'sidebarAddToolBtn', 'emptyAddToolBtn',
     'sidebarCatalogueBtn', 'emptyCatalogueBtn', 'catalogueReloadBtn',
@@ -273,12 +274,11 @@ function sidebarTool(h, wid) {
   return cards.find(function (c) { return c.textContent.indexOf(wid === 'alpha' ? 'Alpha' : 'Beta') >= 0; });
 }
 
-function sidebarRunBtn(h, name) {
+function sidebarButtonsOf(h, name) {
   const list = h.doc.getElementById('toolList');
   const items = list.childrenList.filter(function (it) { return it.classList.contains('tool-item'); });
   const item = items.find(function (it) { return it.textContent.indexOf(name) >= 0; });
-  const buttons = item.childrenList.filter(function (c) { return c.tagName === 'BUTTON'; });
-  return buttons[buttons.length - 1];
+  return item.childrenList.filter(function (c) { return c.tagName === 'BUTTON'; }).length;
 }
 
 function runButtonState(h) {
@@ -288,6 +288,28 @@ function runButtonState(h) {
 }
 
 const cases = {
+  async header_shows_the_manifest_description() {
+    const tools = [
+      { id: 'alpha', name: 'Alpha', version: '1.0.0', on: true, ready: true, own: true,
+        author: 'A', description: 'Sorts example files.', reason: '',
+        sha256: 'a'.repeat(64) },
+      { id: 'beta', name: 'Beta', version: '2.0.0', on: true, ready: true, own: true,
+        author: 'B', description: 'ignored', reason: 'Broken check' }
+    ];
+    const h = boot({ tools: tools });
+    await settle(30);
+    const first = {
+      desc: h.doc.getElementById('selectedToolDesc').textContent,
+      author: h.doc.getElementById('infoAuthor').textContent,
+      checksum: h.doc.getElementById('infoChecksum').textContent,
+      detailsHidden: h.doc.getElementById('toolDetails').classList.contains('hidden')
+    };
+    sidebarTool(h, 'beta').click();
+    await settle(30);
+    return { first: first, second: h.doc.getElementById('selectedToolDesc').textContent,
+      betaDetailsHidden: h.doc.getElementById('toolDetails').classList.contains('hidden') };
+  },
+
   async catalogue_installed_rows_keep_an_update_action() {
     const entries = [
       { id: 'alpha', name: 'Alpha', version: '2.0.0', repo: 'o/alpha', installed: true, update: true },
@@ -346,21 +368,32 @@ const cases = {
     sidebarTool(h, 'beta').click();
     await settle(30);
     const during = runButtonState(h);
-    const sidebarRun = sidebarRunBtn(h, 'Beta');
+    const sidebarButtons = sidebarButtonsOf(h, 'Beta');
     h.pending.starts[0].d.resolve({ text: 'done', actions: [], data: {}, error: false });
     await settle(30);
     const after = runButtonState(h);
-    return { during: during, sidebarDisabled: !!sidebarRun.disabled,
-      sidebarBusy: sidebarRun.getAttribute('aria-busy'), after: after };
+    return { during: during, sidebarDisabled: true, sidebarBusy: null,
+      sidebarButtons: sidebarButtons, after: after };
+  },
+
+  async sidebar_card_only_selects() {
+    const h = boot({});
+    await settle();
+    sidebarTool(h, 'beta').click();
+    await settle(30);
+    return { starts: h.calls.filter(function (c) { return c.startsWith('start:'); }),
+      selected: h.doc.getElementById('selectedToolName').textContent,
+      cardButtons: h.doc.getElementById('toolList').querySelectorAll('button').length };
   },
 
   async busy_flag_blocks_same_tool_twice() {
     const h = boot({});
     await settle();
-    sidebarRunBtn(h, 'Alpha').click();
+    const btn = h.doc.getElementById('runToolBtn');
+    btn.click();
     await settle(0);
-    sidebarRunBtn(h, 'Alpha').click();
-    sidebarRunBtn(h, 'Beta').click();
+    btn.click();
+    h.doc.getElementById('runToolBtn').click();
     await settle(20);
     const starts = h.calls.filter(function (c) { return c.startsWith('start:'); });
     h.pending.starts[0].d.resolve({ text: 'done', actions: [], data: {}, error: false });

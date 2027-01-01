@@ -49,8 +49,16 @@ def test_busy_state_survives_a_rerender(script):
     assert out["during"]["ariaBusy"] == "true"
     assert out["during"]["title"] == "Running …"
     assert out["sidebarDisabled"] is True
-    assert out["sidebarBusy"] == "true"
     assert out["after"]["disabled"] is False
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_the_sidebar_has_no_play_shortcut(script):
+    """Issue #65: a tool card only selects; the right pane starts the run."""
+    out = run_case("sidebar_card_only_selects", script)
+    assert out["starts"] == []
+    assert out["selected"] == "Beta"
+    assert out["cardButtons"] == 4
 
 
 @pytest.mark.parametrize("script", SCRIPTS)
@@ -126,6 +134,22 @@ def test_a_dark_theme_from_state_paints_dark(script):
 @pytest.mark.parametrize("script", SCRIPTS)
 def test_system_theme_follows_the_operating_system(script):
     assert run_case("theme_system_follows_the_os", script)["dark"] is True
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_the_tool_header_shows_the_manifest_description(script):
+    out = run_case("header_shows_the_manifest_description", script)
+    assert out["first"]["desc"] == "Sorts example files."
+    assert out["first"]["author"] == "A"
+    assert out["second"] == "Broken check"
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_the_checksum_is_the_full_computed_value_inside_the_details(script):
+    out = run_case("header_shows_the_manifest_description", script)
+    assert out["first"]["checksum"] == "a" * 64
+    assert out["first"]["detailsHidden"] is False
+    assert out["betaDetailsHidden"] is True
 
 
 @pytest.mark.parametrize("script", SCRIPTS)

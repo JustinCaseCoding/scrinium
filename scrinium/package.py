@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -95,6 +96,18 @@ def check(path: str) -> tuple[bool, str, dict]:
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", ident):
         return False, "incomplete_manifest", {"field": "id"}
     return True, "ok", manifest
+
+
+def file_checksum(path: str) -> str:
+    """Computed sha256 of a package file as 64 lowercase hex digits, empty on error."""
+    digest = hashlib.sha256()
+    try:
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                digest.update(chunk)
+    except OSError:
+        return ""
+    return digest.hexdigest()
 
 
 def installed(base: str, ident: str) -> bool:

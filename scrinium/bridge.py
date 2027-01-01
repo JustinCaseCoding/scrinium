@@ -20,6 +20,7 @@ from . import tool_ui as ui_contract
 LOG = logging.getLogger(__name__)
 
 _WINDOW = None
+_SETTINGS_WINDOW = None
 
 
 def get_window():
@@ -123,11 +124,15 @@ def cancel_tool() -> dict:
 
 
 def toggle_tool(wid: str, on: bool) -> dict:
-    return services.toggle(wid, on)
+    state = services.toggle(wid, on)
+    refresh()
+    return state
 
 
 def set_language(language: str) -> dict:
-    return services.set_language(language)
+    state = services.set_language(language)
+    refresh()
+    return state
 
 
 def preview(wid: str) -> dict:
@@ -143,19 +148,27 @@ def settings_read() -> dict:
 
 
 def settings_set_language(lang: str) -> dict:
-    return services.set_language(lang if lang in ('de', 'en') else 'en')
+    state = services.set_language(lang if lang in ('de', 'en') else 'en')
+    refresh()
+    return state
 
 
 def settings_set_gui(gui: str) -> dict:
-    return services.set_gui(gui)
+    state = services.set_gui(gui)
+    refresh()
+    return state
 
 
 def settings_set_theme(theme: str) -> dict:
-    return services.set_theme(theme)
+    state = services.set_theme(theme)
+    refresh()
+    return state
 
 
 def settings_set_accent(accent: str) -> dict:
-    return services.set_accent(accent)
+    state = services.set_accent(accent)
+    refresh()
+    return state
 
 
 def update_check(force: bool = True) -> dict:
@@ -219,6 +232,8 @@ def open_settings() -> str:
 
     from .window import _bg_color, bridge_api, round_later, transparent_needed
 
+    global _SETTINGS_WINDOW
+
     title = texts.say('settings.title')
 
     html = _settings_html()
@@ -229,8 +244,20 @@ def open_settings() -> str:
         print(texts.say("bridge.no_window"))
         return ''
 
+    existing = _SETTINGS_WINDOW
+    if existing is not None and existing in list(getattr(webview, 'windows', [])):
+        try:
+            existing.restore()
+        except Exception:
+            LOG.exception('settings: restore failed')
+        try:
+            existing.show()
+        except Exception:
+            LOG.exception('settings: show failed')
+        return 'open'
+
     try:
-        webview.create_window(
+        _SETTINGS_WINDOW = webview.create_window(
             title, html, js_api=bridge_api(),
             width=900, height=820, min_size=(700, 600),
             background_color=_bg_color(), transparent=transparent_needed())
@@ -393,13 +420,19 @@ def close_settings_window() -> str:
     except Exception:
         LOG.exception('close window: webview is not available')
         return ''
-    win = _WINDOW
-    others = [w for w in getattr(webview, 'windows', []) if w is not win]
-    if not others:
+    global _SETTINGS_WINDOW
+
+    target = _SETTINGS_WINDOW
+    if target is None or target not in list(getattr(webview, 'windows', [])):
+        others = [w for w in getattr(webview, 'windows', []) if w is not _WINDOW]
+        target = others[-1] if others else None
+    if target is None:
         return ''
     try:
-        others[-1].destroy()
+        target.destroy()
     except Exception:
         LOG.exception('close window: destroy failed')
         return ''
+    if target is _SETTINGS_WINDOW:
+        _SETTINGS_WINDOW = None
     return 'closed'

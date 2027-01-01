@@ -185,7 +185,7 @@ def manifest(folder) -> dict:
         return {}
     if not isinstance(data, dict):
         return {}
-    return {k: str(data[k]) for k in ("version", "author", "sha256")
+    return {k: str(data[k]) for k in ("version", "author", "sha256", "description")
             if data.get(k)}
 
 
@@ -261,6 +261,8 @@ def read_state() -> dict:
         return path in own or os.path.dirname(path) == root
 
     STATE["tools"] = [dict(manifest(w.folder),
+                           sha256=package.file_checksum(
+                               os.path.join(w.folder, "tool.json")),
                            id=w.id, name=tool_name(w), beta=w.beta,
                            error=w.error,
                            on=cfg.tool_is_enabled(w.id),
@@ -544,6 +546,7 @@ def file_details(path: str) -> dict:
                     author=str(manifest_data.get("author", "")),
                     ident=ident, source=os.path.abspath(path),
                     warn=True,
+                    checksum=package.file_checksum(path),
                     replace=package.installed(tools_dir(), ident))
 
 

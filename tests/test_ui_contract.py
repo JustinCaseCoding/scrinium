@@ -323,6 +323,78 @@ def test_open_settings_opens_a_window(monkeypatch):
         f"wrong window title: {called.get('title')!r}")
 
 
+def test_toggle_and_language_refresh_the_main_window(monkeypatch, tmp_path):
+    """Issue #62: a mutation in settings must push the new state to the window."""
+    from scrinium import bridge
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    seen = []
+
+    class Window:
+        def evaluate_js(self, script):
+            seen.append(script)
+
+    monkeypatch.setattr(bridge, "get_window", lambda: Window())
+    bridge.toggle_tool("demo", False)
+    bridge.settings_set_language("de")
+    bridge.set_language("en")
+    bridge.settings_set_theme("light")
+    bridge.settings_set_accent("#0B57D0")
+    bridge.settings_set_gui("legacy")
+    assert len(seen) == 6, seen
+
+
+def test_open_settings_reuses_one_window_and_closes_by_identity(monkeypatch, tmp_path):
+    """Issue #65: a second click shows the same settings window; close targets it."""
+    import sys as _sys
+    import types
+
+    from scrinium import bridge
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    created = []
+    windows = []
+
+    class CreatedWindow:
+        def __init__(self, *args, **kwargs):
+            self.destroyed = False
+            self.restored = 0
+            self.shown = 0
+            created.append(self)
+            windows.append(self)
+
+        def restore(self):
+            self.restored += 1
+
+        def show(self):
+            self.shown += 1
+
+        def destroy(self):
+            self.destroyed = True
+            windows.remove(self)
+
+    fake = types.ModuleType("webview")
+    fake.create_window = lambda *a, **k: CreatedWindow(*a, **k)
+    fake.windows = windows
+    fake.FileDialog = type("FileDialog", (), {"FOLDER": 20, "OPEN": 10})
+    monkeypatch.setitem(_sys.modules, "webview", fake)
+    monkeypatch.setattr(bridge, "get_window", lambda: object())
+    monkeypatch.setattr(bridge, "_settings_html", lambda: os.path.join(
+        SCRINIUM, "settings.html"))
+    monkeypatch.setattr(bridge, "_SETTINGS_WINDOW", None)
+    try:
+        assert bridge.open_settings() == "open"
+        assert bridge.open_settings() == "open"
+        assert len(created) == 1, "a second settings window was created"
+        assert created[0].restored == 1 and created[0].shown == 1
+        assert bridge.close_settings_window() == "closed"
+        assert created[0].destroyed is True
+        assert bridge.open_settings() == "open"
+        assert len(created) == 2
+    finally:
+        bridge._SETTINGS_WINDOW = None
+
+
 def test_open_settings_says_so_when_the_file_is_missing(monkeypatch, capsys):
     """If settings.html is missing, the log must say so - not stay silent."""
     import sys as _sys
@@ -613,11 +685,15 @@ def test_tool_selection_is_a_button_with_aria_current():
 
 
 def test_tool_card_button_has_no_nested_interactive_controls():
-    """The run button and the status menu sit beside the card, not inside it."""
+    """The sidebar card only selects; no play button sits beside or inside it."""
     for name in ("window.html", "modern_ui/window.html"):
         js = js_part(name)
-        assert "item.appendChild(card);\n      item.appendChild(runBtn);" in js, (
-            f"{name} nests the run button in the selection button")
+        assert "item.appendChild(card);\n      item.appendChild(runBtn);" not in js, (
+            f"{name} still builds a sidebar run button")
+        assert "runBtn" not in js or "runToolBtn" in js, (
+            f"{name} keeps a second run button in the sidebar")
+        assert js.count("start_tool(") == 1, (
+            f"{name} starts a tool from more than one place")
         assert "card.appendChild(pill)" not in js, (
             f"{name} nests the status menu in the selection button")
 
@@ -675,6 +751,44 @@ def test_the_log_is_a_live_region():
         assert 'data-i18n-aria-label="window.status_logs"' in html
 
 
+def _css_classes(css: str) -> set[str]:
+    """Every class selector in a stylesheet, with escapes removed."""
+    found = set()
+    for m in re.finditer(r"\.((?:[A-Za-z0-9_\-\\\[\]\.:])+)", css):
+        name = m.group(1).replace("\\", "")
+        found.add(name)
+        parts = name.split(":")
+        for i in range(1, len(parts)):
+            found.add(":".join(parts[:i]))
+    return found
+
+
+def test_no_class_in_a_page_or_script_is_left_undefined():
+    """Issue #65: a class the CSS subset does not define silently does nothing."""
+    for page in ("window.html", "settings.html"):
+        html = read("scrinium", page)
+        css = html[html.find("<style>"):html.find("</style>")]
+        css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+        defined = _css_classes(css) | _css_classes(read("scrinium", "picker.css"))
+        defined |= {"ico", "tui-error", "preview-count", "preview-counts",
+                    "preview-count-", "preview-more", "preview-error",
+                    "tool-item", "tool-select", "tool-status", "pkg-status-btn",
+                    "theme-pill", "gui-pill", "settings-status", "settings-scrim",
+                    "picker-overlay", "picker-btn", "picker-row", "picker-drive"}
+        used = set()
+        for m in re.finditer(r'(?<![\w-])class="([^"]+)"', html):
+            used.update(m.group(1).split())
+        script = js_part("scrinium/" + page)
+        for m in re.finditer(r"(?:class|className)\s*=\s*'([^']+)'", script):
+            used.update(m.group(1).split())
+        for m in re.finditer(r"className\s*=\s*'([^']+)'\s*\+", script):
+            used.update(m.group(1).split())
+        for m in re.finditer(r"classList\.(?:add|remove|toggle|contains)\('([^']+)'", script):
+            used.add(m.group(1))
+        missing = sorted(c for c in used if c not in defined)
+        assert not missing, f"{page} uses undefined classes: {missing}"
+
+
 def test_no_text_below_13_px_in_the_stylesheets():
     offenders = []
     files = ("scrinium/window.html", "scrinium/settings.html",
@@ -691,6 +805,21 @@ def test_no_text_below_13_px_in_the_stylesheets():
                 line = css[:decl.start()].count("\n") + 1
                 offenders.append(f"{rel}:{line}  {decl.group(0)}")
     assert not offenders, "text below 13 px:\n  " + "\n  ".join(offenders)
+
+
+def test_pages_start_in_english_and_avoid_raw_keys_before_state():
+    """Issue #65: no German flash and no raw key text before the first state."""
+    for name in ("window.html", "settings.html", "modern_ui/window.html"):
+        html = read("scrinium", name)
+        assert '<html lang="en">' in html, f"{name} starts without a document language"
+    for name in ("window.js", "modern_ui/window.js", "settings.js"):
+        script = js_part(name)
+        assert "return t[key] || key;" not in script, (
+            f"{name} shows the raw key until the first state arrives")
+        assert "window.alert" not in script and "\nalert(" not in script, (
+            f"{name} presents errors through a native alert")
+        assert "scrinium_lang" in script, (
+            f"{name} does not remember the language for the next paint")
 
 
 def test_the_window_follows_the_system_theme_by_default():

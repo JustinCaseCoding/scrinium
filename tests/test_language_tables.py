@@ -72,14 +72,26 @@ def test_no_display_text_carries_emoji(tables):
 def test_reviewed_wording_is_plain(tables):
     """Section 5 of issue #67: understandable names instead of jargon."""
     en = tables["en"]
-    assert en["window.offline_badge"] == "Runtime: Local Sandbox"
+    assert en["window.offline_badge"] == "Runs locally with your user rights"
     assert "Activity log" in en["window.status_logs"]
     assert en["window.tool_details"] == "Package info and safety"
-    assert "Local sandbox" in en["tool.sandbox_local"]
     assert "checksum" in en["tool.checksum"].lower()
     assert "&" not in en["window.tool_details"]
     assert "-" not in en["window.tool_details"]
-    assert tables["de"]["window.offline_badge"] == "Laufzeit: Lokale Sandbox"
+    assert tables["de"]["window.offline_badge"] == "Läuft lokal mit deinen Benutzerrechten"
+
+
+def test_no_text_claims_a_local_sandbox(tables):
+    """Issue #60: tools run with the full rights of the user, there is no sandbox."""
+    for code, table in tables.items():
+        for key, value in table.items():
+            assert "sandbox" not in value.lower(), f"{code}:{key} still says sandbox: {value}"
+            assert "lokale sandbox" not in value.lower()
+    for code, table in tables.items():
+        assert "user rights" in table["tool.runs_with_user_rights"].lower() or \
+            "benutzerrechte" in table["tool.runs_with_user_rights"].lower()
+        assert "user rights" in table["settings.trust"].lower() or \
+            "benutzerrechte" in table["settings.trust"].lower()
 
 
 def test_a_tool_merges_its_own_tables(tmp_path):

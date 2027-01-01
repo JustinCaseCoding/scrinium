@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -334,6 +334,22 @@ html.dark select option {
 .pkg-uninstall-btn:hover::after { opacity: 0.08; }
 
 
+/* utilities the precompiled sheet never defined */
+.whitespace-nowrap { white-space: nowrap; }
+.text-label-sm { font-size: 13px; line-height: 18px; letter-spacing: 0.4px; font-weight: 500; }
+.selection\:bg-light-primary-container::selection { background-color: #D5E3FF; }
+html.dark .dark\:selection\:bg-dark-primary-container::selection { background-color: #2A4870; }
+.focus-visible\:outline:focus-visible { outline-style: solid; }
+.focus-visible\:outline-2:focus-visible { outline-width: 2px; }
+.focus-visible\:outline-light-primary:focus-visible { outline-color: #44608A; }
+.focus-visible\:outline-offset-2:focus-visible { outline-offset: 2px; }
+html.dark .dark\:focus-visible\:outline-dark-primary:focus-visible { outline-color: #A8C7FA; }
+.disabled\:opacity-40:disabled { opacity: 0.4; }
+.disabled\:cursor-not-allowed:disabled { cursor: not-allowed; }
+.hover\:opacity-90:hover { opacity: 0.9; }
+.hover\:bg-light-surface-container-highest:hover { background-color: #E5E1EB; }
+html.dark .dark\:hover\:bg-dark-surface-container-highest:hover { background-color: #36343B; }
+
 /* extra utilities the stylesheet lacks - the menu was invisible */
 .fixed { position: fixed; }
 .relative { position: relative; }
@@ -382,6 +398,14 @@ html.dark button.gui-pill[aria-pressed="true"] { background-color: #A8C7FA; colo
 }
 html.dark .update-notes { background-color: #2B2930; color: #E6E1E5; }
 
+/* confirmation dialog and status line */
+.inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+.settings-scrim { position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, .32); }
+.justify-end { justify-content: flex-end; }
+.border-light-error { border-color: #894F49; }
+html.dark .dark\:border-dark-error { border-color: #FFB4AB; }
+.settings-status { padding-top: 4px; padding-bottom: 4px; margin: 0; }
+
 /* rounded window corners: the page stays transparent, the content rounds itself */
 html, body { background: transparent !important; }
 body > div:first-child { border-radius: 16px; }
@@ -396,7 +420,7 @@ body > div:first-child { border-radius: 16px; }
         <h1 data-design-text-token="headline-md" data-i18n="settings.title" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"></h1>
       </div>
 
-      <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest">
+      <button id="settingsCloseBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest">
         <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
         <span data-design-text-token="label-lg" data-i18n="settings.back"></span>
       </button>
@@ -498,8 +522,8 @@ body > div:first-child { border-radius: 16px; }
           </div>
 
           <!-- Subtle Trust & Offline Note -->
-          <div class="flex items-center gap-gutter-sm px-gutter-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            <svg class="ico text-[18px] text-light-primary dark:text-dark-primary shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <div class="flex items-start gap-gutter-sm px-gutter-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <svg class="ico text-[18px] text-light-primary dark:text-dark-primary shrink-0" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
             <p data-design-text-token="body-md" data-i18n="settings.trust" class="font-body text-body-md"></p>
           </div>
         </section>

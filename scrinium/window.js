@@ -14,11 +14,8 @@
     light_mode: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
     offline_bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
     picture_as_pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15h6M9 11h6"/>',
-    play_arrow: '<polygon points="6 4 20 12 6 20 6 4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
-    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
     translate: '<path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>',
-    verified_user: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
     folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
     undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>'
   };
@@ -46,6 +43,14 @@
     document.documentElement.classList.toggle('dark', isDark);
   }
   applyTheme(storedTheme());
+  (function () {
+    try {
+      var saved = localStorage.getItem('scrinium_lang');
+      if (saved === 'de' || saved === 'en') document.documentElement.lang = saved;
+    } catch (e) {
+      // no storage for file urls
+    }
+  })();
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'scrinium_theme') applyTheme(ev.newValue);
   });
@@ -98,7 +103,7 @@
   function txt(k) {
     var t = STATE.texts || {};
     var key = ALIASES[k] || k;
-    return t[key] || key;
+    return t[key] || '';
   }
 
   function ready() {
@@ -153,6 +158,11 @@
 
   function applyStaticLabels() {
     document.documentElement.lang = lang();
+    try {
+      localStorage.setItem('scrinium_lang', lang());
+    } catch (e) {
+      // no storage for file urls, the state read keeps the language
+    }
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var k = el.getAttribute('data-i18n');
       if (k) el.textContent = txt(k);
@@ -163,16 +173,6 @@
     });
     var lbl = document.getElementById('languageLabel');
     if (lbl) lbl.textContent = lang() === 'en' ? 'English' : 'Deutsch';
-  }
-
-  function iconButton(name, label) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.title = label;
-    b.setAttribute('aria-label', label);
-    b.className = 'w-7 h-7 shrink-0 rounded-md inline-flex items-center justify-center cursor-pointer text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest';
-    b.innerHTML = iconSvg(name, 'text-[16px]');
-    return b;
   }
 
   function runTool(t) {
@@ -297,16 +297,6 @@
       left.appendChild(title);
       top.appendChild(left);
 
-      var runBtn = iconButton('play_arrow', txt('runTool'));
-      runBtn.disabled = RUNNING;
-      if (RUNNING) runBtn.setAttribute('aria-busy', 'true');
-      runBtn.onclick = function (e) {
-        e.stopPropagation();
-        if (e && e.preventDefault) e.preventDefault();
-        runTool(t);
-      };
-      if (RUNNING && CANCEL_SENT) runBtn.setAttribute('aria-busy', 'true');
-
       var pill = document.createElement('button');
       pill.type = 'button';
       var status = t.on ? txt('active') : txt('disabled');
@@ -345,7 +335,6 @@
         card.appendChild(sub);
       }
       item.appendChild(card);
-      item.appendChild(runBtn);
       list.appendChild(item);
     });
   }
@@ -376,7 +365,7 @@
     var statusEl = document.getElementById('selectedToolStatusBadge');
     var runBtn = document.getElementById('runToolBtn');
     if (nameEl) nameEl.textContent = tool.name || tool.id;
-    if (descEl) descEl.textContent = tool.reason || '';
+    if (descEl) descEl.textContent = tool.reason || tool.description || '';
     if (verEl) verEl.textContent = tool.version || (tool.beta ? 'beta' : '—');
     var statusTxt = document.getElementById('selectedToolStatusText');
     if (statusTxt) statusTxt.textContent = tool.on ? txt('active') : txt('disabled');
@@ -396,9 +385,9 @@
     var infoAuthor = document.getElementById('infoAuthor');
     var infoPerm = document.getElementById('infoPermissions');
     var infoSum = document.getElementById('infoChecksum');
-    if (infoAuthor) infoAuthor.textContent = tool.autor || tool.author || '—';
+    if (infoAuthor) infoAuthor.textContent = tool.author || '—';
     if (infoPerm) infoPerm.textContent = tool.ready ? 'OK' : (tool.reason || '—');
-    if (infoSum) infoSum.textContent = tool.sha256 ? tool.sha256.slice(0, 16) : '—';
+    if (infoSum) infoSum.textContent = tool.sha256 || '—';
     // rows without real data would only show a dash
     document.querySelectorAll('#toolSelectedView dl > dt').forEach(function (dt) {
       var dd = dt.nextElementSibling;
@@ -410,6 +399,8 @@
         dd.classList.remove('hidden');
       }
     });
+    var details = document.getElementById('toolDetails');
+    if (details) details.classList.toggle('hidden', !tool.sha256);
 
     var cancelBtn = document.getElementById('cancelRunBtn');
     if (cancelBtn) {
@@ -659,7 +650,8 @@
 
   function pkgText(code) {
     if (!code) return '';
-    return txt('error.package.' + code);
+    var text = txt('error.package.' + code);
+    return text || String(code);
   }
 
   function renderCatalogue(data) {
