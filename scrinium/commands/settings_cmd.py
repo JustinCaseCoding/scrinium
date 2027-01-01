@@ -10,7 +10,7 @@ from .. import settings as settings_mod
 
 from ..i18n import t
 from .output import err_out, out, table
-from .shared import (EDITABLE, GUIS, LANGUAGE_WORDS, OWN_COMMAND, THEMES,
+from .shared import (EDITABLE, GUIS, CONSOLE_STARTS, LANGUAGE_WORDS, OWN_COMMAND, THEMES,
                      _FIELD_ALIAS, _coerce, _summary)
 
 
@@ -22,6 +22,28 @@ def _print_settings(cfg) -> None:
     table([[t("table.head.setting"), t("table.head.value")]] + rows, gap=4)
     out()
     out(t("console.file_entry", path=settings_mod.config_path()))
+
+
+def _transfer(cfg, action: str, words: list[str]) -> int:
+    """`scrinium settings export [file]` and `import [file]` as .toolcfg."""
+    from .. import toolcfg
+
+    path = words[0] if words else toolcfg.default_path()
+    if action == "export":
+        result = toolcfg.export_to(path)
+    else:
+        result = toolcfg.import_from(path)
+    if not result.get("ok"):
+        err_out(result.get("message") or "failed")
+        return 1
+    if action == "export":
+        out(t("console.toolcfg_exported", path=result.get("path", ""),
+              count=result.get("settings", 0)))
+    else:
+        out(t("console.toolcfg_imported", path=result.get("path", ""),
+              count=len(result.get("applied") or [])))
+        i18n.set_lang(settings_mod.Settings.load().language)
+    return 0
 
 
 def settings_main(argv: list[str]) -> int:
@@ -39,6 +61,9 @@ def settings_main(argv: list[str]) -> int:
 
     if words and words[0] in ("show", "list"):
         words = words[1:]
+
+    if words and words[0] in ("export", "import"):
+        return _transfer(cfg, words[0], words[1:])
 
     changed = False
     if words:
@@ -83,7 +108,13 @@ def settings_main(argv: list[str]) -> int:
                 err_out(t("console.gui_choices", choices=" or ".join(GUIS),
                               value=value))
                 return 2
+            if key == "console_on_start" and value.strip().lower() not in CONSOLE_STARTS:
+                err_out(t("console.start_choices", choices=" or ".join(CONSOLE_STARTS),
+                              value=value))
+                return 2
             if key == "gui":
+                value = value.strip().lower()
+            if key == "console_on_start":
                 value = value.strip().lower()
             if key == "language":
                 code = LANGUAGE_WORDS.get(value.strip().lower())

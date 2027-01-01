@@ -12,10 +12,15 @@ EDITABLE = {
     "language": str,
     "theme": str,
     "gui": str,
+    "console_on_start": str,
+    "console_width": int,
+    "console_collapsed": bool,
+    "simple_view": bool,
 }
 
 THEMES = ("system", "dark", "light")
 GUIS = ("modern", "legacy")
+CONSOLE_STARTS = ("on", "off", "last")
 
 LANGUAGE_WORDS = {
     "de": "de", "german": "de", "deutsch": "de",
@@ -56,6 +61,11 @@ def _summary(cfg) -> dict:
         "language": cfg.language,
         "theme": cfg.theme,
         "gui": cfg.gui,
+        "dry_run": bool(cfg.dry_run),
+        "console_on_start": cfg.console_on_start,
+        "console_width": int(cfg.console_width or 0),
+        "console_collapsed": bool(cfg.console_collapsed),
+        "simple_view": bool(cfg.simple_view),
         "tools": [
             {
                 "id": _tool_id(entry),
