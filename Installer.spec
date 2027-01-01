@@ -37,7 +37,7 @@ a = Analysis(
     pathex=[PROJECT],
     binaries=[(PAYLOAD, ".")],           # the app ships inside the installer
     datas=[],
-    hiddenimports=["scrinium", "scrinium.config", "scrinium.platform_win",
+    hiddenimports=["scrinium", "scrinium.settings", "scrinium.platform_win",
                    "scrinium.updater", "scrinium.installer"],
     hookspath=[],
     runtime_hooks=[],

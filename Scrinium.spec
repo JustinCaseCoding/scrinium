@@ -105,6 +105,14 @@ a = Analysis(
     hiddenimports=[
         "webview", "webview.platforms.winforms",
         "clr", "pythonnet", "clr_loader", "bottle",
+        # the package imports these only inside functions (tool runner,
+        # updater, catalogue, packages); pyinstaller misses them otherwise and
+        # the frozen exe dies on ImportError as soon as a tool runs
+        "argparse", "ast", "contextlib", "dataclasses", "datetime", "glob",
+        "hashlib", "importlib.util", "inspect", "logging", "math", "shutil",
+        "struct", "subprocess", "tempfile", "threading", "traceback",
+        "urllib.error", "urllib.parse", "urllib.request", "winreg", "zipfile",
+        "zlib",
     ],
     hookspath=[],
     runtime_hooks=[],
