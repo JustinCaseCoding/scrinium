@@ -54,3 +54,38 @@ def test_no_page_writes_data_into_innerhtml():
         js = read("scrinium", name)
         assert "innerHTML" not in js.replace("innerHTML = ''", ""), (
             f"{name} still parses markup from data")
+
+
+def test_no_page_carries_inline_scripts():
+    """Every script comes from a file, so script-src 'self' is enough."""
+    for name in PAGES:
+        html = read("scrinium", name)
+        blocks = re.findall(r"<script\b([^>]*)>", html)
+        assert blocks, f"{name} loads no script at all"
+        for attrs in blocks:
+            assert re.search(r'\bsrc="[^"]+"', attrs), (
+                f"{name} has an inline script: <script{attrs}>")
+        assert "onclick=" not in html and "onload=" not in html, (
+            f"{name} has an inline event handler a policy would block")
+
+
+def test_every_page_has_a_strict_script_policy():
+    for name in PAGES:
+        html = read("scrinium", name)
+        m = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', html)
+        assert m, f"{name} has no Content-Security-Policy meta tag"
+        policy = dict(
+            part.strip().split(" ", 1) for part in m.group(1).split(";") if part.strip())
+        assert policy["default-src"] == "'self'", policy
+        assert policy["script-src"] == "'self'", (
+            f"{name} lets scripts come from anywhere but the files")
+        assert "unsafe-inline" not in policy["script-src"]
+        assert "unsafe-eval" not in policy["script-src"]
+        assert policy["object-src"] == "'none'"
+        assert policy["connect-src"] == "'none'"
+        assert policy["base-uri"] == "'none'"
+    # the policy must come before the first script or it is not enforced
+    for name in PAGES:
+        html = read("scrinium", name)
+        assert html.index("Content-Security-Policy") < html.index("<script"), (
+            f"{name} runs a script before the policy is in effect")

@@ -39,9 +39,9 @@ assets = os.path.join(PROJECT, "assets")
 asset_datas = [(assets, "assets")] if os.path.isdir(assets) else []
 
 # every static file the pages load must ship inside the exe next to the html:
-# window.html, settings.html and the picker script/style both of them link
+# window.html, settings.html and the scripts/styles both of them link
 ui_files = ("window.html", "settings.html", "picker.css", "picker.js",
-            "tool_ui.css", "tool_ui.js")
+            "tool_ui.css", "tool_ui.js", "win32.js", "window.js", "settings.js")
 html_datas = [
     (os.path.join(PROJECT, "scrinium", name), "scrinium")
     for name in ui_files
@@ -49,7 +49,8 @@ html_datas = [
 ]
 
 modern_ui_files = ("window.html", "theme.js", "scrinium.png", "tool_ui.css",
-                   "picker.css", "picker.js", "tool_ui.js")
+                   "picker.css", "picker.js", "tool_ui.js", "win32.js",
+                   "window.js")
 modern_datas = [
     (os.path.join(PROJECT, "scrinium", "modern_ui", name), "scrinium/modern_ui")
     for name in modern_ui_files

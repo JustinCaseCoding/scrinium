@@ -197,14 +197,16 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
         "settings.html does not land in the data - open_settings() returns "
         "'' silently in the exe")
 
-    for name in ("picker.css", "picker.js", "tool_ui.css", "tool_ui.js"):
+    for name in ("picker.css", "picker.js", "tool_ui.css", "tool_ui.js",
+                 "win32.js", "window.js", "settings.js"):
         assert os.path.normcase(os.path.join(SCRINIUM, name)) in sources, (
             f"{name} is linked by both pages but not bundled - "
             "add tool dies with ScriniumPicker undefined in the exe")
 
     modern = os.path.join(SCRINIUM, "modern_ui")
     for name in ("window.html", "theme.js", "scrinium.png", "tool_ui.css",
-                 "picker.css", "picker.js", "tool_ui.js"):
+                 "picker.css", "picker.js", "tool_ui.js", "win32.js",
+                 "window.js"):
         assert os.path.normcase(os.path.join(modern, name)) in sources, (
             f"modern_ui/{name} is not bundled - the material gui breaks in the exe")
 
