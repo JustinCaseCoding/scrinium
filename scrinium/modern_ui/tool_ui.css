@@ -125,6 +125,7 @@ button:active:not(:disabled) { transform: scale(.98); }
 .scrinium-menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .scrinium-menu-check { width: 20px; height: 20px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--md-primary); }
 .scrinium-menu-check:empty { visibility: hidden; }
+.scrinium-menu-tick { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .scrinium-menu > button:focus-visible { outline-offset: -2px; }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
 
@@ -282,7 +283,7 @@ html.dark .dark\:selection\:bg-dark-primary-container::selection { background-co
 .text-title-md { font-size: 14px; line-height: 20px; letter-spacing: .1px; font-weight: 500; }
 .text-body-md { font-size: 14px; line-height: 20px; letter-spacing: .15px; font-weight: 400; }
 .text-label-lg { font-size: 14px; line-height: 20px; letter-spacing: .1px; font-weight: 500; }
-.text-label-md { font-size: 13px; line-height: 16px; letter-spacing: .3px; font-weight: 500; }
+.text-label-md { font-size: 13px; line-height: 18px; letter-spacing: .3px; font-weight: 500; }
 .text-label-sm { font-size: 13px; line-height: 16px; letter-spacing: .3px; font-weight: 400; }
 .text-mono-md { font-size: 13px; line-height: 18px; }
 .transition-colors { transition: color var(--md-motion), background-color var(--md-motion), border-color var(--md-motion); }

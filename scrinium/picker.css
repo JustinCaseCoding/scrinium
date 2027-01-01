@@ -1,15 +1,25 @@
 /* the package picker: own rules, so it never depends on a utility that may not exist */
 
-.picker-overlay {
+/* a real dialog element: the browser keeps the focus inside and closes it on Escape */
+dialog.picker-overlay {
   position: fixed;
   inset: 0;
   z-index: 120;
-  display: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, .55);
+  color: #333139;
+}
+dialog.picker-overlay[open] {
+  display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, .55);
 }
-.picker-overlay.open { display: flex; }
 
 .picker-card {
   position: relative;
@@ -39,7 +49,7 @@ html.dark .picker-card::after { box-shadow: inset 0 0 0 1px #49454F; }
 
 .picker-head { padding: 24px 24px 16px; border-bottom: 1px solid #B4B0BA; }
 html.dark .picker-head { border-bottom-color: #49454F; }
-.picker-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+.picker-title { margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; }
 .picker-hint { margin: 8px 0 0; font-size: 14px; line-height: 20px; color: #605E67; }
 html.dark .picker-hint { color: #CAC4D0; }
 
@@ -57,8 +67,8 @@ html.dark .picker-bar { border-bottom-color: #49454F; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
-  letter-spacing: .4px;
+  font-size: 13px;
+  letter-spacing: .2px;
   color: #605E67;
 }
 html.dark .picker-path { color: #CAC4D0; }
@@ -69,7 +79,7 @@ html.dark .picker-path { color: #CAC4D0; }
   justify-content: center;
   gap: 6px;
   flex-shrink: 0;
-  height: 36px;
+  min-height: 48px;
   padding: 0 16px;
   border-radius: 9999px;
   font-size: 14px;
@@ -99,6 +109,7 @@ html.dark .picker-row:focus-visible { outline-color: #A8C7FA; }
   align-items: center;
   gap: 16px;
   width: 100%;
+  min-height: 56px;
   padding: 10px 24px;
   border: 0;
   border-radius: 12px;
@@ -114,10 +125,20 @@ html.dark .picker-row:hover { background: #2B2930; }
 .picker-row.on { background: #E4DEEA; box-shadow: inset 0 0 0 1px #44608A; }
 html.dark .picker-row.on { background: #36343B; box-shadow: inset 0 0 0 1px #A8C7FA; }
 
-.picker-glyph { flex-shrink: 0; width: 20px; text-align: center; color: #605E67; }
+.picker-glyph {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: #605E67;
+}
 html.dark .picker-glyph { color: #CAC4D0; }
 .picker-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.picker-size { flex-shrink: 0; font-size: 12px; color: #605E67; }
+.picker-size { flex-shrink: 0; font-size: 13px; color: #605E67; }
 html.dark .picker-size { color: #CAC4D0; }
 
 .picker-foot {
@@ -134,15 +155,15 @@ html.dark .picker-foot { border-top-color: #49454F; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
-  letter-spacing: .4px;
+  font-size: 13px;
+  letter-spacing: .2px;
   color: #605E67;
 }
 html.dark .picker-note { color: #CAC4D0; }
 .picker-note.bad { color: #894F49; }
 html.dark .picker-note.bad { color: #FFB4AB; }
 .picker-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.picker-actions .picker-btn { height: 44px; padding: 0 20px; }
+.picker-actions .picker-btn { min-height: 48px; padding: 0 20px; }
 
 .picker-go {
   background: #44608A;

@@ -38,24 +38,24 @@ body > div:first-child { border-radius: 16px; }
 .count-badge { min-width: 24px; padding: 1px 8px; border-radius: 999px; background: var(--md-surface-container-highest); font-size: 13px; font-weight: 600; text-align: center; }
 
 #toolList { flex: 1; gap: 4px; padding: 2px; }
-#toolList > div { flex-shrink: 0; padding: 10px 8px; border: 0; border-radius: 20px; background: transparent; }
-#toolList > div:hover { background: var(--md-surface-container-high); }
-#toolList > div.border-light-primary { background: var(--md-primary-container); color: var(--md-on-primary-container); }
-#toolList > div.border-light-primary span, #toolList > div.border-light-primary .ico, #toolList > div.border-light-primary div { color: var(--md-on-primary-container); }
-#toolList > div > div:first-child > div:first-child { flex: 1; }
-#toolList > div > div:first-child > div:first-child > .ico { width: 40px; height: 40px; padding: 10px; border-radius: 50%; background: var(--md-surface-container-highest); }
-#toolList > div.border-light-primary > div:first-child > div:first-child > .ico { background: var(--md-primary); color: var(--md-on-primary); }
-#toolList button.w-7 { width: 48px; height: 48px; border-radius: 50%; }
-#toolList > div:not(:hover):not(:focus-within):not(.border-light-primary) button.w-7 { width: 0; opacity: 0; }
-#toolList button.rounded-full { min-height: 48px; padding: 0 12px; border: 1px solid var(--md-outline-variant); background: transparent; color: var(--md-on-surface-variant); }
+#toolList > .tool-item { position: relative; flex-shrink: 0; border-radius: 20px; background: transparent; }
+#toolList > .tool-item:hover { background: var(--md-surface-container-high); }
+#toolList > .tool-item.is-active { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+#toolList > .tool-item.is-active span, #toolList > .tool-item.is-active .ico { color: var(--md-on-primary-container); }
+#toolList .tool-select { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; min-height: 48px; padding: 10px 64px 10px 8px; border: 0; border-radius: 20px; background: transparent; color: inherit; text-align: left; }
+#toolList .tool-select > span:first-child { flex-wrap: wrap; }
+#toolList .tool-select > span:first-child > span:first-child { flex: 1 1 100%; }
+#toolList .tool-select > span:first-child > span:first-child > .ico { width: 40px; height: 40px; padding: 10px; border-radius: 50%; background: var(--md-surface-container-highest); }
+#toolList > .tool-item.is-active .tool-select > span:first-child > span:first-child > .ico { background: var(--md-primary); color: var(--md-on-primary); }
+#toolList .tool-select > .mt-0\.5 { padding: 4px 0 0 48px; }
+#toolList .tool-select > span:first-child > span:last-child { margin-left: auto; }
+#toolList button.w-7 { position: absolute; top: 10px; right: 8px; width: 48px; height: 48px; border-radius: 50%; }
+#toolList .tool-item:not(:hover):not(:focus-within):not(.is-active) button.w-7 { width: 0; opacity: 0; pointer-events: none; }
+#toolList button.rounded-full { position: absolute; top: 10px; right: 52px; min-height: 48px; padding: 0 12px; border: 1px solid var(--md-outline-variant); background: transparent; color: var(--md-on-surface-variant); }
 #toolList button.rounded-full > span:first-child { display: none; }
 #toolList button.rounded-full.bg-light-success-container { display: inline-flex; justify-content: center; width: 48px; min-height: 48px; padding: 0; border: 0; color: inherit; }
 #toolList button.rounded-full.bg-light-success-container::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: 0 -6px currentColor, 0 6px currentColor; }
 #toolList button.bg-light-success-container > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#toolList > div > div:first-child { flex-wrap: wrap; }
-#toolList > div > div:first-child > div:first-child { flex: 1 1 100%; }
-#toolList > div > div:first-child > div:last-child { margin-left: auto; }
-#toolList > div > .mt-0\.5 { padding: 4px 8px 0 48px; }
 
 .stage { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px; }
 .display { font-size: 40px; line-height: 46px; font-weight: 700; letter-spacing: -.8px; }
@@ -129,7 +129,7 @@ button.gui-pill:active { transform: scale(.985); }
 button.gui-pill[aria-pressed="true"] { background-color: var(--md-primary-container) !important; color: var(--md-on-primary-container) !important; box-shadow: inset 0 0 0 3px var(--md-primary); }
 .update-card { flex-direction: column; align-items: stretch; gap: 8px; border-radius: 24px; }
 .update-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.update-notes { max-height: 160px; overflow-y: auto; white-space: pre-wrap; margin: 0; padding: 12px; border-radius: 16px; background: var(--md-surface-container-low); color: var(--md-on-surface); font: 12px/18px var(--md-font-mono); }
+.update-notes { max-height: 160px; overflow-y: auto; white-space: pre-wrap; margin: 0; padding: 12px; border-radius: 16px; background: var(--md-surface-container-low); color: var(--md-on-surface); font: 13px/18px var(--md-font-mono); }
 button.theme-pill { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px 8px 12px; border-radius: 24px; background-color: var(--md-surface-container-low) !important; color: var(--md-on-surface) !important; font-size: 14px; font-weight: 600; }
 button.theme-pill:hover { transform: translateY(-1px); }
 button.theme-pill:active { transform: scale(.985); }
@@ -185,6 +185,9 @@ button.accent-dot:active { transform: scale(.95); }
 #settingsView .page { width: 100%; }
 .tile-list > div:hover { background: var(--md-surface-container-highest); }
 
+/* below 13 px nothing is readable for the people this window is built for */
+#toolList .text-label-md, #toolList .text-label-md * { font-size: 13px; line-height: 18px; }
+
 @media (max-width: 1023px) {
   .library { width: 224px; }
   .stage { padding: 12px; }
@@ -236,7 +239,7 @@ button.accent-dot:active { transform: scale(.95); }
         <h2 data-design-text-token="label-lg" data-i18n="window.tools" class="text-label-lg"></h2>
         <span id="toolCountBadge" data-design-text-token="label-md" class="count-badge tabular-nums">0</span>
       </div>
-      <nav id="toolList" data-i18n-aria-label="window.installed_tools" class="flex flex-col overflow-y-auto min-h-0"></nav>
+      <nav id="toolList" role="list" data-i18n-aria-label="window.installed_tools" class="flex flex-col overflow-y-auto min-h-0"></nav>
     </aside>
 
     <main class="stage">
@@ -320,7 +323,7 @@ button.accent-dot:active { transform: scale(.95); }
                 <span data-design-text-token="label-lg" data-i18n="window.status_logs" class="text-label-lg"></span>
                 <span data-design-text-token="label-md" data-i18n="tool.scope_local" class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
               </div>
-              <div id="statusLogsContainer" class="overflow-y-auto font-mono text-mono-md tabular-nums"></div>
+              <div id="statusLogsContainer" role="log" aria-live="polite" data-i18n-aria-label="window.status_logs" class="overflow-y-auto font-mono text-mono-md tabular-nums"></div>
             </div>
           </article>
         </aside>
@@ -644,56 +647,6 @@ button.accent-dot:active { transform: scale(.95); }
     }
   }
 
-  var MENU = null;
-
-  function closeMenu() {
-    if (MENU && MENU.parentNode) MENU.parentNode.removeChild(MENU);
-    MENU = null;
-  }
-
-  function openMenu(anchor, items, current, choose) {
-    closeMenu();
-    var menu = document.createElement('div');
-    menu.className = 'scrinium-menu';
-    menu.setAttribute('role', 'menu');
-    items.forEach(function (e) {
-      var selected = e.value === current;
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'scrinium-menu-item' + (selected ? ' is-selected' : '') + (e.danger ? ' is-danger' : '');
-      b.setAttribute('role', 'menuitemradio');
-      b.setAttribute('aria-checked', selected ? 'true' : 'false');
-      var label = document.createElement('span');
-      label.className = 'scrinium-menu-label';
-      label.textContent = e.label;
-      var check = document.createElement('span');
-      check.className = 'scrinium-menu-check';
-      if (selected) check.innerHTML = iconSvg('check', '');
-      b.appendChild(label);
-      b.appendChild(check);
-      b.onclick = function (ev) {
-        ev.stopPropagation();
-        closeMenu();
-        choose(e.value);
-      };
-      menu.appendChild(b);
-    });
-    document.body.appendChild(menu);
-    var r = anchor.getBoundingClientRect();
-    var top = r.bottom + 6;
-    if (top + menu.offsetHeight > window.innerHeight - 8) {
-      top = Math.max(8, r.top - menu.offsetHeight - 6);
-    }
-    var left = r.left;
-    if (left + menu.offsetWidth > window.innerWidth - 8) left = r.right - menu.offsetWidth;
-    left = Math.max(8, Math.min(left, window.innerWidth - menu.offsetWidth - 8));
-    menu.style.top = top + 'px';
-    menu.style.left = left + 'px';
-    MENU = menu;
-    var target = menu.querySelector('button.is-selected') || menu.querySelector('button');
-    if (target) target.focus();
-  }
-
   function currentTool() {
     for (var i = 0; i < STATE.tools.length; i++) {
       if (STATE.tools[i].id === SELECTED) return STATE.tools[i];
@@ -743,7 +696,7 @@ button.accent-dot:active { transform: scale(.95); }
   }
 
   function confirmRemove(t, anchor) {
-    openMenu(anchor, [
+    ScriniumMenu.open(anchor, [
       { value: 'yes', label: txt('uninstall') + ': ' + (t.name || t.id), danger: true },
       { value: 'no', label: txt('cancel') }
     ], 'no', function (v) {
@@ -768,18 +721,15 @@ button.accent-dot:active { transform: scale(.95); }
     if (!list) return;
     list.innerHTML = '';
     STATE.tools.forEach(function (t) {
-      var card = document.createElement('div');
       var active = t.id === SELECTED;
-      card.className = 'p-gutter-sm rounded-md border cursor-pointer transition-colors ' + (active
-        ? 'bg-light-surface-container-high dark:bg-dark-surface-container-high border-light-primary dark:border-dark-primary'
-        : 'bg-light-surface-container-low dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high');
-      card.tabIndex = 0;
-      card.onkeydown = function (e) {
-        if (e.target === card && (e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
-          card.onclick();
-        }
-      };
+      var item = document.createElement('div');
+      item.className = 'tool-item' + (active ? ' is-active' : '');
+      item.setAttribute('role', 'listitem');
+
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'tool-select' + (active ? ' is-active' : '');
+      if (active) card.setAttribute('aria-current', 'true');
       card.onclick = function () {
         SELECTED = t.id;
         VIEW = 'auto';
@@ -791,9 +741,9 @@ button.accent-dot:active { transform: scale(.95); }
         loadToolUi();
       };
 
-      var top = document.createElement('div');
+      var top = document.createElement('span');
       top.className = 'flex items-center justify-between gap-gutter-sm';
-      var left = document.createElement('div');
+      var left = document.createElement('span');
       left.className = 'flex items-center gap-gutter-sm min-w-0';
       left.innerHTML = iconSvg('extension', 'text-[20px] text-light-primary dark:text-dark-primary');
       var title = document.createElement('span');
@@ -802,25 +752,23 @@ button.accent-dot:active { transform: scale(.95); }
       left.appendChild(title);
       top.appendChild(left);
 
-      var pill = document.createElement('button');
-      pill.type = 'button';
-      var status = t.on ? txt('active') : txt('disabled');
-      pill.className = 'inline-flex items-center gap-1 shrink-0 font-label text-label-md rounded-full px-gutter-sm py-0.5 border cursor-pointer ' + (t.on
-        ? 'border-light-success dark:border-dark-success text-light-success dark:text-dark-success bg-light-success-container dark:bg-dark-success-container'
-        : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant bg-light-surface-container dark:bg-dark-surface-container');
-      pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline') + '"></span><span></span>';
-      pill.lastChild.textContent = status;
-
-      var controls = document.createElement('div');
-      controls.className = 'flex items-center gap-1 shrink-0';
-
       var runBtn = iconButton('play_arrow', txt('runTool'));
       runBtn.onclick = function (e) {
         e.stopPropagation();
         runTool(t);
       };
-      controls.appendChild(runBtn);
 
+      var pill = document.createElement('button');
+      pill.type = 'button';
+      var status = t.on ? txt('active') : txt('disabled');
+      pill.className = 'tool-status inline-flex items-center gap-1 shrink-0 font-label text-label-md rounded-full px-gutter-sm py-0.5 border cursor-pointer ' + (t.on
+        ? 'border-light-success dark:border-dark-success text-light-success dark:text-dark-success bg-light-success-container dark:bg-dark-success-container'
+        : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant bg-light-surface-container dark:bg-dark-surface-container');
+      pill.setAttribute('aria-haspopup', 'menu');
+      pill.setAttribute('aria-expanded', 'false');
+      pill.setAttribute('aria-label', (t.name || t.id) + ': ' + status);
+      pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline') + '"></span><span></span>';
+      pill.lastChild.textContent = status;
       pill.onclick = function (e) {
         e.stopPropagation();
         if (!API) return;
@@ -829,22 +777,23 @@ button.accent-dot:active { transform: scale(.95); }
           { value: 'off', label: txt('disabled') }
         ];
         if (t.own) items.push({ value: 'remove', label: txt('uninstall'), danger: true });
-        openMenu(pill, items, t.on ? 'on' : 'off', function (v) {
+        ScriniumMenu.open(pill, items, t.on ? 'on' : 'off', function (v) {
           if (v === 'remove') return confirmRemove(t, pill);
           API.toggle_tool(t.id, v === 'on').then(reload);
         });
       };
-      controls.appendChild(pill);
-      top.appendChild(controls);
+      top.appendChild(pill);
       card.appendChild(top);
 
       if (t.reason) {
-        var sub = document.createElement('div');
+        var sub = document.createElement('span');
         sub.className = 'text-label-md mt-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
         sub.textContent = t.reason;
         card.appendChild(sub);
       }
-      list.appendChild(card);
+      item.appendChild(card);
+      item.appendChild(runBtn);
+      list.appendChild(item);
     });
   }
 
@@ -1573,7 +1522,7 @@ button.accent-dot:active { transform: scale(.95); }
     langBtn.onclick = function (ev) {
       ev.stopPropagation();
       if (!API) return renderLog('error', txt('notConnected'));
-      openMenu(langBtn, [
+      ScriniumMenu.open(langBtn, [
         { value: 'en', label: 'English' },
         { value: 'de', label: 'Deutsch' }
       ], lang(), function (v) {
@@ -1714,14 +1663,13 @@ button.accent-dot:active { transform: scale(.95); }
     if (langBtn) langBtn.onclick = function (ev) {
       ev.stopPropagation();
       if (!API) return renderLog('error', txt('notConnected'));
-      openMenu(langBtn, [
+      ScriniumMenu.open(langBtn, [
         { value: 'en', label: 'English' },
         { value: 'de', label: 'Deutsch' }
       ], lang(), function (v) {
         API.set_language(v).then(applyState);
       });
     };
-    document.addEventListener('click', closeMenu);
     document.addEventListener('keydown', function (ev) {
       if (COLOR) {
         if (ev.key === 'Escape') {
@@ -1733,10 +1681,6 @@ button.accent-dot:active { transform: scale(.95); }
           trapColorFocus(ev);
           return;
         }
-      }
-      if (ev.key === 'Escape' && MENU) {
-        closeMenu();
-        ev.preventDefault();
       }
     });
 

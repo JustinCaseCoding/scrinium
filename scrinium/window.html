@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="dark">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <script>if (navigator.userAgent.indexOf("Windows") >= 0) document.documentElement.classList.add("win32");</script>
@@ -169,7 +169,7 @@ html.dark .dark\:text-dark-success { color: #A6F0B4; }
 .text-headline-lg { font-size: 28px; line-height: 36px; letter-spacing: -0.25px; font-weight: 600; }
 .text-headline-md { font-size: 22px; line-height: 28px; letter-spacing: 0px; font-weight: 600; }
 .text-label-lg { font-size: 14px; line-height: 20px; letter-spacing: 0.1px; font-weight: 500; }
-.text-label-md { font-size: 12px; line-height: 16px; letter-spacing: 0.4px; font-weight: 500; }
+.text-label-md { font-size: 13px; line-height: 18px; letter-spacing: 0.3px; font-weight: 500; }
 .text-light-error { color: #894F49; }
 .text-light-on-error-container { color: #360E0A; }
 .text-light-on-primary { color: #F8F8FF; }
@@ -215,7 +215,7 @@ html.dark .dark\:text-dark-success { color: #A6F0B4; }
     }
   
 
-html { color-scheme: light; }
+html { color-scheme: light dark; }
 html.dark { color-scheme: dark; }
 
 button {
@@ -302,21 +302,21 @@ html.dark select option {
 
 .tool-action-select,
 .pkg-status-select {
-  font-size: 12px;
-  line-height: 16px;
-  letter-spacing: 0.4px;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0.3px;
   font-weight: 500;
-  height: 32px;
+  min-height: 48px;
   padding: 0 32px 0 12px;
   border-radius: 9999px;
 }
 
 .pkg-uninstall-btn {
-  font-size: 12px;
-  line-height: 16px;
-  letter-spacing: 0.4px;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0.3px;
   font-weight: 500;
-  height: 32px;
+  min-height: 48px;
   padding: 0 16px;
   border-radius: 9999px;
   border: 1px solid;
@@ -361,7 +361,68 @@ html.dark select option {
   border-style: solid;
   box-shadow: 0 10px 28px rgba(0, 0, 0, .3);
 }
-.scrinium-menu > button { display: block; width: 100%; }
+.scrinium-menu > button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; }
+.scrinium-menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scrinium-menu-check { flex-shrink: 0; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; color: #44608A; }
+.scrinium-menu-check:empty { visibility: hidden; }
+html.dark .scrinium-menu-check { color: #A8C7FA; }
+.scrinium-menu-tick { width: 16px; height: 16px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.scrinium-menu-item.is-selected { background-color: #D5E3FF; color: #103158; }
+html.dark .scrinium-menu-item.is-selected { background-color: #2A4870; color: #D5E3FF; }
+.scrinium-menu-item.is-danger { color: #894F49; }
+html.dark .scrinium-menu-item.is-danger { color: #FFB4AB; }
+.scrinium-menu > button:focus-visible { outline-offset: -2px; }
+
+/* the tool card is a button; the run and status buttons sit beside it in the same row */
+.tool-item { position: relative; flex-shrink: 0; border-radius: 24px; }
+.tool-select {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 64px 8px 8px;
+  border: 1px solid #B4B0BA;
+  border-radius: 24px;
+  background-color: #F7F2F9;
+  color: #333139;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+html.dark .tool-select { background-color: #18161D; border-color: #49454F; color: #E6E1E5; }
+.tool-select.is-active { background-color: #EBE6F0; border-color: #44608A; }
+html.dark .tool-select.is-active { background-color: #2B2930; border-color: #A8C7FA; }
+.tool-select > span:first-child > span:first-child { flex: 1 1 100%; }
+.tool-status {
+  position: absolute;
+  top: 2px;
+  right: 52px;
+  min-height: 48px;
+  border: 1px solid;
+  border-radius: 9999px;
+  cursor: pointer;
+}
+.tool-item button.w-7 { position: absolute; top: 2px; right: 2px; }
+
+/* nothing smaller than 13 px, for the people this window is built for */
+.text-label-md { font-size: 13px; line-height: 18px; }
+
+/* one visible focus ring, never clipped and always the same colour */
+:focus-visible,
+.focus-visible\:outline:focus-visible,
+.focus-visible\:outline-2:focus-visible,
+.focus-visible\:outline-light-primary:focus-visible,
+.dark\:focus-visible\:outline-dark-primary:focus-visible {
+  outline: 2px solid #44608A;
+  outline-offset: 2px;
+}
+html.dark :focus-visible,
+html.dark .dark\:focus-visible\:outline-dark-primary:focus-visible { outline-color: #A8C7FA; }
+html.dark .picker-btn:focus-visible,
+html.dark .picker-row:focus-visible { outline-color: #A8C7FA; }
 
 /* rounded window corners: the page stays transparent, the content rounds itself */
 html, body { background: transparent !important; }
@@ -422,7 +483,7 @@ body > div:first-child { border-radius: 16px; }
           </div>
 
           <!-- Tool Cards List -->
-          <nav id="toolList" data-i18n-aria-label="window.installed_tools" class="flex flex-col gap-gutter-sm overflow-y-auto pr-0.5">
+          <nav id="toolList" role="list" data-i18n-aria-label="window.installed_tools" class="flex flex-col gap-gutter-sm overflow-y-auto pr-0.5">
             <!-- Populated by inline script -->
           </nav>
         </div>
@@ -552,7 +613,7 @@ body > div:first-child { border-radius: 16px; }
                   <span data-design-text-token="label-lg" data-i18n="window.status_logs" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface"></span>
                   <span data-design-text-token="label-md" class="font-label text-label-md text-light-success dark:text-dark-success" data-i18n="tool.scope_local"></span>
                 </div>
-                <div id="statusLogsContainer" class="flex-1 min-h-0 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm flex flex-col gap-gutter-xs overflow-y-auto font-mono text-mono-md tabular-nums">
+                <div id="statusLogsContainer" role="log" aria-live="polite" data-i18n-aria-label="window.status_logs" class="flex-1 min-h-0 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm flex flex-col gap-gutter-xs overflow-y-auto font-mono text-mono-md tabular-nums">
                   <!-- Logs populated dynamically -->
                 </div>
               </div>
@@ -607,14 +668,18 @@ body > div:first-child { border-radius: 16px; }
   }
 
   function applyTheme(mode) {
-    var m = mode || storedTheme() || 'dark';
-    var isDark = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var m = mode || storedTheme() || 'system';
+    var isDark = m === 'dark' || (m === 'system' && (!window.matchMedia || window.matchMedia('(prefers-color-scheme: dark)').matches));
     document.documentElement.classList.toggle('dark', isDark);
   }
   applyTheme();
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'scrinium_theme') applyTheme(ev.newValue);
   });
+  if (window.matchMedia) {
+    var themeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    if (themeQuery.addEventListener) themeQuery.addEventListener('change', function () { applyTheme(); });
+  }
 
   window.addEventListener('unhandledrejection', function (ev) {
     var msg = (ev && ev.reason) ? String(ev.reason) : 'Unknown error';
@@ -702,39 +767,6 @@ body > div:first-child { border-radius: 16px; }
     }
   }
 
-  var MENU = null;
-
-  function closeMenu() {
-    if (MENU && MENU.parentNode) MENU.parentNode.removeChild(MENU);
-    MENU = null;
-  }
-
-  function openMenu(anchor, items, current, choose) {
-    closeMenu();
-    var menu = document.createElement('div');
-    menu.className = 'scrinium-menu fixed z-[100] min-w-[150px] p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high shadow-xl';
-    items.forEach(function (e) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'block w-full text-left px-gutter-md py-gutter-xs rounded-md font-label text-label-lg cursor-pointer ' + (e.value === current
-        ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
-        : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest');
-      b.textContent = e.label;
-      b.onclick = function (ev) {
-        ev.stopPropagation();
-        closeMenu();
-        choose(e.value);
-      };
-      menu.appendChild(b);
-    });
-    document.body.appendChild(menu);
-    var r = anchor.getBoundingClientRect();
-    var l = Math.min(r.left, window.innerWidth - menu.offsetWidth - 8);
-    menu.style.top = (r.bottom + 6) + 'px';
-    menu.style.left = Math.max(8, l) + 'px';
-    MENU = menu;
-  }
-
   function currentTool() {
     for (var i = 0; i < STATE.tools.length; i++) {
       if (STATE.tools[i].id === SELECTED) return STATE.tools[i];
@@ -784,8 +816,8 @@ body > div:first-child { border-radius: 16px; }
   }
 
   function confirmRemove(t, anchor) {
-    openMenu(anchor, [
-      { value: 'yes', label: txt('uninstall') + ': ' + (t.name || t.id) },
+    ScriniumMenu.open(anchor, [
+      { value: 'yes', label: txt('uninstall') + ': ' + (t.name || t.id), danger: true },
       { value: 'no', label: txt('cancel') }
     ], 'no', function (v) {
       if (v !== 'yes' || !API) return;
@@ -809,11 +841,15 @@ body > div:first-child { border-radius: 16px; }
     if (!list) return;
     list.innerHTML = '';
     STATE.tools.forEach(function (t) {
-      var card = document.createElement('div');
       var active = t.id === SELECTED;
-      card.className = 'p-gutter-sm rounded-md border cursor-pointer transition-colors ' + (active
-        ? 'bg-light-surface-container-high dark:bg-dark-surface-container-high border-light-primary dark:border-dark-primary'
-        : 'bg-light-surface-container-low dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high');
+      var item = document.createElement('div');
+      item.className = 'tool-item' + (active ? ' is-active' : '');
+      item.setAttribute('role', 'listitem');
+
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'tool-select' + (active ? ' is-active' : '');
+      if (active) card.setAttribute('aria-current', 'true');
       card.onclick = function () {
         SELECTED = t.id;
         VIEW = 'auto';
@@ -825,9 +861,9 @@ body > div:first-child { border-radius: 16px; }
         loadToolUi();
       };
 
-      var top = document.createElement('div');
+      var top = document.createElement('span');
       top.className = 'flex items-center justify-between gap-gutter-sm';
-      var left = document.createElement('div');
+      var left = document.createElement('span');
       left.className = 'flex items-center gap-gutter-sm min-w-0';
       left.innerHTML = iconSvg('extension', 'text-[20px] text-light-primary dark:text-dark-primary');
       var title = document.createElement('span');
@@ -836,25 +872,23 @@ body > div:first-child { border-radius: 16px; }
       left.appendChild(title);
       top.appendChild(left);
 
-      var pill = document.createElement('button');
-      pill.type = 'button';
-      var status = t.on ? txt('active') : txt('disabled');
-      pill.className = 'inline-flex items-center gap-1 shrink-0 font-label text-label-md rounded-full px-gutter-sm py-0.5 border cursor-pointer ' + (t.on
-        ? 'border-light-success dark:border-dark-success text-light-success dark:text-dark-success bg-light-success-container dark:bg-dark-success-container'
-        : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant bg-light-surface-container dark:bg-dark-surface-container');
-      pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline') + '"></span><span></span>';
-      pill.lastChild.textContent = status;
-
-      var controls = document.createElement('div');
-      controls.className = 'flex items-center gap-1 shrink-0';
-
       var runBtn = iconButton('play_arrow', txt('runTool'));
       runBtn.onclick = function (e) {
         e.stopPropagation();
         runTool(t);
       };
-      controls.appendChild(runBtn);
 
+      var pill = document.createElement('button');
+      pill.type = 'button';
+      var status = t.on ? txt('active') : txt('disabled');
+      pill.className = 'tool-status inline-flex items-center gap-1 shrink-0 font-label text-label-md rounded-full px-gutter-sm py-0.5 border cursor-pointer ' + (t.on
+        ? 'border-light-success dark:border-dark-success text-light-success dark:text-dark-success bg-light-success-container dark:bg-dark-success-container'
+        : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant bg-light-surface-container dark:bg-dark-surface-container');
+      pill.setAttribute('aria-haspopup', 'menu');
+      pill.setAttribute('aria-expanded', 'false');
+      pill.setAttribute('aria-label', (t.name || t.id) + ': ' + status);
+      pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline') + '"></span><span></span>';
+      pill.lastChild.textContent = status;
       pill.onclick = function (e) {
         e.stopPropagation();
         if (!API) return;
@@ -863,22 +897,23 @@ body > div:first-child { border-radius: 16px; }
           { value: 'off', label: txt('disabled') }
         ];
         if (t.own) items.push({ value: 'remove', label: txt('uninstall') });
-        openMenu(pill, items, t.on ? 'on' : 'off', function (v) {
+        ScriniumMenu.open(pill, items, t.on ? 'on' : 'off', function (v) {
           if (v === 'remove') return confirmRemove(t, pill);
           API.toggle_tool(t.id, v === 'on').then(reload);
         });
       };
-      controls.appendChild(pill);
-      top.appendChild(controls);
+      top.appendChild(pill);
       card.appendChild(top);
 
       if (t.reason) {
-        var sub = document.createElement('div');
+        var sub = document.createElement('span');
         sub.className = 'text-label-md mt-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
         sub.textContent = t.reason;
         card.appendChild(sub);
       }
-      list.appendChild(card);
+      item.appendChild(card);
+      item.appendChild(runBtn);
+      list.appendChild(item);
     });
   }
 
@@ -1223,15 +1258,13 @@ body > div:first-child { border-radius: 16px; }
     if (langBtn) langBtn.onclick = function (ev) {
       ev.stopPropagation();
       if (!API) return renderLog('error', txt('notConnected'));
-      openMenu(langBtn, [
+      ScriniumMenu.open(langBtn, [
         { value: 'en', label: 'English' },
         { value: 'de', label: 'Deutsch' }
       ], lang(), function (v) {
         API.set_language(v).then(applyState);
       });
     };
-    document.addEventListener('click', closeMenu);
-
     var setBtn = document.getElementById('settingsBtn');
     if (setBtn) setBtn.onclick = function () {
       if (!API) return renderLog('error', txt('notConnected'));

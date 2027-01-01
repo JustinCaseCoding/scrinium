@@ -120,7 +120,7 @@ html.dark {
   color: var(--tui-muted);
 }
 
-.tui-size-sm { font-size: 0.8rem; }
+.tui-size-sm { font-size: 0.82rem; }
 .tui-size-md { font-size: 0.92rem; }
 .tui-size-lg { font-size: 1.05rem; }
 
@@ -149,7 +149,7 @@ html.dark {
   border: 1px solid var(--tui-border);
   background: var(--tui-surface-3);
   color: var(--tui-muted);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.35;
 }
@@ -347,7 +347,7 @@ textarea.tui-control { min-height: 92px; resize: vertical; }
 
 .tui-chart-axis { stroke: var(--tui-border); stroke-width: 1; }
 .tui-chart-grid { stroke: var(--tui-row-line); stroke-width: 1; }
-.tui-chart-label { fill: var(--tui-muted); font-size: 10px; font-family: system-ui, sans-serif; }
+.tui-chart-label { fill: var(--tui-muted); font-size: 13px; font-family: system-ui, sans-serif; }
 .tui-chart-line { fill: none; stroke: var(--tui-primary); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
 .tui-chart-area { fill: var(--tui-primary-soft); opacity: 0.35; }
 .tui-chart-bar { fill: var(--tui-primary); }
@@ -362,7 +362,7 @@ textarea.tui-control { min-height: 92px; resize: vertical; }
 .tui-chart-gauge-bg { fill: none; stroke: var(--tui-row-line); stroke-width: 14; stroke-linecap: round; }
 .tui-chart-gauge-value { fill: none; stroke: var(--tui-primary); stroke-width: 14; stroke-linecap: round; }
 .tui-chart-gauge-text { fill: var(--tui-on); font-size: 20px; font-weight: 700; font-family: system-ui, sans-serif; text-anchor: middle; }
-.tui-chart-gauge-label { fill: var(--tui-muted); font-size: 11px; font-family: system-ui, sans-serif; text-anchor: middle; }
+.tui-chart-gauge-label { fill: var(--tui-muted); font-size: 13px; font-family: system-ui, sans-serif; text-anchor: middle; }
 
 .tui-error {
   padding: 12px 14px;
@@ -377,7 +377,7 @@ textarea.tui-control { min-height: 92px; resize: vertical; }
   margin: 8px 0 0;
   white-space: pre-wrap;
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--tui-on);
   max-height: 180px;
   overflow: auto;

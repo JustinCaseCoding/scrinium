@@ -1,17 +1,27 @@
 /* the package picker: own rules, so it never depends on a utility that may not exist */
 
-.picker-overlay {
+/* a real dialog element: the browser keeps the focus inside and closes it on Escape */
+dialog.picker-overlay {
   position: fixed;
   inset: 0;
   z-index: 120;
-  display: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, .48);
+  color: var(--md-on-surface);
+}
+dialog.picker-overlay[open] {
+  display: flex;
   align-items: stretch;
   justify-content: flex-end;
   overflow: hidden;
   border-radius: 16px;
-  background: rgba(0, 0, 0, .48);
 }
-.picker-overlay.open { display: flex; }
 
 .picker-card {
   display: flex;
@@ -50,7 +60,7 @@
   justify-content: center;
   gap: 6px;
   flex-shrink: 0;
-  height: 48px;
+  min-height: 48px;
   padding: 0 16px;
   border-radius: 9999px;
   border: 1px solid var(--md-outline-variant);
@@ -100,7 +110,17 @@
 .picker-row:hover { background: var(--md-surface-container-highest); }
 .picker-row.on { background: var(--md-primary-container); color: var(--md-on-primary-container); }
 
-.picker-glyph { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+.picker-glyph {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--md-on-surface-variant);
+}
 .picker-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker-size { flex-shrink: 0; font-size: 13px; color: var(--md-on-surface-variant); }
 
@@ -116,7 +136,11 @@
 }
 .picker-note.bad { color: var(--md-error); }
 .picker-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
-.picker-actions .picker-btn { height: 56px; padding: 0 28px; border-color: transparent; font-size: 16px; }
+.picker-actions .picker-btn { min-height: 56px; padding: 0 28px; border-color: transparent; font-size: 16px; }
 .picker-actions .picker-go { flex: 1; }
 .picker-actions .picker-go { background: var(--md-primary); color: var(--md-on-primary); }
 .picker-actions .picker-go:disabled { background: var(--md-surface-container-highest); color: var(--md-on-surface-variant); }
+
+@media (prefers-reduced-motion: reduce) {
+  .picker-card { animation: none; }
+}

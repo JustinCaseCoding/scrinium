@@ -506,6 +506,20 @@ def test_the_picker_closes_on_a_backdrop_click():
     assert "if (ev.target === root) hide();" in js
 
 
+def test_the_picker_is_a_dialog_shown_with_show_modal():
+    js = read("scrinium", "picker.js")
+    assert "el('dialog', 'picker-overlay')" in js
+    assert ".showModal()" in js
+    css = read("scrinium", "picker.css")
+    assert "dialog.picker-overlay" in css
+
+
+def test_the_picker_returns_focus_to_its_opener():
+    js = read("scrinium", "picker.js")
+    assert "STATE.opener = document.activeElement" in js
+    assert "STATE.opener.focus()" in js
+
+
 def test_the_picker_has_visible_focus_styles():
     css = read("scrinium", "picker.css")
     assert ".picker-btn:focus-visible" in css
@@ -517,9 +531,9 @@ def test_the_picker_global_is_the_one_the_pages_call():
     """A typo in the export name made every button silent - name must match."""
     picker = open(os.path.join(ROOT, "scrinium", "picker.js"), encoding="utf-8").read()
     exported = set(re.findall(r"window\.(\w+)\s*=", picker))
-    assert exported == {"ScriniumPicker"}
+    assert exported == {"ScriniumPicker", "ScriniumMenu"}
 
-    for page in ("window.html", "settings.html"):
+    for page in ("window.html", "settings.html", "modern_ui/window.html"):
         html = open(os.path.join(ROOT, "scrinium", page), encoding="utf-8").read()
         assert 'src="picker.js"' in html
         for name in re.findall(r"\b(Scrinium\w*)\.open\(", html):
@@ -546,3 +560,109 @@ def test_the_picker_style_sheet_is_linked_before_the_picker():
         html = open(os.path.join(ROOT, "scrinium", page), encoding="utf-8").read()
         assert 'href="picker.css"' in html
         assert html.index('picker.css') < html.index('src="picker.js"')
+
+
+# --------------------------------------------------------------------------
+# 6. accessibility: tool selection, menus, focus rings, live logs
+# --------------------------------------------------------------------------
+def test_tool_selection_is_a_button_with_aria_current():
+    for name in ("window.html", "modern_ui/window.html"):
+        js = js_part(name)
+        assert "createElement('button')" in js
+        assert "card.className = 'tool-select'" in js
+        assert "card.setAttribute('aria-current', 'true')" in js
+        assert "card.tabIndex = 0" not in js, (
+            f"{name} still makes the card itself the tab stop")
+        assert "createElement('div');\n      card.className" not in js, (
+            f"{name} still builds the tool card as a div")
+
+
+def test_tool_card_button_has_no_nested_interactive_controls():
+    """The run button and the status menu sit beside the card, not inside it."""
+    for name in ("window.html", "modern_ui/window.html"):
+        js = js_part(name)
+        assert "item.appendChild(card);\n      item.appendChild(runBtn);" in js, (
+            f"{name} nests the run button in the selection button")
+        assert "card.appendChild(pill)" not in js, (
+            f"{name} nests the status menu in the selection button")
+
+
+def test_the_tool_list_is_an_ordered_navigation_with_menu_buttons():
+    for name in ("window.html", "modern_ui/window.html"):
+        html = read("scrinium", name)
+        assert '<nav id="toolList" role="list"' in html
+        js = js_part(name)
+        assert "item.setAttribute('role', 'listitem')" in js
+        assert "pill.setAttribute('aria-haspopup', 'menu')" in js
+        assert "pill.setAttribute('aria-expanded', 'false')" in js
+
+
+def test_menus_have_roles_focus_movement_escape_and_return_focus():
+    """One shared implementation in picker.js, loaded by every page."""
+    js = read("scrinium", "picker.js")
+    assert "menu.setAttribute('role', 'menu')" in js
+    assert "menuitemradio" in js and "aria-checked" in js
+    for key in ("ArrowDown", "ArrowUp", "Home", "End", "Escape", "Tab"):
+        assert key in js, f"picker.js does not handle {key} in a menu"
+    assert "function close(restoreFocus)" in js
+    assert "if (restoreFocus && anchor && anchor.focus) anchor.focus();" in js
+    assert "anchor.setAttribute('aria-expanded', 'true')" in js
+    assert "anchor.setAttribute('aria-expanded', 'false')" in js
+    assert "window.ScriniumMenu" in js
+    for name in ("window.html", "settings.html", "modern_ui/window.html"):
+        page = read("scrinium", name)
+        assert 'src="picker.js"' in page, (
+            f"{name} never loads the shared menu")
+        assert "ScriniumMenu.open(" in js_part(name), (
+            f"{name} has its own menu instead of the shared one")
+        assert "function openMenu(" not in js_part(name), (
+            f"{name} still carries a private menu implementation")
+
+
+def test_every_page_has_one_visible_focus_ring():
+    for name in ("window.html", "modern_ui/window.html"):
+        html = read("scrinium", name)
+        css = html[html.find("<style>"):html.find("</style>")]
+        if "modern_ui" in name:
+            assert ":focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }" in css, (
+                f"{name} has no single focus ring rule")
+        else:
+            assert ":focus-visible," in css
+            assert "outline: 2px solid #44608A;" in css
+            assert "outline-offset: 2px;" in css
+
+
+def test_the_log_is_a_live_region():
+    for name in ("window.html", "modern_ui/window.html"):
+        html = read("scrinium", name)
+        assert 'id="statusLogsContainer" role="log" aria-live="polite"' in html, (
+            f"{name} does not announce log lines")
+        assert 'data-i18n-aria-label="window.status_logs"' in html
+
+
+def test_no_text_below_13_px_in_the_stylesheets():
+    offenders = []
+    files = ("scrinium/window.html", "scrinium/settings.html",
+             "scrinium/modern_ui/window.html", "scrinium/tool_ui.css",
+             "scrinium/modern_ui/tool_ui.css", "scrinium/picker.css",
+             "scrinium/modern_ui/picker.css")
+    for rel in files:
+        text = read(*rel.split("/"))
+        css = text[text.find("<style>"):text.find("</style>")] if rel.endswith(".html") else text
+        for decl in re.finditer(r"(?<![-[\w])font-size:\s*([\d.]+)(px|rem|%)", css):
+            size = float(decl.group(1))
+            px = size if decl.group(2) == "px" else size * 16
+            if px < 13:
+                line = css[:decl.start()].count("\n") + 1
+                offenders.append(f"{rel}:{line}  {decl.group(0)}")
+    assert not offenders, "text below 13 px:\n  " + "\n  ".join(offenders)
+
+
+def test_the_window_follows_the_system_theme_by_default():
+    for name in ("window.html", "settings.html"):
+        html = read("scrinium", name)
+        assert not re.search(r'<html[^>]*class="[^"]*dark', html), (
+            f"{name} hard-codes the dark class before the theme is known")
+    assert "storedTheme() || 'system'" in js_part("window.html")
+    assert "storedTheme() || 'dark'" in js_part("settings.html"), (
+        "settings.html no longer defaults to the system theme")

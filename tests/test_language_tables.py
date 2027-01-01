@@ -59,6 +59,29 @@ def test_german_differs_from_english(tables):
     assert ratio < 0.5, f"{len(identical)} german texts are copies of the english ones"
 
 
+def _emoji(value: str) -> bool:
+    return any(ord(ch) >= 0x1F000 or 0x2600 <= ord(ch) <= 0x27BF for ch in value)
+
+
+def test_no_display_text_carries_emoji(tables):
+    offenders = [f"{code}:{key}" for code, table_ in tables.items()
+                 for key, value in table_.items() if _emoji(value)]
+    assert not offenders, f"emoji icons belong in svg, not in text: {offenders}"
+
+
+def test_reviewed_wording_is_plain(tables):
+    """Section 5 of issue #67: understandable names instead of jargon."""
+    en = tables["en"]
+    assert en["window.offline_badge"] == "Runtime: Local Sandbox"
+    assert "Activity log" in en["window.status_logs"]
+    assert en["window.tool_details"] == "Package info and safety"
+    assert "Local sandbox" in en["tool.sandbox_local"]
+    assert "checksum" in en["tool.checksum"].lower()
+    assert "&" not in en["window.tool_details"]
+    assert "-" not in en["window.tool_details"]
+    assert tables["de"]["window.offline_badge"] == "Laufzeit: Lokale Sandbox"
+
+
 def test_a_tool_merges_its_own_tables(tmp_path):
     """A .tool package carries language/<code>.py; the host merges them."""
     from scrinium import i18n

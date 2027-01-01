@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="dark">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <script>if (navigator.userAgent.indexOf("Windows") >= 0) document.documentElement.classList.add("win32");</script>
@@ -166,7 +166,7 @@ html.dark .dark\:text-dark-success { color: #A6F0B4; }
 .text-headline-lg { font-size: 28px; line-height: 36px; letter-spacing: -0.25px; font-weight: 600; }
 .text-headline-md { font-size: 22px; line-height: 28px; letter-spacing: 0px; font-weight: 600; }
 .text-label-lg { font-size: 14px; line-height: 20px; letter-spacing: 0.1px; font-weight: 500; }
-.text-label-md { font-size: 12px; line-height: 16px; letter-spacing: 0.4px; font-weight: 500; }
+.text-label-md { font-size: 13px; line-height: 18px; letter-spacing: 0.3px; font-weight: 500; }
 .text-light-error { color: #894F49; }
 .text-light-on-error-container { color: #360E0A; }
 .text-light-on-primary { color: #F8F8FF; }
@@ -299,21 +299,21 @@ html.dark select option {
 
 .tool-action-select,
 .pkg-status-select {
-  font-size: 12px;
-  line-height: 16px;
-  letter-spacing: 0.4px;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0.3px;
   font-weight: 500;
-  height: 32px;
+  min-height: 48px;
   padding: 0 32px 0 12px;
   border-radius: 9999px;
 }
 
 .pkg-uninstall-btn {
-  font-size: 12px;
-  line-height: 16px;
-  letter-spacing: 0.4px;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0.3px;
   font-weight: 500;
-  height: 32px;
+  min-height: 48px;
   padding: 0 16px;
   border-radius: 9999px;
   border: 1px solid;
@@ -376,7 +376,7 @@ html.dark button.gui-pill[aria-pressed="true"] { background-color: #A8C7FA; colo
   background-color: #EBE6F0;
   color: #333139;
   font-family: ui-monospace, "Cascadia Mono", "Consolas", "JetBrains Mono", monospace;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 18px;
 }
 html.dark .update-notes { background-color: #2B2930; color: #E6E1E5; }
@@ -866,41 +866,6 @@ body > div:first-child { border-radius: 16px; }
     return txt(key);
   }
 
-  var MENU = null;
-
-  function closeMenu() {
-    if (MENU && MENU.parentNode) MENU.parentNode.removeChild(MENU);
-    MENU = null;
-  }
-
-  function openMenu(anchor, items, current, choose) {
-    closeMenu();
-    var menu = document.createElement('div');
-    menu.className = 'scrinium-menu fixed z-[100] min-w-[150px] p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high shadow-xl';
-    items.forEach(function (e) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'block w-full text-left px-gutter-md py-gutter-xs rounded-md font-label text-label-lg cursor-pointer ' + (e.value === current
-        ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
-        : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest');
-      b.textContent = e.label;
-      b.onclick = function (ev) {
-        ev.stopPropagation();
-        closeMenu();
-        anchor.setAttribute('aria-expanded', 'false');
-        choose(e.value);
-      };
-      menu.appendChild(b);
-    });
-    document.body.appendChild(menu);
-    var r = anchor.getBoundingClientRect();
-    var l = Math.min(r.left, window.innerWidth - menu.offsetWidth - 8);
-    menu.style.top = (r.bottom + 6) + 'px';
-    menu.style.left = Math.max(8, l) + 'px';
-    anchor.setAttribute('aria-expanded', 'true');
-    MENU = menu;
-  }
-
   function start() {
     document.querySelectorAll('.theme-pill').forEach(function (btn) {
       btn.onclick = function () {
@@ -915,14 +880,13 @@ body > div:first-child { border-radius: 16px; }
       var langBtn = document.getElementById('settingsLanguageBtn');
       if (langBtn) langBtn.onclick = function (ev) {
         ev.stopPropagation();
-        openMenu(langBtn, [
+        ScriniumMenu.open(langBtn, [
           { value: 'en', label: 'English' },
           { value: 'de', label: 'Deutsch' }
         ], (DATA && DATA.language) || 'en', function (v) {
           api.settings_set_language(v).then(load);
         });
       };
-      document.addEventListener('click', closeMenu);
       document.querySelectorAll('.gui-pill').forEach(function (btn) {
         btn.onclick = function () {
           if (!API) return;
