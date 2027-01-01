@@ -114,10 +114,18 @@ the matching release asset of the tool repository.
 python -m scrinium catalog list                          # what is available, what is on
 python -m scrinium catalog install <id>                  # by id
 python -m scrinium catalog install <owner>/<repo>        # or by repository name
+python -m scrinium catalog upgrade                       # installed tools to catalogue version
+python -m scrinium catalog upgrade <id>                  # only this one
 python -m scrinium catalog enable <id>                   # switch on and off
 python -m scrinium catalog uninstall <id>                # remove again, folder stays
 python -m scrinium catalog uninstall <id> --purge        # remove and delete the folder
 ```
+
+The catalogue is fetched online first; only when the network fails is the last
+copy on disk used, so a fresh `catalog.json` is never hidden behind an old one.
+`catalog upgrade` prints `old -> new` for every tool it updates, and `--json`
+returns the same as `{"updated": n, "tools": [{"id", "old", "new"}], "failed": [...]}`.
+A cached package is only reused for the exact version the catalogue lists.
 
 `--purge` also deletes a folder that a plain uninstall left behind, so a half
 removed tool is never stuck on disk.
@@ -143,7 +151,7 @@ confirmed first (`--confirm` in the console).
 | | |
 |---|---|
 | **Preview before every change** | The window shows the plan first, then you click. Nothing happens until then. |
-| **Install from the catalogue** | The window lists every tool of `SCR_index` and installs it in one click. |
+| **Install from the catalogue** | The window lists every tool of `SCR_index`, installs it in one click, and updates an installed tool in one click instead of greying it out. |
 | **No window needed** | Everything the window can do also works in a terminal, over SSH, in cron. |
 | **A real window** | Not a browser tab. No URL bar, no tabs. Alt+F4 closes it, Ctrl+C does not. |
 | **Two languages, one code** | English by default; `settings lang german` switches the whole interface. |

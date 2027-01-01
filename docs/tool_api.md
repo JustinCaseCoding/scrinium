@@ -208,6 +208,15 @@ Before anything is unpacked the window shows name, version, author, id,
 source and the trust warning, and replacing an installed tool has to be
 confirmed (`--confirm` on `scrinium catalog install`).
 
+The catalogue is read online first; the copy under `<config dir>/cache/catalog.json`
+is only a fallback for an unreachable network. A cached package is reused for
+the exact version the row lists (`<id>-<version>.tool`, or `<id>.tool` whose
+manifest carries that version); an older package of the same tool is never
+substituted. An installed tool whose version differs from its row shows
+`update: true` in the window and gets an Update button that calls
+`settings_catalog_update(id)`, returning `old` and `new`. In the console,
+`scrinium catalog upgrade [id]` does the same and prints `old -> new`.
+
 ## Checklist for a new tool
 
 - a repo that ships `<id>.tool` as its release asset
