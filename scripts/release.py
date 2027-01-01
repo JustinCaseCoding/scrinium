@@ -377,13 +377,13 @@ def build_plan(version: str, repo_dir: str, docs_dir: str,
 
 def bump_paths(plan: Plan) -> list[str]:
     """The version-bump commit carries only the two version-bearing files."""
-    return [os.path.relpath(edit.path, plan.repo_dir)
+    return [os.path.relpath(edit.path, plan.repo_dir).replace(os.sep, "/")
             for edit in plan.edits
             if edit.path != os.path.join(plan.repo_dir, README_NAME)]
 
 
 def docs_paths(plan: Plan) -> list[str]:
-    return [os.path.relpath(edit.path, plan.repo_dir)
+    return [os.path.relpath(edit.path, plan.repo_dir).replace(os.sep, "/")
             for edit in plan.edits
             if edit.path == os.path.join(plan.repo_dir, README_NAME)]
 
