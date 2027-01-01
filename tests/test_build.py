@@ -90,6 +90,8 @@ def test_ci_has_a_release_job_for_pushes_to_main():
     assert "build" in job.get("needs", []), "release does not wait for the build"
     assert job.get("permissions", {}).get("contents") == "write", (
         "the release job may not write releases")
+    assert "refs/tags/v" in job.get("if", ""), (
+        "the release job must wait for an explicit version tag")
     text = _job_text(job)
     assert "gh release create" in text, "the release job never publishes"
     assert "gh release view" in text, "no check whether the release already exists"
