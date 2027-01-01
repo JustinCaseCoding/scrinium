@@ -297,6 +297,7 @@ TEXTS = {
     "window.offline_badge": "Runtime: Local Sandbox",
     "window.run_tool": "Start",
     "window.running": "Running …",
+    "window.beta": "beta",
     "window.running_name": "Running {name} …",
     "window.retry": "Retry",
     "window.retry_catalogue": "Reload catalogue",

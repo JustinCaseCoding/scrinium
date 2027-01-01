@@ -272,7 +272,7 @@
     });
     document.querySelectorAll('[data-i18n-aria-label]').forEach(function (el) {
       var k = el.getAttribute('data-i18n-aria-label');
-      if (k) el.setAttribute('aria-label', txt(k));
+      if (k && txt(k)) el.setAttribute('aria-label', txt(k));
     });
     var lbl = document.getElementById('languageLabel');
     if (lbl) lbl.textContent = lang() === 'en' ? 'English' : 'Deutsch';
@@ -475,7 +475,7 @@
     var runBtn = document.getElementById('runToolBtn');
     if (nameEl) nameEl.textContent = tool.name || tool.id;
     if (descEl) descEl.textContent = tool.reason || '';
-    if (verEl) verEl.textContent = tool.version || (tool.beta ? 'beta' : '—');
+    if (verEl) verEl.textContent = tool.version || (tool.beta ? txt('window.beta') : '—');
     var statusTxt = document.getElementById('selectedToolStatusText');
     if (statusTxt) statusTxt.textContent = tool.on ? txt('active') : txt('disabled');
     if (runBtn) {
@@ -483,7 +483,7 @@
       runBtn.disabled = blocked || RUNNING;
       if (RUNNING) {
         runBtn.setAttribute('aria-busy', 'true');
-        runBtn.title = txt('running');
+        runBtn.title = fillText('window.running_name', { name: tool.name || tool.id });
       } else {
         runBtn.removeAttribute('aria-busy');
         runBtn.title = !tool.on ? txt('error.tool_off')
