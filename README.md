@@ -128,6 +128,14 @@ ids restricted to `[a-z0-9_-]`, and package contents limited to `.py`,
 unsafe, incomplete or already installed is rejected with a named status
 instead of half-installed. Once a tool is installed it also works offline.
 
+Before anything is unpacked the window shows the name, version, author, id
+and source from `package.check()` and the full-rights warning, so installing
+is never a single blind click. A catalogue row can carry an optional `sha256`
+and `tag`: the download is verified against the checksum and a pinned tag
+replaces `releases/latest`. The package manifest id has to match the row, so
+a row cannot overwrite another tool, and replacing an installed tool is
+confirmed first (`--confirm` in the console).
+
 ---
 
 ## What the frame gives every tool

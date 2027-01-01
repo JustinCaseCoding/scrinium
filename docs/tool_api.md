@@ -186,14 +186,27 @@ translation of its own.
 
 ```json
 {"tools": [{"id": "example", "name": "Example Tool",
-            "repo": "owner/repo", "asset": "example.tool"}]}
+            "repo": "owner/repo", "asset": "example.tool",
+            "version": "1.2.0", "author": "owner",
+            "description": "What it does.",
+            "sha256": "<64 hex digits>", "tag": "v1.2.0"}]}
 ```
 
+`sha256` and `tag` are optional. A row that names them pins the install:
+Scrinium reads the release `tag` instead of `releases/latest`, and it
+verifies the downloaded bytes against `sha256` before unpacking. Rows
+without them keep the old behaviour. A `sha256` that is not 64 hex digits,
+or a `tag` that is not a plain tag name, drops the row.
+
 Install accepts the id, the full `owner/repo` or only the repo name, in
-any case. The host reads the latest release of `repo`, downloads `asset`
-and unpacks it into `<config dir>/tools/`. Packages are checked for
-escaping paths, for `tool.json`, `__init__.py` and for the fields `id`,
-`name` and `version` in `tool.json` before anything is written.
+any case. The host downloads `asset` and unpacks it into
+`<config dir>/tools/`. Packages are checked for escaping paths, for
+`tool.json`, `__init__.py` and for the fields `id`, `name` and `version`
+in `tool.json` before anything is written. The manifest `id` must equal
+the catalogue `id` of the row, so a row can never install another tool.
+Before anything is unpacked the window shows name, version, author, id,
+source and the trust warning, and replacing an installed tool has to be
+confirmed (`--confirm` on `scrinium catalog install`).
 
 ## Checklist for a new tool
 

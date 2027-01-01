@@ -14,7 +14,7 @@ HELP = [
     ("settings", "settings [key value | key=value] [--json]", "help.settings"),
     ("catalog", "catalog list [all|enabled|disabled|available] [--json]",
      "help.catalog_list"),
-    ("catalog", "catalog install <ID | FILE.tool>", "help.catalog_install"),
+    ("catalog", "catalog install <ID | FILE.tool> [--confirm]", "help.catalog_install"),
     ("catalog", "catalog uninstall <ID> [--purge]", "help.catalog_uninstall"),
     ("catalog", "catalog enable|disable <ID>", "help.catalog_toggle"),
     ("catalog", "catalog desc <ID> [--json]", "help.catalog_desc"),
