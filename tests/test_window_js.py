@@ -154,6 +154,7 @@ def test_the_sidebar_rows_are_material_list_items(script):
     assert "not ready" in out["missingSupporting"]
     assert "m3-list-missing" in out["missingClass"]
     assert out["runPlacement"] == "BUTTON"
+    assert "is-filled" in out["leadingGlyph"], "the selected row uses the filled icon variant"
 
 
 def test_list_items_and_ripple_are_material_three_rules():

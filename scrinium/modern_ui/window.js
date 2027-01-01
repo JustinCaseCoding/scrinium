@@ -380,7 +380,7 @@
       var leading = document.createElement('span');
       leading.className = 'm3-list-leading';
       leading.setAttribute('aria-hidden', 'true');
-      leading.innerHTML = icon(t.on ? 'extension' : 'extension_off', 24);
+      leading.innerHTML = icon(t.on ? 'extension' : 'extension_off', 24, active);
       card.appendChild(leading);
 
       var text = document.createElement('span');

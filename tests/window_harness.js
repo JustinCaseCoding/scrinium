@@ -279,7 +279,13 @@ function boot(opts) {
     ScriniumPicker: { open: function () {}, catalog: function () {}, configure: function () {} }
   };
   const code = fs.readFileSync(path.resolve(__dirname, '..', 'scrinium', opts.script || 'window.js'), 'utf8');
-  vm.createContext(sandbox);
+  const iconScript = path.resolve(__dirname, '..', 'scrinium', 'modern_ui', 'icons.js');
+  if (fs.existsSync(iconScript)) {
+    vm.createContext(sandbox);
+    vm.runInContext(fs.readFileSync(iconScript, 'utf8'), sandbox);
+  } else {
+    vm.createContext(sandbox);
+  }
   vm.runInContext(code, sandbox);
   return { win: win, doc: doc, root: root, api: api, pending: pending, calls: calls, sandbox: sandbox };
 }
