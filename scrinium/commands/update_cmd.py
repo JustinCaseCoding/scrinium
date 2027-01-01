@@ -69,7 +69,9 @@ def update_main(argv: list[str]) -> int:
         return 0 if ok else 1
 
     if os.name == "nt":
-        result = updater.apply_update(info, settings_mod.config_dir())
+        from ..installer import current_install_dir
+
+        result = updater.apply_update(info, current_install_dir())
         if args.as_json:
             out(json.dumps(result, indent=2, ensure_ascii=False))
         else:

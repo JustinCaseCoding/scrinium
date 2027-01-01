@@ -1,17 +1,18 @@
 
 from __future__ import annotations
 
-from . import i18n
-
+import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.error
 import urllib.request
 
 from . import APP_NAME, REPO
+from . import i18n
 from .util import atomic_write_json, human_size, now, read_json, ts_human
 
 API_LIST = f"https://api.github.com/repos/{REPO}/releases?per_page=30"
@@ -45,7 +46,16 @@ def parse_version(text: str) -> tuple:
     m = re.match(r"^(\d+(?:\.\d+)*)", raw)
     nums = tuple(int(p) for p in m.group(1).split(".")) if m else (0,)
     tag = raw[m.end():].strip("-_+") if m else raw
-    return nums + ((0,) if not tag else (-1,) + tuple(ord(c) for c in tag[:8]))
+    if not tag:
+        return nums + ((0,),)
+    # split the prerelease into letter and digit runs so alpha.10 > alpha.9
+    parts: list[tuple[int, int]] = []
+    for run in re.findall(r"\d+|[^\d]+", tag[:24]):
+        if run.isdigit():
+            parts.append((1, int(run)))
+        else:
+            parts.append((0, ord(run[0])))
+    return nums + ((-1,),) + tuple(parts)
 
 
 def is_newer(remote: str, local: str) -> bool:
@@ -62,14 +72,15 @@ def _get_json(url: str, timeout: int = TIMEOUT):
 
 
 def _fetch_latest() -> dict:
-    try:
-        releases = _get_json(API_LIST)
-    except (urllib.error.URLError, OSError, ValueError):
-        return {}
+    """The newest release; a broken network raises instead of looking current."""
+    releases = _get_json(API_LIST)
     if not isinstance(releases, list):
+        raise ValueError("unexpected release list")
+    if not releases:
         return {}
 
-    usable = [r for r in releases if not r.get("draft") and r.get("tag_name")]
+    usable = [r for r in releases if isinstance(r, dict)
+              and not r.get("draft") and r.get("tag_name")]
     if not usable:
         return {}
     return max(usable, key=lambda r: parse_version(r["tag_name"]))
@@ -125,6 +136,18 @@ def pick_wheel(release: dict) -> dict | None:
     ))[0]
 
 
+def _cached_fields(cache: dict) -> dict:
+    return {
+        "url": cache.get("url", ""),
+        "notes": cache.get("notes", ""),
+        "size_h": cache.get("size_h", ""),
+        "size": int(cache.get("size") or 0),
+        "asset_name": cache.get("asset_name", ""),
+        "asset_digest": cache.get("asset_digest", ""),
+        "wheel_url": cache.get("wheel_url", ""),
+    }
+
+
 def check_for_update(cfg_dir: str, current: str | None = None,
                     force: bool = False, lang: str = "en") -> dict:
     from . import VERSION
@@ -140,12 +163,9 @@ def check_for_update(cfg_dir: str, current: str | None = None,
                 "available": is_newer(remote, current),
                 "current": current,
                 "version": remote,
-                "url": cache.get("url", ""),
-                "notes": cache.get("notes", ""),
-                "size_h": cache.get("size_h", ""),
-                "wheel_url": cache.get("wheel_url", ""),
                 "checked_at": checked,
                 "cached": True,
+                **_cached_fields(cache),
             }
 
     try:
@@ -156,13 +176,10 @@ def check_for_update(cfg_dir: str, current: str | None = None,
                          is_newer(cache["version"], current),
             "current": current,
             "version": cache.get("version", ""),
-            "url": cache.get("url", ""),
-            "notes": cache.get("notes", ""),
-            "size_h": cache.get("size_h", ""),
-            "wheel_url": cache.get("wheel_url", ""),
             "checked_at": checked,
             "error": str(exc),
             "cached": bool(cache.get("version")),
+            **_cached_fields(cache),
         }
 
     tag = release.get("tag_name") or release.get("name") or ""
@@ -175,7 +192,10 @@ def check_for_update(cfg_dir: str, current: str | None = None,
         "url": release.get("html_url", ""),
         "notes": (release.get("body") or "")[:4000],
         "size_h": human_size(int(asset.get("size") or 0)) if asset else "",
+        "size": int(asset.get("size") or 0) if asset else 0,
         "asset_url": asset.get("browser_download_url", "") if asset else "",
+        "asset_name": asset.get("name", "") if asset else "",
+        "asset_digest": asset.get("digest", "") if asset else "",
         "wheel_url": wheel.get("browser_download_url", "") if wheel else "",
         "published": release.get("published_at", ""),
         "checked_at": now(),
@@ -186,6 +206,9 @@ def check_for_update(cfg_dir: str, current: str | None = None,
         "url": info["url"],
         "notes": info["notes"],
         "size_h": info["size_h"],
+        "size": info["size"],
+        "asset_name": info["asset_name"],
+        "asset_digest": info["asset_digest"],
         "wheel_url": info["wheel_url"],
     })
     return info
@@ -255,26 +278,107 @@ def apply_wheel_update(info: dict, install_dir: str, python: str | None = None) 
     return {"ok": ok, "path": payload, "error": error}
 
 
+def _sha256(path: str) -> str:
+    digest = hashlib.sha256()
+    try:
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                digest.update(chunk)
+    except OSError:
+        return ""
+    return digest.hexdigest()
+
+
+def _verify_payload(payload: str, info: dict) -> str:
+    """An empty string when the download matches what the release announced."""
+    expected = str(info.get("asset_digest") or "").strip().lower()
+    if expected.startswith("sha256:"):
+        expected = expected[len("sha256:"):]
+    got = _sha256(payload)
+    if expected:
+        if not got:
+            return "checksum unreadable"
+        if got != expected:
+            return "checksum mismatch"
+        return ""
+    size = int(info.get("size") or 0)
+    if size and os.path.getsize(payload) != size:
+        return "size mismatch"
+    return ""
+
+
+def _launch(exe: str) -> None:
+    try:
+        if os.name == "nt":
+            os.startfile(exe)
+        else:
+            subprocess.Popen([exe], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
 def apply_update(info: dict, install_dir: str, launch: bool = True) -> dict:
+    """Swap the running exe for the released one, with a rollback path."""
+    from . import PORTABLE_NAME
+
     url = info.get("asset_url") or ""
     if not url:
         return {"ok": False, "path": "", "error": "no asset url"}
 
+    install_dir = os.path.abspath(install_dir)
+    dest = os.path.join(install_dir, PORTABLE_NAME + ".exe")
+    backup = dest + ".old"
+    try:
+        os.makedirs(os.path.join(install_dir, "_update"), exist_ok=True)
+    except OSError as exc:
+        return {"ok": False, "path": dest, "error": str(exc)}
+
     payload = download_asset(url, os.path.join(install_dir, "_update"))
     if not payload:
-        return {"ok": False, "path": "", "error": "download failed"}
+        return {"ok": False, "path": dest, "error": "download failed"}
+
+    def fail(message: str, drop_payload: bool = True) -> dict:
+        if drop_payload:
+            try:
+                os.unlink(payload)
+            except OSError:
+                pass
+        return {"ok": False, "path": dest, "error": message}
+
+    problem = _verify_payload(payload, info)
+    if problem:
+        return fail(problem)
+    target = os.path.abspath(os.fspath(payload))
+    if os.path.normcase(os.path.dirname(target)) == os.path.normcase(install_dir):
+        return fail("payload is the installed exe", drop_payload=False)
+
+    if os.path.exists(dest):
+        try:
+            os.replace(dest, backup)
+        except OSError as exc:
+            return fail(f"cannot replace {dest}: {exc}")
 
     try:
-        from .installer import install
-    except Exception as exc:                        # pragma: no cover
-        return {"ok": False, "path": payload, "error": str(exc)}
+        shutil.copy2(payload, dest)
+    except OSError as exc:
+        if os.path.exists(backup):
+            try:
+                os.replace(backup, dest)
+            except OSError:
+                pass
+        return fail(f"copy failed: {exc}")
 
-    rc = install(payload, install_dir, launch=launch, quiet=True)
     try:
         os.unlink(payload)
     except OSError:
         pass
-    from . import PORTABLE_NAME
+    try:
+        from .installer import register_uninstall
 
-    return {"ok": rc == 0, "path": os.path.join(install_dir, PORTABLE_NAME + ".exe"),
-            "error": "" if rc == 0 else f"installer rc {rc}"}
+        register_uninstall(install_dir)
+    except Exception:
+        pass
+    if launch:
+        _launch(dest)
+    return {"ok": True, "path": dest, "error": ""}

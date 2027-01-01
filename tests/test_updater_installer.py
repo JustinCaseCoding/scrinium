@@ -386,3 +386,165 @@ def test_install_cli_parses_and_reports_missing_payload(tmp_path, capsys):
         os.chdir(cwd)
     assert rc == 1
     assert "payload" in capsys.readouterr().out.lower()
+
+# --- windows swap ----------------------------------------------------------
+def _portable_files(tmp_path):
+    from scrinium import PORTABLE_NAME
+
+    folder = tmp_path / "Programs" / "Scrinium"
+    folder.mkdir(parents=True, exist_ok=True)
+    exe = folder / (PORTABLE_NAME + ".exe")
+    exe.write_bytes(b"old build")
+    return folder, exe
+
+
+def test_apply_update_replaces_the_installed_exe(tmp_path, monkeypatch):
+    import hashlib
+
+    new = b"new build with a real payload"
+    payload = tmp_path / "payload.exe"
+    payload.write_bytes(new)
+    folder, exe = _portable_files(tmp_path)
+    launched = []
+    monkeypatch.setattr(U, "download_asset", lambda url, dest: str(payload))
+    monkeypatch.setattr(U, "_launch", lambda path: launched.append(path))
+
+    info = {"asset_url": "https://example.invalid/app.exe", "size": len(new),
+            "asset_digest": "sha256:" + hashlib.sha256(new).hexdigest()}
+    result = U.apply_update(info, str(folder))
+    assert result["ok"] is True, result
+    assert result["path"] == str(exe)
+    assert exe.read_bytes() == new
+    assert launched == [str(exe)]
+
+
+def test_apply_update_rejects_a_bad_checksum_and_keeps_the_old_exe(tmp_path, monkeypatch):
+    payload = tmp_path / "payload.exe"
+    payload.write_bytes(b"tampered build")
+    folder, exe = _portable_files(tmp_path)
+    monkeypatch.setattr(U, "download_asset", lambda url, dest: str(payload))
+
+    info = {"asset_url": "https://example.invalid/app.exe",
+            "asset_digest": "sha256:" + "0" * 64}
+    result = U.apply_update(info, str(folder))
+    assert result["ok"] is False and "checksum" in result["error"]
+    assert exe.read_bytes() == b"old build"
+    assert not payload.exists()
+
+
+def test_apply_update_rejects_a_wrong_size_without_a_digest(tmp_path, monkeypatch):
+    payload = tmp_path / "payload.exe"
+    payload.write_bytes(b"short")
+    folder, exe = _portable_files(tmp_path)
+    monkeypatch.setattr(U, "download_asset", lambda url, dest: str(payload))
+
+    result = U.apply_update({"asset_url": "https://example.invalid/app.exe",
+                             "size": 9999}, str(folder))
+    assert result["ok"] is False and "size" in result["error"]
+    assert exe.read_bytes() == b"old build"
+
+
+def test_apply_update_rolls_back_when_the_copy_fails(tmp_path, monkeypatch):
+    new = b"new build"
+    payload = tmp_path / "payload.exe"
+    payload.write_bytes(new)
+    folder, exe = _portable_files(tmp_path)
+    monkeypatch.setattr(U, "download_asset", lambda url, dest: str(payload))
+
+    def broken_copy(src, dst):
+        raise OSError("locked")
+
+    monkeypatch.setattr(U.shutil, "copy2", broken_copy)
+    result = U.apply_update({"asset_url": "https://example.invalid/app.exe",
+                             "size": len(new)}, str(folder))
+    assert result["ok"] is False and "copy failed" in result["error"]
+    assert exe.read_bytes() == b"old build", "the old exe was not restored"
+    assert not (tmp_path / "Programs" / "Scrinium" / (exe.name + ".old")).exists()
+
+
+def test_update_command_on_windows_targets_the_program_folder(tmp_path, monkeypatch, capsys):
+    from scrinium import settings
+    from scrinium.commands import update_cmd
+
+    cfg = tmp_path / "appdata" / "Scrinium"
+    cfg.mkdir(parents=True)
+    program = tmp_path / "Programs" / "Scrinium"
+    program.mkdir(parents=True)
+
+    info = {"available": True, "current": "1.0", "version": "v1.1", "error": "",
+            "asset_url": "https://example.invalid/app.exe"}
+    seen = {}
+    monkeypatch.setattr(U, "check_for_update", lambda *a, **k: dict(info))
+    monkeypatch.setattr(U, "source_root", lambda: "")
+    monkeypatch.setattr(update_cmd.os, "name", "nt")
+    monkeypatch.setattr(settings, "config_dir", lambda: str(cfg))
+    monkeypatch.setattr(I, "current_install_dir", lambda: str(program))
+
+    def fake_apply(info_arg, target):
+        seen["target"] = target
+        return {"ok": True, "path": str(program / (PORTABLE_NAME + ".exe")), "error": ""}
+
+    monkeypatch.setattr(U, "apply_update", fake_apply)
+    assert update_cmd.update_main([]) == 0
+    assert seen["target"] == str(program)
+    assert seen["target"] != str(cfg), "the update would land in %APPDATA%"
+
+
+def test_bridge_installs_into_the_program_folder(tmp_path, monkeypatch):
+    from scrinium import bridge
+
+    cfg = tmp_path / "appdata" / "Scrinium"
+    cfg.mkdir(parents=True)
+    program = tmp_path / "Programs" / "Scrinium"
+    program.mkdir(parents=True)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    monkeypatch.setattr(bridge, "config_dir", lambda: str(tmp_path / "cfg"))
+    seen = {}
+    monkeypatch.setattr(U, "check_for_update",
+                        lambda *a, **k: {"available": True, "current": "1.0",
+                                         "version": "v1.1", "error": ""})
+    monkeypatch.setattr(U, "source_root", lambda: "")
+    monkeypatch.setattr(bridge.os, "name", "nt")
+    monkeypatch.setattr(I, "current_install_dir", lambda: str(program))
+    monkeypatch.setattr(U, "apply_update",
+                        lambda info, target: seen.setdefault("target", target) and
+                        {"ok": True, "path": "", "error": ""})
+    install = bridge.update_install()
+    assert install["ok"] is True
+    assert seen["target"] == str(program)
+
+
+def test_current_install_dir_uses_the_running_exe(tmp_path, monkeypatch):
+    where = tmp_path / "Programs" / "Scrinium"
+    where.mkdir(parents=True)
+    exe = where / (PORTABLE_NAME + ".exe")
+    exe.write_bytes(b"x")
+    monkeypatch.setattr(I.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(I.sys, "executable", str(exe), raising=False)
+    monkeypatch.setattr(I, "HERE", str(tmp_path / "mei"))
+    assert I.current_install_dir() == str(where)
+
+
+def test_current_install_dir_falls_back_to_the_registry_on_windows(tmp_path, monkeypatch):
+    where = tmp_path / "Programs" / "Scrinium"
+    monkeypatch.setattr(I.os, "name", "nt")
+    monkeypatch.setattr(I.sys, "frozen", False, raising=False)
+    monkeypatch.setattr(I, "DEFAULT_DIR", str(tmp_path / "default"))
+    monkeypatch.setattr(I, "_install_dir_from_registry", lambda: str(where))
+    assert I.current_install_dir() == str(where)
+
+
+def test_current_install_dir_without_a_registry_entry_uses_the_default(tmp_path, monkeypatch):
+    monkeypatch.setattr(I.os, "name", "nt")
+    monkeypatch.setattr(I.sys, "frozen", False, raising=False)
+    monkeypatch.setattr(I, "DEFAULT_DIR", str(tmp_path / "default"))
+    monkeypatch.setattr(I, "_install_dir_from_registry", lambda: "")
+    assert I.current_install_dir() == str(tmp_path / "default")
+
+
+def test_apply_update_refuses_a_payload_that_is_the_installed_exe(tmp_path, monkeypatch):
+    folder, exe = _portable_files(tmp_path)
+    monkeypatch.setattr(U, "download_asset", lambda url, dest: str(exe))
+    result = U.apply_update({"asset_url": "https://example.invalid/app.exe"}, str(folder))
+    assert result["ok"] is False and result["error"]
+    assert exe.read_bytes() == b"old build"

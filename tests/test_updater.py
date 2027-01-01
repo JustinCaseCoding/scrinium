@@ -79,3 +79,65 @@ def test_apply_wheel_update_fails_without_wheel_url(tmp_path):
 
     result = updater.apply_wheel_update({}, str(tmp_path), python="/venv/python")
     assert result["ok"] is False and result["error"] == "no wheel url"
+
+
+def test_prerelease_numbers_sort_numerically():
+    from scrinium import updater
+
+    assert updater.parse_version("0.3.1-alpha.10") > updater.parse_version("0.3.1-alpha.9")
+    assert updater.is_newer("v0.4.0-beta.10", "0.4.0-beta.9")
+    assert updater.is_newer("v0.4.0-alpha.2", "0.4.0-alpha.1")
+    assert not updater.is_newer("v0.4.0-alpha.9", "0.4.0-alpha.10")
+
+
+def test_alpha_ranks_below_beta_and_below_the_release():
+    from scrinium import updater
+
+    assert updater.parse_version("2.0.0-alpha.10") < updater.parse_version("2.0.0-beta.1")
+    assert updater.parse_version("2.0.0-beta.2") < updater.parse_version("2.0.0")
+    assert updater.parse_version("2.0.0-alpha") < updater.parse_version("2.0.0-alpha.1")
+
+
+def test_fetch_latest_lets_a_network_error_through(monkeypatch):
+    import pytest
+
+    from scrinium import updater
+
+    def boom(url):
+        raise OSError("offline")
+
+    monkeypatch.setattr(updater, "_get_json", boom)
+    with pytest.raises(OSError):
+        updater._fetch_latest()
+
+
+def test_offline_keeps_the_cached_version_and_reports_the_error(tmp_path, monkeypatch):
+    from scrinium import updater
+
+    cfg = str(tmp_path)
+    updater.write_cache(cfg, {"checked_at": 1.0, "version": "v9.9.9", "url": "u",
+                              "notes": "n", "size_h": "1 MB", "wheel_url": "w"})
+
+    def boom(*_a, **_k):
+        raise OSError("offline")
+
+    monkeypatch.setattr(updater, "_fetch_latest", boom)
+    info = updater.check_for_update(cfg, current="2.0.0", force=True)
+    assert info["available"] is True
+    assert info["version"] == "v9.9.9"
+    assert "offline" in info["error"]
+    assert info["wheel_url"] == "w" and info["size_h"] == "1 MB"
+    assert updater.read_cache(cfg)["version"] == "v9.9.9", "offline cleared the cache"
+
+
+def test_offline_without_a_cache_is_an_error_not_up_to_date(tmp_path, monkeypatch):
+    from scrinium import updater
+
+    def boom(*_a, **_k):
+        raise OSError("offline")
+
+    monkeypatch.setattr(updater, "_fetch_latest", boom)
+    info = updater.check_for_update(str(tmp_path), current="2.0.0", force=True)
+    assert info["available"] is False
+    assert info["error"]
+    assert "fehlgeschlagen" in updater.describe(info, "de")

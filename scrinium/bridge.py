@@ -251,7 +251,9 @@ def update_install() -> dict:
                       restart=ok, message=line)
         return result
     if os.name == 'nt':
-        applied = updater.apply_update(info, config_dir())
+        from .installer import current_install_dir
+
+        applied = updater.apply_update(info, current_install_dir())
         ok = bool(applied.get('ok'))
         result.update(ok=ok, status='installed' if ok else 'install_failed',
                       restart=ok, path=applied.get('path', ''),

@@ -162,6 +162,31 @@ def running_exes() -> list[str]:
     return found
 
 
+def current_install_dir() -> str:
+    """The folder the running exe lives in; the config folder is not it."""
+    frozen = getattr(sys, "frozen", False)
+    if frozen:
+        return os.path.dirname(os.path.abspath(sys.executable))
+    if os.name == "nt":
+        found = _install_dir_from_registry()
+        if found:
+            return found
+    return DEFAULT_DIR
+
+
+def _install_dir_from_registry() -> str:
+    if os.name != "nt":
+        return ""
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY) as key:
+            value, _ = winreg.QueryValueEx(key, "InstallLocation")
+    except (OSError, ImportError):
+        return ""
+    return str(value or "")
+
+
 def install(source_exe: str, target_dir: str = DEFAULT_DIR,
             launch: bool = True, quiet: bool = False,
             cleanup_payload: bool = False) -> int:
