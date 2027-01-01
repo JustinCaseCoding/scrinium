@@ -366,6 +366,11 @@ html.dark select option {
 /* rounded window corners: the page stays transparent, the content rounds itself */
 html, body { background: transparent !important; }
 body > div:first-child { border-radius: 16px; }
+#dynamicToolArea > * { flex-shrink: 0; }
+@media (max-width: 1023px) {
+  #toolSelectedView { overflow-y: auto; align-content: start; }
+  #toolSelectedView > div:first-child { height: calc(100vh - 180px); }
+}
 </style>
 </head>
 <body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container dark:selection:bg-dark-primary-container">
@@ -502,7 +507,7 @@ body > div:first-child { border-radius: 16px; }
 
             <!-- Dynamic Action / Preview Area Rendered by Selected Tool -->
             <div class="flex-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-lg min-h-0">
-              <div id="dynamicToolArea" class="flex flex-col gap-gutter-md">
+              <div id="dynamicToolArea" class="flex flex-col gap-gutter-md flex-1 min-h-0 overflow-y-auto">
                 <!-- Populated dynamically per selected tool -->
               </div>
 
