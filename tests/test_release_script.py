@@ -472,7 +472,7 @@ def _release_runner(calls, *, sums_text="", watch_fail_on=None, assets=None):
             if args[:3] == ["tag", "--list", f"v{NEXT}"] or args[:2] == ["tag", "--list"]:
                 return subprocess.CompletedProcess(cmd, 0, "", "")
             return out
-        if cmd[0].endswith("bin/python"):
+        if cmd[0].replace("\\", "/").endswith("bin/python"):
             return subprocess.CompletedProcess(cmd, 0, "758 passed, 3 skipped in 1.0s\n", "")
         raise AssertionError(cmd)
 
@@ -560,7 +560,7 @@ def test_failing_test_suite_aborts_before_push(checkout, monkeypatch, capsys):
     inner = _release_runner(calls)
 
     def runner(cmd, cwd=None, check=True, env=None):
-        if cmd[0].endswith("bin/python"):
+        if cmd[0].replace("\\", "/").endswith("bin/python"):
             calls.append(list(cmd))
             return subprocess.CompletedProcess(cmd, 1, "1 failed, 757 passed\n", "traceback")
         return inner(cmd, cwd=cwd, check=check, env=env)
@@ -614,7 +614,7 @@ def test_notes_are_applied_after_the_release_is_verified(checkout, monkeypatch, 
             for pattern, value in release_gh().items():
                 if pattern in joined:
                     return subprocess.CompletedProcess(cmd, 0, value, "")
-        if cmd[0].endswith(".venv/bin/python"):
+        if cmd[0].replace("\\", "/").endswith(".venv/bin/python"):
             return subprocess.CompletedProcess(cmd, 0, "1 passed\n", "")
         return plan_runner(calls)(cmd, cwd=cwd, check=check, env=env)
 
