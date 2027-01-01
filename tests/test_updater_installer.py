@@ -196,7 +196,7 @@ def test_install_registers_the_installed_app(payload, tmp_path, monkeypatch):
         P, "set_autostart",
         lambda enabled, exe=None: registered.update(enabled=enabled, exe=exe) or True)
     target = str(tmp_path / "Programs" / "Scrinium")
-    assert I.install(payload, target, launch=False) == 0
+    assert I.install(payload, target, launch=False, autostart=True) == 0
 
     assert registered["enabled"] is True
     # The exe must be the *installed* file, not sys.executable.
@@ -216,7 +216,7 @@ def test_install_never_registers_the_installer(payload, tmp_path, monkeypatch):
         P, "set_autostart",
         lambda enabled, exe=None: captured.update(enabled=enabled, exe=exe) or True)
     target = str(tmp_path / "Programs" / "Scrinium")
-    I.install(payload, target, launch=False)
+    I.install(payload, target, launch=False, autostart=True)
 
     from scrinium import installer
     if getattr(installer.sys, "frozen", False):
@@ -229,16 +229,79 @@ def test_install_never_registers_the_installer(payload, tmp_path, monkeypatch):
     assert captured["exe"] == os.path.join(target, PORTABLE_NAME + ".exe")
 
 
+def test_install_does_not_enable_autostart_by_default(payload, tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    I._MESSAGES.clear()
+    calls = []
+
+    def record(enabled, exe=None):
+        calls.append((enabled, exe))
+        return True
+
+    monkeypatch.setattr(P, "set_autostart", record)
+    target = str(tmp_path / "Programs" / "Scrinium")
+    assert I.install(payload, target, launch=False) == 0
+    assert calls == [], "a plain install must not touch the Run key"
+    assert not any("autostart" in m.lower() for m in I._MESSAGES)
+
+
+def test_install_autostart_is_still_cross_platform_opt_in(payload, tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    calls = []
+
+    def record(enabled, exe=None):
+        calls.append((enabled, exe))
+        return True
+
+    monkeypatch.setattr(P, "set_autostart", record)
+    target = str(tmp_path / "Programs" / "Scrinium")
+    assert I.install(payload, target, launch=False, autostart=True) == 0
+    assert calls == [(True, os.path.join(target, PORTABLE_NAME + ".exe"))]
+
+
+def _installer_main_with_payload(tmp_path, monkeypatch, payload, argv):
+    """Run installer.main() with a known payload and a captured set_autostart."""
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setattr(I, "find_payload", lambda: payload)
+    monkeypatch.setattr(I, "DEFAULT_DIR", str(tmp_path / "default"))
+    monkeypatch.setattr(I, "create_start_menu_link", lambda target: "")
+    monkeypatch.setattr(I, "register_uninstall", lambda target_dir: False)
+    calls = []
+
+    def record(enabled, exe=None):
+        calls.append((enabled, exe))
+        return True
+
+    monkeypatch.setattr(P, "set_autostart", record)
+    rc = I.main(argv)
+    return rc, calls
+
+
+def test_main_without_autostart_flag_leaves_run_key_alone(payload, tmp_path, monkeypatch):
+    rc, calls = _installer_main_with_payload(
+        tmp_path, monkeypatch, payload,
+        ["--dir", str(tmp_path / "Programs" / "Scrinium"), "--no-launch", "--silent"])
+    assert rc == 0
+    assert calls == [], "installer must not enable autostart unless asked"
+
+
+def test_main_with_autostart_flag_registers_the_installed_app(payload, tmp_path, monkeypatch):
+    target = str(tmp_path / "Programs" / "Scrinium")
+    rc, calls = _installer_main_with_payload(
+        tmp_path, monkeypatch, payload,
+        ["--dir", target, "--no-launch", "--silent", "--autostart"])
+    assert rc == 0
+    assert calls == [(True, os.path.join(target, PORTABLE_NAME + ".exe"))]
+
+
 def test_only_the_payload_fixture_touches_the_registry(tmp_path, monkeypatch):
-    """install() writes to HKCU\\...\\Run - no test may do that.
+    """No test may write to HKCU\\...\\Run for real.
 
-    Without the mock in the `payload` fixture, the user's autostart
-    pointed at `Temp\\pytest-of-Friedrich\\pytest-72\\...` after a test
-    run, a folder that is gone at the next logon.
-
-    install() itself does write to the registry - that is its purpose.
-    This test only records what would be registered, so nobody removes
-    the mock without noticing.
+    Without mocked `set_autostart`, an install pointed the user's autostart
+    at `Temp\\pytest-of-Friedrich\\pytest-72\\...` after a test run, a
+    folder that is gone at the next logon. This test records what would be
+    registered with the explicit flag, so nobody removes the mock without
+    noticing.
     """
     exe = tmp_path / "Scrinium.exe"
     exe.write_bytes(b"MZ" + b"\x00" * 500)
@@ -248,9 +311,10 @@ def test_only_the_payload_fixture_touches_the_registry(tmp_path, monkeypatch):
     monkeypatch.setattr(
         P, "set_autostart",
         lambda enabled, exe=None: recorded.update(enabled=enabled, exe=exe) or True)
-    I.install(str(exe), str(tmp_path / "Programs" / "Scrinium"), launch=False)
+    I.install(str(exe), str(tmp_path / "Programs" / "Scrinium"), launch=False,
+              autostart=True)
 
-    assert recorded["enabled"] is True, "install() must enable autostart"
+    assert recorded["enabled"] is True, "install(autostart=True) must enable autostart"
     assert str(tmp_path) in recorded["exe"], (
         f"would be a throwaway folder for the user: {recorded['exe']}")
 

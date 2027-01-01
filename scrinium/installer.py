@@ -189,7 +189,7 @@ def _install_dir_from_registry() -> str:
 
 def install(source_exe: str, target_dir: str = DEFAULT_DIR,
             launch: bool = True, quiet: bool = False,
-            cleanup_payload: bool = False) -> int:
+            cleanup_payload: bool = False, autostart: bool = False) -> int:
     source_exe = os.path.abspath(source_exe)
     if not os.path.isfile(source_exe):
         log(f"ERROR: installer payload missing: {source_exe}")
@@ -243,14 +243,15 @@ def install(source_exe: str, target_dir: str = DEFAULT_DIR,
         if not quiet:
             log(f"Installed: {dest}")
 
-    try:
-        from scrinium import platform_win as P
+    if autostart:
+        try:
+            from scrinium import platform_win as P
 
-        P.set_autostart(True, exe=dest)
-        if not quiet:
-            log("Autostart registered.")
-    except Exception as exc:
-        log(f"note: autostart not set ({exc})")
+            P.set_autostart(True, exe=dest)
+            if not quiet:
+                log("Autostart registered.")
+        except Exception as exc:
+            log(f"note: autostart not set ({exc})")
 
     try:
         from scrinium import settings as S
@@ -374,6 +375,8 @@ def main(argv: list[str] | None = None) -> int:
                                 description="Install or update Scrinium.")
     p.add_argument("--dir", default=DEFAULT_DIR, help="install directory")
     p.add_argument("--no-launch", action="store_true", help="do not start Scrinium")
+    p.add_argument("--autostart", action="store_true",
+                   help="start Scrinium at Windows logon")
     p.add_argument("--silent", action="store_true", help="no output")
     p.add_argument("--check", action="store_true", help="only check for updates")
     p.add_argument("--version", action="store_true", help="print version")
@@ -409,7 +412,8 @@ def main(argv: list[str] | None = None) -> int:
         _show_summary(1, quiet)
         return 1
 
-    rc = install(payload, args.dir, launch=not args.no_launch, quiet=quiet)
+    rc = install(payload, args.dir, launch=not args.no_launch, quiet=quiet,
+                 autostart=args.autostart)
     _show_summary(rc, quiet)
     return rc
 
