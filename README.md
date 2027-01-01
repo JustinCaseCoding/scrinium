@@ -193,6 +193,8 @@ and awaits review before activation.
 
 ![Modern UI settings view inside the main window](docs/screenshots/modern-ui-settings.png)
 
+![Modern UI dropdown menu](docs/screenshots/modern-ui-menu.png)
+
 ---
 
 ## The console

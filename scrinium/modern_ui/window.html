@@ -16,18 +16,18 @@ body > div:first-child { border-radius: 16px; }
 
 .app-shell { background: var(--md-surface); }
 
-.rail { width: 96px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 6px; overflow-y: auto; scrollbar-width: none; }
+.rail { width: 116px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 6px; overflow-y: auto; scrollbar-width: none; }
 .brand-mark { flex-shrink: 0; width: 48px; height: 48px; margin-bottom: 4px; }
-.rail-item { flex-shrink: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border-radius: 16px; color: var(--md-on-surface-variant); font-size: 13px; line-height: 15px; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.rail-item { flex-shrink: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; border-radius: 16px; color: var(--md-on-surface-variant); font-size: 13px; line-height: 16px; font-weight: 600; text-align: center; overflow-wrap: normal; word-break: keep-all; hyphens: none; text-wrap: balance; }
 .rail-item::after { display: none; }
 .rail-item[aria-current="page"] .rail-icon { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 .rail-icon { width: 56px; height: 32px; padding: 5px 17px; border-radius: 16px;  }
-.rail-item:hover .rail-icon { background: var(--md-surface-container-highest); }
+.rail-item:hover .rail-icon { background: var(--md-surface-container-highest); transform: translateY(-1px) scale(1.03); }
 .rail-fab { color: var(--md-on-surface); margin-bottom: 12px; }
 .rail-fab .rail-icon { width: 56px; height: 56px; padding: 16px; border-radius: 18px; background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); box-shadow: var(--md-elevation-2); }
 .rail-fab:hover .rail-icon { background: var(--md-tertiary-container); }
-.rail-icon { transition: transform var(--md-motion); }
-.rail-item:active .rail-icon { transform: scale(.94); }
+.rail-icon { transition: transform var(--md-motion-soft), background-color var(--md-motion); }
+.rail-item:active .rail-icon { transform: scale(.95); }
 
 .library { width: 264px; flex-shrink: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; margin: 12px 0; padding: 20px 8px 8px; border-radius: 28px; background: var(--md-surface-container-low); }
 .library-head { display: flex; flex-direction: column; gap: 2px; padding: 0 12px; }
@@ -123,6 +123,8 @@ body > div:first-child { border-radius: 16px; }
 
 .theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 button.theme-pill { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px 8px 12px; border-radius: 24px; background-color: var(--md-surface-container-low) !important; color: var(--md-on-surface) !important; font-size: 14px; font-weight: 600; }
+button.theme-pill:hover { transform: translateY(-1px); }
+button.theme-pill:active { transform: scale(.985); }
 .swatch { display: block; width: 100%; height: 84px; border-radius: 16px; }
 button.theme-pill[aria-pressed="true"] { background-color: var(--md-primary-container) !important; color: var(--md-on-primary-container) !important; box-shadow: inset 0 0 0 3px var(--md-primary); }
 
@@ -143,8 +145,12 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-primary-cont
   .block-section { padding: 16px; border-radius: 28px; }
   .swatch { height: 64px; }
 }
+.accent-grid { display: grid; grid-template-columns: repeat(6, 48px); gap: 10px; }
+@media (max-width: 759px) { .accent-grid { grid-template-columns: repeat(4, 48px); } }
 .accent-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.accent-dot { width: 48px; height: 48px; border-radius: 50%; background: var(--dot); color: #ffffff; }
+.accent-dot { width: 48px; height: 48px; border-radius: 50%; background: var(--dot); color: #ffffff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+button.accent-dot:hover { transform: translateY(-1px) scale(1.05); }
+button.accent-dot:active { transform: scale(.95); }
 .accent-dot[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--md-surface-container-high), 0 0 0 3px var(--md-primary); }
 #accentPicker { width: 56px; height: 48px; padding: 4px; border: 1px solid var(--md-outline); border-radius: 12px; background: transparent; cursor: pointer; }
 #accentHex { width: 120px; height: 48px; padding: 0 12px; border: 1px solid var(--md-outline); border-radius: 12px; background: transparent; color: var(--md-on-surface); font: 14px var(--md-font-mono); }
@@ -180,7 +186,7 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-primary-cont
       </button>
       <button id="sidebarCatalogueBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="rail-item">
         <svg class="ico rail-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
-        <span data-design-text-token="label-lg" data-i18n="settings.catalog" class=""></span>
+        <span data-design-text-token="label-lg" data-i18n="rail.catalog" class=""></span>
       </button>
       <button id="settingsBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="rail-item">
         <svg class="ico rail-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -358,12 +364,19 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-primary-cont
                 <span data-i18n="settings.accent" class="text-title-md"></span>
                 <span data-i18n="settings.accent_hint" class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
               </div>
-              <div class="accent-row">
+              <div class="accent-grid" role="group" data-i18n-aria-label="settings.accent_palette">
                 <button type="button" class="accent-dot" data-accent="" data-i18n-aria-label="settings.accent_default" style="--dot: #6750a4"></button>
                 <button type="button" class="accent-dot" data-accent="#0b57d0" data-i18n-aria-label="settings.accent_blue" style="--dot: #0b57d0"></button>
+                <button type="button" class="accent-dot" data-accent="#006a80" data-i18n-aria-label="settings.accent_cyan" style="--dot: #006a80"></button>
+                <button type="button" class="accent-dot" data-accent="#006b5b" data-i18n-aria-label="settings.accent_teal" style="--dot: #006b5b"></button>
                 <button type="button" class="accent-dot" data-accent="#2e6a46" data-i18n-aria-label="settings.accent_green" style="--dot: #2e6a46"></button>
-                <button type="button" class="accent-dot" data-accent="#9c4368" data-i18n-aria-label="settings.accent_rose" style="--dot: #9c4368"></button>
+                <button type="button" class="accent-dot" data-accent="#4c6b00" data-i18n-aria-label="settings.accent_lime" style="--dot: #4c6b00"></button>
                 <button type="button" class="accent-dot" data-accent="#7a5900" data-i18n-aria-label="settings.accent_amber" style="--dot: #7a5900"></button>
+                <button type="button" class="accent-dot" data-accent="#a54800" data-i18n-aria-label="settings.accent_orange" style="--dot: #a54800"></button>
+                <button type="button" class="accent-dot" data-accent="#b3261e" data-i18n-aria-label="settings.accent_red" style="--dot: #b3261e"></button>
+                <button type="button" class="accent-dot" data-accent="#9c4368" data-i18n-aria-label="settings.accent_rose" style="--dot: #9c4368"></button>
+                <button type="button" class="accent-dot" data-accent="#9a3d8a" data-i18n-aria-label="settings.accent_magenta" style="--dot: #9a3d8a"></button>
+                <button type="button" class="accent-dot" data-accent="#4b53bc" data-i18n-aria-label="settings.accent_indigo" style="--dot: #4b53bc"></button>
               </div>
               <div class="accent-row">
                 <input type="color" id="accentPicker" data-i18n-aria-label="settings.accent_custom" value="#6750a4">
@@ -433,6 +446,7 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-primary-cont
     add: '<path d="M12 5v14M5 12h14"/>',
     arrow_back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
     arrow_forward: '<path d="M5 12h14M12 5l7 7-7 7"/>',
+    check: '<path d="M20 6L9 17l-5-5"/>',
     close: '<path d="M18 6L6 18M6 6l12 12"/>',
     computer: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
     dark_mode: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
@@ -551,14 +565,23 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-primary-cont
   function openMenu(anchor, items, current, choose) {
     closeMenu();
     var menu = document.createElement('div');
-    menu.className = 'scrinium-menu fixed z-[100] min-w-[150px] p-1 rounded-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high shadow-xl';
+    menu.className = 'scrinium-menu';
+    menu.setAttribute('role', 'menu');
     items.forEach(function (e) {
+      var selected = e.value === current;
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'block w-full text-left px-gutter-md py-gutter-xs rounded-md font-label text-label-lg cursor-pointer ' + (e.value === current
-        ? 'bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container'
-        : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest');
-      b.textContent = e.label;
+      b.className = 'scrinium-menu-item' + (selected ? ' is-selected' : '') + (e.danger ? ' is-danger' : '');
+      b.setAttribute('role', 'menuitemradio');
+      b.setAttribute('aria-checked', selected ? 'true' : 'false');
+      var label = document.createElement('span');
+      label.className = 'scrinium-menu-label';
+      label.textContent = e.label;
+      var check = document.createElement('span');
+      check.className = 'scrinium-menu-check';
+      if (selected) check.innerHTML = iconSvg('check', '');
+      b.appendChild(label);
+      b.appendChild(check);
       b.onclick = function (ev) {
         ev.stopPropagation();
         closeMenu();
@@ -568,10 +591,18 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-primary-cont
     });
     document.body.appendChild(menu);
     var r = anchor.getBoundingClientRect();
-    var l = Math.min(r.left, window.innerWidth - menu.offsetWidth - 8);
-    menu.style.top = (r.bottom + 6) + 'px';
-    menu.style.left = Math.max(8, l) + 'px';
+    var top = r.bottom + 6;
+    if (top + menu.offsetHeight > window.innerHeight - 8) {
+      top = Math.max(8, r.top - menu.offsetHeight - 6);
+    }
+    var left = r.left;
+    if (left + menu.offsetWidth > window.innerWidth - 8) left = r.right - menu.offsetWidth;
+    left = Math.max(8, Math.min(left, window.innerWidth - menu.offsetWidth - 8));
+    menu.style.top = top + 'px';
+    menu.style.left = left + 'px';
     MENU = menu;
+    var target = menu.querySelector('button.is-selected') || menu.querySelector('button');
+    if (target) target.focus();
   }
 
   function currentTool() {
@@ -624,7 +655,7 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-primary-cont
 
   function confirmRemove(t, anchor) {
     openMenu(anchor, [
-      { value: 'yes', label: txt('uninstall') + ': ' + (t.name || t.id) },
+      { value: 'yes', label: txt('uninstall') + ': ' + (t.name || t.id), danger: true },
       { value: 'no', label: txt('cancel') }
     ], 'no', function (v) {
       if (v !== 'yes' || !API) return;
@@ -708,7 +739,7 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-primary-cont
           { value: 'on', label: txt('active') },
           { value: 'off', label: txt('disabled') }
         ];
-        if (t.own) items.push({ value: 'remove', label: txt('uninstall') });
+        if (t.own) items.push({ value: 'remove', label: txt('uninstall'), danger: true });
         openMenu(pill, items, t.on ? 'on' : 'off', function (v) {
           if (v === 'remove') return confirmRemove(t, pill);
           API.toggle_tool(t.id, v === 'on').then(reload);
@@ -1272,6 +1303,12 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-primary-cont
       });
     };
     document.addEventListener('click', closeMenu);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && MENU) {
+        closeMenu();
+        ev.preventDefault();
+      }
+    });
 
     var runBtn = document.getElementById('runToolBtn');
     if (runBtn) runBtn.onclick = function () {
