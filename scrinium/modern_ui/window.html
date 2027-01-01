@@ -122,6 +122,14 @@ body > div:first-child { border-radius: 16px; }
 .language-card .btn { background: var(--md-surface); min-height: 48px; }
 
 .theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.gui-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+button.gui-pill { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 12px; border-radius: 24px; background-color: var(--md-surface-container-low) !important; color: var(--md-on-surface) !important; font-size: 14px; font-weight: 600; }
+button.gui-pill:hover { transform: translateY(-1px); }
+button.gui-pill:active { transform: scale(.985); }
+button.gui-pill[aria-pressed="true"] { background-color: var(--md-primary-container) !important; color: var(--md-on-primary-container) !important; box-shadow: inset 0 0 0 3px var(--md-primary); }
+.update-card { flex-direction: column; align-items: stretch; gap: 8px; border-radius: 24px; }
+.update-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.update-notes { max-height: 160px; overflow-y: auto; white-space: pre-wrap; margin: 0; padding: 12px; border-radius: 16px; background: var(--md-surface-container-low); color: var(--md-on-surface); font: 12px/18px var(--md-font-mono); }
 button.theme-pill { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px 8px 12px; border-radius: 24px; background-color: var(--md-surface-container-low) !important; color: var(--md-on-surface) !important; font-size: 14px; font-weight: 600; }
 button.theme-pill:hover { transform: translateY(-1px); }
 button.theme-pill:active { transform: scale(.985); }
@@ -378,6 +386,25 @@ button.accent-dot:active { transform: scale(.95); }
                 </button>
               </div>
             </div>
+            <div class="setting-card">
+              <div class="flex items-center gap-gutter-md">
+                <div class="icon-tile">
+                  <svg class="ico text-[22px]" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <span data-design-text-token="title-md" data-i18n="settings.gui" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface"></span>
+                  <span data-design-text-token="body-md" data-i18n="settings.gui_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
+                </div>
+              </div>
+              <div role="radiogroup" data-i18n-aria-label="settings.gui" class="gui-grid">
+                <button type="button" role="radio" data-gui-choice="modern" class="gui-pill">
+                  <span data-design-text-token="label-lg" data-i18n="settings.gui_modern"></span>
+                </button>
+                <button type="button" role="radio" data-gui-choice="legacy" class="gui-pill">
+                  <span data-design-text-token="label-lg" data-i18n="settings.gui_legacy"></span>
+                </button>
+              </div>
+            </div>
 <div class="setting-card accent-card">
               <div class="flex flex-col gap-0.5">
                 <span data-i18n="settings.accent" class="text-title-md"></span>
@@ -447,6 +474,20 @@ button.accent-dot:active { transform: scale(.95); }
 
           <div id="settingsCatalogList" class="hidden tile-list">
             <!-- Populated by inline script -->
+          </div>
+        </section>
+
+        <section aria-labelledby="updatesHeading" class="block-section">
+          <h2 id="updatesHeading" data-design-text-token="title-lg" data-i18n="settings.updates" class="block-title"></h2>
+          <div class="setting-card update-card">
+            <p data-design-text-token="body-md" data-i18n="settings.updates_hint" class="section-note font-body text-body-md"></p>
+            <p id="updateStatus" data-design-text-token="body-md" class="font-body text-body-md"></p>
+            <p id="updateMeta" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+            <pre id="updateNotes" class="update-notes hidden"></pre>
+            <div class="update-actions">
+              <button id="updateCheckBtn" type="button" class="btn btn-outlined"><span data-design-text-token="label-lg" data-i18n="settings.update_check"></span></button>
+              <button id="updateInstallBtn" type="button" class="btn btn-filled hidden"><span data-design-text-token="label-lg" data-i18n="settings.update_install"></span></button>
+            </div>
           </div>
         </section>
 
@@ -543,7 +584,11 @@ button.accent-dot:active { transform: scale(.95); }
   };
 
   var API = null;
-  var STATE = { tools: [], settings: {}, preview: null, result: null, toolUi: null, toolUiError: null };
+  var STATE = { tools: [], settings: {}, preview: null, result: null, toolUi: null, toolUiError: null, version: '' };
+  var UPDATE_INFO = null;
+  var UPDATE_BUSY = '';
+  var UPDATE_MESSAGE = '';
+  var UPDATE_SHOW_INSTALL = false;
   var SELECTED = null;
   var VIEW = 'auto';
 
@@ -1355,6 +1400,106 @@ button.accent-dot:active { transform: scale(.95); }
     call(value).catch(function (err) { renderLog('error', String(err)); });
   }
 
+  function syncGui(gui) {
+    var current = gui === 'legacy' ? 'legacy' : 'modern';
+    document.querySelectorAll('.gui-pill').forEach(function (b) {
+      var on = b.getAttribute('data-gui-choice') === current;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+
+  function saveGui(value) {
+    if (!API) return renderLog('error', txt('notConnected'));
+    STATE.settings.gui = value;
+    syncGui(value);
+    API.settings_set_gui(value).catch(function (err) { renderLog('error', String(err)); });
+  }
+
+  function fillText(key, values) {
+    var text = txt(key);
+    Object.keys(values || {}).forEach(function (name) {
+      text = text.replace('{' + name + '}', values[name]);
+    });
+    return text;
+  }
+
+  function renderUpdate() {
+    var status = document.getElementById('updateStatus');
+    var meta = document.getElementById('updateMeta');
+    var notes = document.getElementById('updateNotes');
+    var install = document.getElementById('updateInstallBtn');
+    var check = document.getElementById('updateCheckBtn');
+    if (!status) return;
+    if (UPDATE_BUSY) status.textContent = txt(UPDATE_BUSY);
+    else if (UPDATE_MESSAGE) status.textContent = UPDATE_MESSAGE;
+    else if (UPDATE_INFO) status.textContent = UPDATE_INFO.message || '';
+    else status.textContent = txt('settings.update_never');
+    if (meta) {
+      var parts = [];
+      if (UPDATE_INFO && UPDATE_INFO.current) {
+        parts.push(fillText('settings.update_installed', {version: UPDATE_INFO.current}));
+      } else if (STATE.version) {
+        parts.push(fillText('settings.update_installed', {version: STATE.version}));
+      }
+      if (UPDATE_INFO && UPDATE_INFO.size_h) {
+        parts.push(fillText('settings.update_size', {size: UPDATE_INFO.size_h}));
+      }
+      meta.textContent = parts.join(' · ');
+    }
+    if (notes) {
+      var body = (UPDATE_INFO && UPDATE_INFO.available && UPDATE_INFO.notes) ? UPDATE_INFO.notes : '';
+      notes.textContent = body ? txt('settings.update_notes') + '\n' + body : '';
+      notes.classList.toggle('hidden', !body);
+    }
+    if (install) {
+      install.classList.toggle('hidden', !UPDATE_SHOW_INSTALL || !!UPDATE_BUSY);
+      install.disabled = !!UPDATE_BUSY;
+    }
+    if (check) check.disabled = !!UPDATE_BUSY;
+  }
+
+  function checkForUpdate() {
+    if (!API) return renderLog('error', txt('notConnected'));
+    UPDATE_BUSY = 'settings.update_checking';
+    UPDATE_MESSAGE = '';
+    UPDATE_SHOW_INSTALL = false;
+    renderUpdate();
+    API.update_check().then(function (res) {
+      UPDATE_BUSY = '';
+      UPDATE_INFO = res || {};
+      UPDATE_SHOW_INSTALL = !!(res && res.ok && res.available);
+      if (res && !res.ok) {
+        UPDATE_MESSAGE = fillText('settings.update_failed', {reason: res.error || res.message || ''});
+      } else {
+        UPDATE_MESSAGE = '';
+      }
+      renderUpdate();
+    });
+  }
+
+  function installUpdate() {
+    if (!API) return renderLog('error', txt('notConnected'));
+    UPDATE_BUSY = 'settings.update_installing';
+    UPDATE_SHOW_INSTALL = false;
+    renderUpdate();
+    API.update_install().then(function (res) {
+      UPDATE_BUSY = '';
+      if (res && res.info) UPDATE_INFO = res.info;
+      UPDATE_SHOW_INSTALL = false;
+      if (res && res.status === 'no_source') {
+        UPDATE_MESSAGE = res.message || txt('update.no_source');
+      } else if (res && res.ok) {
+        UPDATE_MESSAGE = res.restart ? txt('settings.update_restart') : (res.message || '');
+      } else {
+        UPDATE_MESSAGE = fillText('settings.update_failed', {
+          reason: (res && (res.message || res.status)) || ''
+        });
+      }
+      renderUpdate();
+    });
+  }
+
   function loadSettings() {
     if (!API) return;
     API.settings_read().then(renderSettings);
@@ -1383,6 +1528,11 @@ button.accent-dot:active { transform: scale(.95); }
     document.querySelectorAll('.accent-dot').forEach(function (b) {
       b.onclick = function () { saveAppearance('accent', b.getAttribute('data-accent')); };
     });
+    document.querySelectorAll('.gui-pill').forEach(function (b) {
+      b.onclick = function () { saveGui(b.getAttribute('data-gui-choice')); };
+    });
+    document.getElementById('updateCheckBtn').onclick = checkForUpdate;
+    document.getElementById('updateInstallBtn').onclick = installUpdate;
     document.getElementById('accentCustomBtn').onclick = openColorDialog;
     document.getElementById('accentHex').onchange = function (ev) {
       var value = ev.target.value.trim().toLowerCase();
@@ -1411,6 +1561,10 @@ button.accent-dot:active { transform: scale(.95); }
   }
 
   function renderSettings(dat) {
+    STATE.version = dat.version || STATE.version || '';
+    STATE.settings.gui = dat.gui || STATE.settings.gui || 'modern';
+    syncGui(STATE.settings.gui);
+    renderUpdate();
 
     var langTxt = document.getElementById('settingsLanguageLabel');
     if (langTxt && dat.language) langTxt.textContent = dat.language === 'de' ? 'Deutsch' : 'English';
