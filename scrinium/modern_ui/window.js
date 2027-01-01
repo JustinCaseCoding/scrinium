@@ -250,7 +250,15 @@
 
   function renderLog(level, msg) {
     var box = document.getElementById('statusLogsContainer');
-    if (!box) return;
+    if (box && !window.ScriniumConsole) return legacyLog(box, level, msg);
+    if (window.ScriniumConsole) {
+      window.ScriniumConsole.append({ level: level || 'info', text: String(msg),
+        tool: SELECTED || '', time: new Date().toTimeString().slice(0, 8) });
+      return;
+    }
+  }
+
+  function legacyLog(box, level, msg) {
     var row = document.createElement('div');
     row.className = 'shrink-0 break-words whitespace-pre-wrap ' + (level === 'error'
       ? 'text-error'
@@ -303,6 +311,37 @@
     progressDone('runProgress');
     bannerHide('runProgressBanner');
     progressSet('runProgress', null, 0, fillText('window.running_name', { name: t.name || t.id }));
+    if (window.ScriniumConsole && API.console_command) {
+      return window.ScriniumConsole.runCommand(t.id, 'run', []).then(function (res) {
+        RUNNING = false;
+        PROGRESS = null;
+        CANCEL_SENT = false;
+        progressDone('runProgress');
+        if (res && res.text !== undefined) {
+          STATE.result = { text: res.text, actions: res.actions || [],
+                           data: res.data || {}, error: !res.ok };
+        }
+        if (res && res.preview) STATE.preview = res.preview;
+        renderSidebar();
+        renderSelectedTool();
+        if (res && res.ok === false) {
+          bannerShow('runErrorBanner', res.text || res.error || '', txt('window.retry'), function () { runTool(t); });
+        } else if (res && res.text) {
+          snackbar(res.text);
+        }
+        loadPreview();
+        loadToolUi();
+      }).catch(function (err) {
+        RUNNING = false;
+        PROGRESS = null;
+        CANCEL_SENT = false;
+        progressDone('runProgress');
+        renderSidebar();
+        renderSelectedTool();
+        renderLog('error', String((err && err.message) || err));
+        bannerShow('runErrorBanner', String((err && err.message) || err), txt('window.retry'), function () { runTool(t); });
+      });
+    }
     API.start_tool(t.id).then(function (res) {
       RUNNING = false;
       PROGRESS = null;
@@ -407,6 +446,7 @@
         STATE.result = null;
         STATE.toolUi = null;
         STATE.toolUiError = null;
+        syncConsoleTool();
         renderSidebar();
         renderSelectedTool();
         loadPreview();
@@ -571,6 +611,12 @@
         txt: txt,
         onEvent: function (key, values) {
           if (!API || !API.tool_ui_event) return Promise.resolve({ ok: false, error: txt('notConnected') });
+          if (window.ScriniumConsole && window.ScriniumConsole.confirm) {
+            return window.ScriniumConsole.confirm(uiWid, key).then(function (ok) {
+              if (!ok) return { ok: false, text: '' };
+              return API.tool_ui_event(uiWid, key, values);
+            });
+          }
           return API.tool_ui_event(uiWid, key, values);
         },
         onPickFolder: function () {
@@ -605,6 +651,17 @@
         btnLabel.textContent = a[0] || txt('undo');
         btn.appendChild(btnLabel);
         btn.onclick = function () {
+          if (window.ScriniumConsole && API && API.console_command
+              && /^[A-Za-z0-9_-]{1,64}$/.test(String(a[1]))) {
+            window.ScriniumConsole.runCommand(SELECTED, String(a[1]), [])
+              .then(function (res) { if (res && res.text !== undefined) {
+                STATE.result = { text: res.text, actions: res.actions || [],
+                                 data: res.data || {}, error: !res.ok };
+                renderSelectedTool();
+                loadPreview();
+              } });
+            return;
+          }
           if (!API || !API.action) return;
           API.action(SELECTED, a[1]).then(function (r) {
             STATE.result = r;
@@ -773,6 +830,9 @@
     }
     applyStaticLabels();
     syncAppearance();
+    syncConsoleTool();
+    syncDry();
+    if (window.ScriniumConsole) window.ScriniumConsole.refresh();
     renderSidebar();
     loadPreview();
     loadToolUi();
@@ -786,6 +846,28 @@
   function pkgText(code) {
     if (!code) return '';
     return txt('error.package.' + code);
+  }
+
+  function catalogRetryButton() {
+    var retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn btn-tonal';
+    retry.setAttribute('data-catalog-retry', '1');
+    retry.textContent = txt('settings.catalog_retry');
+    retry.onclick = function () {
+      if (!API || !API.settings_catalog_read) return;
+      var inSettings = document.getElementById('settingsView')
+        && !document.getElementById('settingsView').classList.contains('hidden');
+      var note = document.getElementById(inSettings ? 'settingsCatalogNote' : 'catalogueNote');
+      if (note) note.textContent = txt('settings.catalog_running');
+      function show(res) {
+        if (inSettings) renderCatalog(res); else renderCatalogue(res);
+      }
+      API.settings_catalog_read().then(show).catch(function (err) {
+        show({ ok: false, message: String((err && err.message) || err) });
+      });
+    };
+    return retry;
   }
 
   function renderCatalogue(data) {
@@ -803,7 +885,10 @@
     bannerHide('catalogueError');
     var rows = data.entries || [];
     if (!rows.length) {
-      if (note) note.textContent = txt('settings.catalog_empty');
+      if (note) {
+        note.textContent = txt('settings.catalog_empty');
+        note.appendChild(catalogRetryButton());
+      }
       return;
     }
     if (note) note.textContent = txt('settings.catalog_hint');
@@ -1417,7 +1502,10 @@
     bannerHide('settingsCatalogueError');
     var rows = data.entries || [];
     if (!rows.length) {
-      if (note) note.textContent = txt('settings.catalog_empty');
+      if (note) {
+        note.textContent = txt('settings.catalog_empty');
+        note.appendChild(catalogRetryButton());
+      }
       return;
     }
     if (note) note.textContent = txt('settings.catalog_hint');
@@ -1532,12 +1620,56 @@
     });
   }
 
+  function mountConsole() {
+    if (!window.ScriniumConsole) return;
+    window.ScriniumConsole.mount({
+      api: API,
+      txt: txt,
+      activeTool: SELECTED || '',
+      onEvent: function (res, wid, name) {
+        if (res && res.preview) {
+          STATE.preview = res.preview;
+          renderSelectedTool();
+        }
+        if (res && res.updates && STATE.toolUi && window.ScriniumToolUI) {
+          var area = document.getElementById('dynamicToolArea');
+          if (area) window.ScriniumToolUI.applyUpdates(area, res.updates);
+        }
+        if (res && res.ui && STATE.toolUi && window.ScriniumToolUI) {
+          var area2 = document.getElementById('dynamicToolArea');
+          if (area2) window.ScriniumToolUI.update(area2, res.ui);
+        }
+        if (res && res.actions) {
+          STATE.result = { text: res.text || '', actions: res.actions,
+                           data: res.data || {}, error: !res.ok };
+          if (!STATE.toolUi) renderSelectedTool();
+        }
+        if (wid && wid === SELECTED) loadPreview();
+      }
+    });
+  }
+
+  function syncConsoleTool() {
+    if (window.ScriniumConsole) window.ScriniumConsole.setActiveTool(SELECTED || '');
+  }
+
+  function syncDry() {
+    var on = !!(STATE.settings && STATE.settings.dry_run);
+    var btn = document.getElementById('consoleDryBtn');
+    if (btn) {
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.classList.toggle('is-on', on);
+    }
+    if (window.ScriniumConsole) window.ScriniumConsole.state.dryRun = on;
+  }
+
   function start() {
     bindUi();
     window.scriniumProgress = showProgress;
     applyStaticLabels();
     ready().then(function (api) {
       API = api;
+      if (window.ScriniumConsole) mountConsole();
       if (!api) {
         renderLog('error', txt('notConnected'));
         renderSelectedTool();

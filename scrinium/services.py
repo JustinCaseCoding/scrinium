@@ -147,7 +147,7 @@ def tool_of(target: str):
     wanted = str(target or "").strip().lower()
     if not wanted:
         return None
-    tools = core.find_tools(load_disabled=True)
+    tools = core.find_tools()
     matchers = (lambda t: t.id.lower() == wanted,
                 lambda t: core.tool_id(t.folder).lower() == wanted,
                 lambda t: t.name.lower() == wanted)
@@ -199,7 +199,7 @@ def own_entries(cfg=None) -> list[dict]:
     cfg = cfg or Settings.load()
     rows = []
     seen = set()
-    for tool in core.find_tools(load_disabled=True):
+    for tool in core.find_tools():
         folder = os.path.abspath(tool.folder)
         key = os.path.normcase(folder)
         if key in seen:
@@ -235,6 +235,7 @@ def settings_state(cfg=None) -> dict:
             "theme": cfg.theme,
             "accent": cfg.accent,
             "gui": cfg.gui,
+            "dry_run": bool(cfg.dry_run),
             "texts": ui_texts(cfg.language)}
 
 

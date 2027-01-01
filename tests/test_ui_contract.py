@@ -1071,6 +1071,7 @@ def test_no_class_in_a_page_or_script_is_left_undefined():
         css = html[html.find("<style>"):html.find("</style>")]
         css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
         defined = _css_classes(css) | _css_classes(read("scrinium", "picker.css"))
+        defined |= _css_classes(read("scrinium", "console.css"))
         defined |= {"ico", "tui-error", "preview-count", "preview-counts",
                     "preview-count-", "preview-more", "preview-error",
                     "tool-item", "tool-select", "tool-status", "pkg-status-btn",

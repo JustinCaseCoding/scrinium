@@ -75,6 +75,8 @@ body > div:first-child { border-radius: var(--md-shape-xl); }
 .run-btn { min-height: 72px; padding: 0 32px; border-radius: var(--md-shape-full); background: var(--md-primary); color: var(--md-on-primary); box-shadow: var(--md-elevation-1); }
 .run-btn:disabled { background: color-mix(in srgb, var(--md-on-surface) var(--md-state-disabled-container), transparent); color: color-mix(in srgb, var(--md-on-surface) var(--md-state-disabled-content), transparent); box-shadow: none; }
 .run-btn[aria-busy="true"]::before { content: ""; width: 18px; height: 18px; flex-shrink: 0; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: tui-spin 700ms linear infinite; }
+.stage-actions { flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding-top: 12px; }
+.hero { grid-template-columns: auto minmax(0, 1fr); }
 
 #dynamicToolArea { flex: 1; min-height: 0; overflow-y: auto; padding: 4px; scrollbar-width: thin; scrollbar-color: var(--md-outline-variant) transparent; }
 #dynamicToolArea > * { flex-shrink: 0; }
@@ -225,7 +227,7 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-secondary-co
 @media (prefers-reduced-motion: reduce) { .run-btn[aria-busy="true"]::before { animation: none; } }
 </style>
 </head>
-<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container dark:selection:bg-dark-primary-container">
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary-container">
   <div style="height:100vh;min-height:0;" class="app-shell flex overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
     <header class="rail">
       <img class="brand-mark" src="scrinium.png" width="48" height="48" alt="Scrinium">
@@ -318,17 +320,20 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-secondary-co
               <span id="selectedToolVersion" data-design-text-token="mono-md" class="tool-meta font-mono text-mono-md tabular-nums"></span>
             </div>
           </div>
+        </div>
+
+        <div id="dynamicToolArea" class="flex flex-col gap-gutter-md flex-1 min-h-0 overflow-y-auto"></div>
+
+        <div class="stage-actions">
+          <span class="hidden"><span id="runHintText" data-design-text-token="body-md"></span></span>
           <button type="button" id="cancelRunBtn" data-design-text-token="label-lg" class="btn btn-text hidden" data-i18n="window.cancel"></button>
           <button id="runToolBtn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="btn btn-lg run-btn">
             <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
             <span data-design-text-token="label-lg" data-i18n="window.run_tool" class=""></span>
           </button>
-          <span class="hidden"><span id="runHintText" data-design-text-token="body-md"></span></span>
         </div>
 
-        <div id="dynamicToolArea" class="flex flex-col gap-gutter-md"></div>
-
-        <aside class="dock">
+        <aside id="consolePanel" class="dock" data-console-panel="1">
           <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="dock-grid">
             <section class="dock-facts">
               <header><h2 data-design-text-token="title-lg" data-i18n="window.tool_details" class="text-label-lg"></h2></header>
@@ -349,11 +354,38 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-secondary-co
               </details>
             </section>
             <div class="dock-log">
-              <div class="flex items-center justify-between gap-gutter-sm">
-                <span data-design-text-token="label-lg" data-i18n="window.status_logs" class="text-label-lg"></span>
-                <span data-design-text-token="label-md" data-i18n="tool.scope_local" class="text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
+              <div class="console-head">
+                <span data-design-text-token="label-lg" data-i18n="console.title" class="text-label-lg"></span>
+                <button id="consoleDryBtn" type="button" class="console-chip" aria-pressed="false" data-i18n="console.dry_run"></button>
+                <button id="consoleToggleBtn" type="button" class="console-chip console-toggle" aria-expanded="true" data-i18n-aria-label="console.collapse">
+                  <svg class="ico text-[18px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                </button>
+                <span id="consoleUnreadBadge" class="count-badge hidden" aria-live="polite"></span>
+                <button id="consoleCopyBtn" type="button" class="console-chip" data-i18n="console.copy"></button>
+                <button id="consoleClearBtn" type="button" class="console-chip" data-i18n="console.clear"></button>
               </div>
-              <div id="statusLogsContainer" role="log" aria-live="polite" data-i18n-aria-label="window.status_logs" class="overflow-y-auto font-mono text-mono-md tabular-nums"></div>
+              <div class="console-tabs" role="tablist" data-i18n-aria-label="console.title" id="consoleTabs"></div>
+              <div class="console-filters">
+                <select id="consoleLevel" data-i18n-aria-label="console.filter_level">
+                  <option value="" data-i18n="console.filter_all"></option>
+                  <option value="info" data-i18n="console.level_info"></option>
+                  <option value="warn" data-i18n="console.level_warn"></option>
+                  <option value="error" data-i18n="console.level_error"></option>
+                  <option value="ok" data-i18n="console.level_ok"></option>
+                </select>
+                <input id="consoleSearch" type="search" data-i18n-aria-label="console.filter_search" data-i18n-placeholder="console.filter_search">
+                <button id="consoleFilterReset" type="button" class="console-chip" data-i18n="console.filter_reset"></button>
+              </div>
+              <div id="statusLogsContainer" role="log" aria-live="polite" data-i18n-aria-label="window.status_logs" class="console-lines overflow-y-auto font-mono text-mono-md tabular-nums"></div>
+              <button id="consoleJumpBtn" type="button" class="console-chip console-jump hidden" data-i18n="console.jump_bottom"></button>
+              <div id="consoleConfirmBar" class="console-confirm hidden" role="alertdialog" aria-modal="false">
+                <span id="consoleConfirmText"></span>
+                <button id="consoleConfirmGo" type="button" class="console-chip is-danger" data-i18n="console.confirm_run"></button>
+                <button id="consoleConfirmNo" type="button" class="console-chip" data-i18n="console.cancel"></button>
+              </div>
+              <div class="console-input-row">
+                <input id="consoleInput" type="text" spellcheck="false" autocomplete="off" data-i18n-aria-label="console.input_placeholder" data-i18n-placeholder="console.input_placeholder">
+              </div>
             </div>
           </article>
         </aside>
@@ -378,8 +410,8 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-secondary-co
                   <svg class="ico text-[22px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
                 </div>
                 <div class="flex flex-col gap-0.5">
-                  <span data-design-text-token="title-md" data-i18n="settings.language" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface"></span>
-                  <span data-design-text-token="body-md" data-i18n="settings.language_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
+                  <span data-design-text-token="title-md" data-i18n="settings.language" class="font-title text-title-md text-light-on-surface"></span>
+                  <span data-design-text-token="body-md" data-i18n="settings.language_hint" class="font-body text-body-md text-light-on-surface-variant"></span>
                 </div>
               </div>
 
@@ -396,8 +428,8 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-secondary-co
                   <svg class="ico text-[22px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
                 </div>
                 <div class="flex flex-col gap-0.5">
-                  <span data-design-text-token="title-md" data-i18n="settings.appearance" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface"></span>
-                  <span data-design-text-token="body-md" data-i18n="settings.theme_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
+                  <span data-design-text-token="title-md" data-i18n="settings.appearance" class="font-title text-title-md text-light-on-surface"></span>
+                  <span data-design-text-token="body-md" data-i18n="settings.theme_hint" class="font-body text-body-md text-light-on-surface-variant"></span>
                 </div>
               </div>
 
@@ -425,8 +457,8 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-secondary-co
                   <svg class="ico text-[22px]" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
                 </div>
                 <div class="flex flex-col gap-0.5">
-                  <span data-design-text-token="title-md" data-i18n="settings.gui" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface"></span>
-                  <span data-design-text-token="body-md" data-i18n="settings.gui_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
+                  <span data-design-text-token="title-md" data-i18n="settings.gui" class="font-title text-title-md text-light-on-surface"></span>
+                  <span data-design-text-token="body-md" data-i18n="settings.gui_hint" class="font-body text-body-md text-light-on-surface-variant"></span>
                 </div>
               </div>
               <div role="radiogroup" data-i18n-aria-label="settings.gui" class="gui-grid">
@@ -441,7 +473,7 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-secondary-co
 <div class="setting-card accent-card">
               <div class="flex flex-col gap-0.5">
                 <span data-i18n="settings.accent" class="text-title-md"></span>
-                <span data-i18n="settings.accent_hint" class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></span>
+                <span data-i18n="settings.accent_hint" class="text-body-md text-light-on-surface-variant"></span>
               </div>
               <div class="accent-grid" role="group" data-i18n-aria-label="settings.accent_palette">
                 <button type="button" class="accent-dot" data-accent="" data-i18n-aria-label="settings.accent_default" style="--dot: #6750a4"></button>
@@ -488,7 +520,7 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-secondary-co
 
           <!-- Subtle Trust & Offline Note -->
           <div class="flex items-center gap-gutter-sm section-note">
-            <svg class="ico text-[18px] text-light-primary dark:text-dark-primary shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <svg class="ico text-[18px] text-light-primary shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             <p data-design-text-token="body-md" data-i18n="settings.trust" class="font-body text-body-md"></p>
           </div>
         </section>
@@ -558,10 +590,24 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-secondary-co
   </div>
   <div id="snackbarHost" aria-live="polite" aria-atomic="true"></div>
 
+  <div id="commandPalette" class="palette-scrim hidden" role="presentation">
+    <div class="palette-dialog" role="dialog" aria-modal="true" aria-labelledby="paletteTitle">
+      <div class="palette-head">
+        <h2 id="paletteTitle" class="palette-title" data-i18n="console.palette"></h2>
+        <button id="paletteClose" type="button" class="console-chip" data-i18n="console.cancel"></button>
+      </div>
+      <p class="palette-hint" data-i18n="console.palette_hint"></p>
+      <input id="paletteInput" class="palette-input" type="search" spellcheck="false" autocomplete="off" data-i18n-placeholder="console.palette_placeholder" data-i18n-aria-label="console.palette_hint">
+      <div id="paletteList" class="palette-list" role="listbox"></div>
+    </div>
+  </div>
+
   <link rel="stylesheet" href="picker.css">
+  <link rel="stylesheet" href="console.css">
   <script src="icons.js"></script>
   <script src="picker.js"></script>
   <script src="tool_ui.js"></script>
+  <script src="console.js"></script>
   <script src="theme.js"></script>
   <script src="window.js"></script>
 

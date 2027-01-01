@@ -57,7 +57,7 @@ def test_the_save_after_a_broken_config_keeps_the_old_file(cfg_home):
         '{"theme": "dark", "own_tools": [{"path": "/x"}]')
     assert json.loads(path.read_text(encoding="utf-8")) == {
         "language": "en", "theme": "system", "accent": "", "gui": "modern",
-        "tools_enabled": {}, "own_tools": []}
+        "dry_run": False, "tools_enabled": {}, "own_tools": []}
 
 
 def test_a_config_that_is_not_an_object_is_kept_as_broken(cfg_home):

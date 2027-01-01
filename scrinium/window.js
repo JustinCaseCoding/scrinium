@@ -137,7 +137,15 @@
 
   function renderLog(level, msg) {
     var box = document.getElementById('statusLogsContainer');
-    if (!box) return;
+    if (box && !window.ScriniumConsole) return legacyLog(box, level, msg);
+    if (window.ScriniumConsole) {
+      window.ScriniumConsole.append({ level: level || 'info', text: String(msg),
+        tool: SELECTED || '', time: new Date().toTimeString().slice(0, 8) });
+      return;
+    }
+  }
+
+  function legacyLog(box, level, msg) {
     var row = document.createElement('div');
     row.className = 'shrink-0 break-words whitespace-pre-wrap ' + (level === 'error'
       ? 'text-light-error dark:text-dark-error'
@@ -187,6 +195,24 @@
     renderSidebar();
     renderSelectedTool();
     renderLog('info', (t.name || t.id) + ': ' + txt('running'));
+    if (window.ScriniumConsole && API.console_command) {
+      return window.ScriniumConsole.runCommand(t.id, 'run', []).then(function (res) {
+        RUNNING = false;
+        if (res && res.text !== undefined) {
+          STATE.result = { text: res.text, actions: res.actions || [],
+                           data: res.data || {}, error: !res.ok };
+        }
+        if (res && res.preview) STATE.preview = res.preview;
+        renderSidebar();
+        renderSelectedTool();
+        loadPreview();
+        loadToolUi();
+      }).catch(function () {
+        RUNNING = false;
+        renderSidebar();
+        renderSelectedTool();
+      });
+    }
     API.start_tool(t.id).then(function (res) {
       RUNNING = false;
       PROGRESS = null;
@@ -280,6 +306,7 @@
         STATE.result = null;
         STATE.toolUi = null;
         STATE.toolUiError = null;
+        syncConsoleTool();
         renderSidebar();
         renderSelectedTool();
         loadPreview();
@@ -435,6 +462,12 @@
         txt: txt,
         onEvent: function (key, values) {
           if (!API || !API.tool_ui_event) return Promise.resolve({ ok: false, error: txt('notConnected') });
+          if (window.ScriniumConsole && window.ScriniumConsole.confirm) {
+            return window.ScriniumConsole.confirm(uiWid, key).then(function (ok) {
+              if (!ok) return { ok: false, text: '' };
+              return API.tool_ui_event(uiWid, key, values);
+            });
+          }
           return API.tool_ui_event(uiWid, key, values);
         },
         onPickFolder: function () {
@@ -469,6 +502,17 @@
         btnLabel.textContent = a[0] || txt('undo');
         btn.appendChild(btnLabel);
         btn.onclick = function () {
+          if (window.ScriniumConsole && API && API.console_command
+              && /^[A-Za-z0-9_-]{1,64}$/.test(String(a[1]))) {
+            window.ScriniumConsole.runCommand(SELECTED, String(a[1]), [])
+              .then(function (res) { if (res && res.text !== undefined) {
+                STATE.result = { text: res.text, actions: res.actions || [],
+                                 data: res.data || {}, error: !res.ok };
+                renderSelectedTool();
+                loadPreview();
+              } });
+            return;
+          }
           if (!API || !API.action) return;
           API.action(SELECTED, a[1]).then(function (r) {
             STATE.result = r;
@@ -638,6 +682,9 @@
     }
     applyStaticLabels();
     applyTheme(STATE.settings.theme || 'system');
+    syncConsoleTool();
+    syncDry();
+    if (window.ScriniumConsole) window.ScriniumConsole.refresh();
     renderSidebar();
     loadPreview();
     loadToolUi();
@@ -789,12 +836,56 @@
     });
   }
 
+  function mountConsole() {
+    if (!window.ScriniumConsole) return;
+    window.ScriniumConsole.mount({
+      api: API,
+      txt: txt,
+      activeTool: SELECTED || '',
+      onEvent: function (res, wid, name) {
+        if (res && res.preview) {
+          STATE.preview = res.preview;
+          renderSelectedTool();
+        }
+        if (res && res.updates && STATE.toolUi && window.ScriniumToolUI) {
+          var area = document.getElementById('dynamicToolArea');
+          if (area) window.ScriniumToolUI.applyUpdates(area, res.updates);
+        }
+        if (res && res.ui && STATE.toolUi && window.ScriniumToolUI) {
+          var area2 = document.getElementById('dynamicToolArea');
+          if (area2) window.ScriniumToolUI.update(area2, res.ui);
+        }
+        if (res && res.actions) {
+          STATE.result = { text: res.text || '', actions: res.actions,
+                           data: res.data || {}, error: !res.ok };
+          renderSelectedTool();
+        }
+        if (wid && wid === SELECTED) loadPreview();
+      }
+    });
+  }
+
+  function syncConsoleTool() {
+    if (window.ScriniumConsole) window.ScriniumConsole.setActiveTool(SELECTED || '');
+  }
+
+  function syncDry() {
+    var on = !!(STATE.settings && STATE.settings.dry_run);
+    var btn = document.getElementById('consoleDryBtn');
+    if (btn) {
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.classList.toggle('is-on', on);
+    }
+    if (window.ScriniumConsole) window.ScriniumConsole.state.dryRun = on;
+  }
+
   function start() {
     bindUi();
     window.scriniumProgress = showProgress;
     applyStaticLabels();
     ready().then(function (api) {
       API = api;
+      if (window.ScriniumConsole) mountConsole();
       if (!api) {
         renderLog('error', txt('notConnected'));
         renderSelectedTool();
