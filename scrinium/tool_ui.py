@@ -25,7 +25,7 @@ VARIANTS = ("primary", "secondary", "danger", "ghost")
 TONES = ("neutral", "info", "success", "warn", "error")
 SIZES = ("sm", "md", "lg")
 UPDATE_KEYS = ("text", "label", "title", "value", "disabled", "loading",
-               "hidden", "options", "data", "tone", "color")
+               "hidden", "options", "data", "tone", "color", "rows", "columns")
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 COLOR_RE = re.compile(r"^(#[0-9A-Fa-f]{3,8}|[A-Za-z][A-Za-z0-9_-]{0,31})$")
 
@@ -382,6 +382,17 @@ def _values(raw) -> dict:
     return out
 
 
+def _rows(raw) -> list[list[str]]:
+    rows = []
+    if not isinstance(raw, (list, tuple)):
+        return rows
+    for row in list(raw)[:MAX_ROWS]:
+        if not isinstance(row, (list, tuple)):
+            continue
+        rows.append([_text(cell, 500) for cell in list(row)[:MAX_COLS]])
+    return rows
+
+
 def _updates(raw) -> dict:
     if not isinstance(raw, dict):
         return {}
@@ -409,6 +420,13 @@ def _updates(raw) -> dict:
                 clean[key] = _text(value, 80)
             elif key == "data":
                 clean[key] = _plain(value)
+            elif key == "rows":
+                clean[key] = _rows(value)
+            elif key == "columns":
+                clean[key] = [_text(item, 120)
+                              for item in (list(value)[:MAX_COLS]
+                                           if isinstance(value, (list, tuple))
+                                           else [])]
         if clean:
             out[ident] = clean
     return out
@@ -473,6 +491,8 @@ def event(tool, key: str, values: dict | None = None) -> dict:
                 "trace": traceback.format_exc()}
     out = {"ok": ok, "text": text, "ui": ui,
            "updates": _updates(raw.get("updates"))}
+    if raw.get("reload"):
+        out["reload"] = True
     if not ok:
         out["error"] = text or _text(raw.get("error")) or texts.say("ui.action_failed", msg=key)
         if raw.get("trace"):

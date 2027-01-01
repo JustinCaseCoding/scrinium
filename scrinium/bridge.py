@@ -114,7 +114,19 @@ def tool_ui_event(wid: str, key: str, values=None) -> dict:
     if tool is None:
         return {'ok': False, 'text': '', 'ui': None, 'updates': {},
                 'error': texts.say('error.unknown_tool', id=wid), 'trace': ''}
-    return ui_contract.event(tool, str(key or ''), values)
+    result = ui_contract.event(tool, str(key or ''), values)
+    if result.get('reload'):
+        tree = ui_contract.read(tool)
+        if not tree.get('ok'):
+            result['ok'] = False
+            result['ui'] = None
+            result['error'] = tree.get('error') or result.get('error')
+            if tree.get('trace'):
+                result['trace'] = tree['trace']
+        elif tree.get('ui') is not None or not result.get('ui'):
+            result['ui'] = tree.get('ui')
+        result.pop('reload', None)
+    return result
 
 
 def start_tool(wid: str) -> dict:

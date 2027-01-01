@@ -941,10 +941,11 @@ button.accent-dot:active { transform: scale(.95); }
           return API.settings_pick_tool_folder();
         },
         onLog: function (level, msg) { renderLog(level, msg); },
+        onReload: function (key) { return reloadToolUi(key); },
         onTree: function (tree) {
           STATE.toolUi = tree;
           STATE.toolUiError = null;
-          renderSelectedTool();
+          if (!window.ScriniumToolUI.update(area, tree)) renderSelectedTool();
         }
       });
       return;
@@ -1004,6 +1005,33 @@ button.accent-dot:active { transform: scale(.95); }
       emptyP.textContent = txt('noPreview');
       area.appendChild(emptyP);
     }
+  }
+
+  function reloadToolUi(key) {
+    if (!API || !SELECTED || !API.tool_ui) return Promise.resolve();
+    var wid = SELECTED;
+    renderLog('info', txt('ui.reload') + ' (' + key + ')');
+    return API.tool_ui(wid).then(function (res) {
+      if (SELECTED !== wid) return;
+      if (res && res.ok) {
+        STATE.toolUi = res.ui || null;
+        STATE.toolUiError = null;
+      } else {
+        STATE.toolUi = null;
+        STATE.toolUiError = res || { ok: false, error: txt('ui.error').replace('{msg}', '') };
+      }
+      renderSelectedTool();
+      if (STATE.toolUiError) {
+        renderLog('error', STATE.toolUiError.error || txt('ui.error').replace('{msg}', ''));
+        if (STATE.toolUiError.trace) renderLog('error', STATE.toolUiError.trace);
+      }
+    }).catch(function (err) {
+      if (SELECTED !== wid) return;
+      STATE.toolUi = null;
+      STATE.toolUiError = { ok: false, error: String((err && err.message) || err) };
+      renderSelectedTool();
+      renderLog('error', STATE.toolUiError.error);
+    });
   }
 
   function loadToolUi() {

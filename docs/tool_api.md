@@ -126,14 +126,18 @@ the current values of all controls with an `id`. The result may contain:
     "text": "Sorted 12 files.",     # optional, shown in the tool log
     "ui": {...},                    # optional, full replacement tree
     "updates": {"status": {"text": "done", "disabled": True}},
+    "reload": True,                 # optional, re-read ui() instead of patching
 }
 ```
 
 `updates` patches components by `id` in place: `text`, `label`, `title`,
 `value`, `disabled`, `loading`, `hidden`, `options`, `data` (for charts),
-`tone`, `color`. If a tool has no `ui()` or returns `None`, the default result
-and preview panel stays. If `ui_event` is missing, the host calls
-`run_action(key)` instead.
+`rows` and `columns` (for tables), `tone`, `color`. A patch never rerenders
+components whose `id` is missing from `updates`. `reload: True` asks the host
+to call `ui()` again and replace the tree; a `ui` in the same result only
+applies when the tool has no `ui()` to re-read. If a tool has no `ui()` or
+returns `None`, the default result and preview panel stays. If `ui_event` is
+missing, the host calls `run_action(key)` instead.
 
 ## Texts
 

@@ -327,30 +327,47 @@
       button.classList.add('is-loading');
       button.disabled = true;
     }
+    var finished = false;
     function finish() {
+      if (finished) return;
+      finished = true;
       if (!button) return;
       button.classList.remove('is-loading');
       button.disabled = !!button._tuiBaseDisabled;
     }
-    Promise.resolve()
-      .then(function () { return ctx.options.onEvent(key, values || {}); })
-      .then(function (res) {
-        res = res || {};
+    ctx.seq = (ctx.seq || 0) + 1;
+    var seq = ctx.seq;
+    function round(res) {
+      if (seq !== ctx.seq) return Promise.resolve(res || {});
+      res = res || {};
+      if (res.reload && typeof ctx.options.onReload === 'function') {
         finish();
-        if (res.ui) {
-          if (typeof ctx.options.onTree === 'function') {
-            ctx.options.onTree(res.ui);
-          } else {
-            ctx.root.innerHTML = '';
-            ctx.root.appendChild(renderNode(res.ui, ctx));
-          }
-        } else if (res.updates) {
-          applyUpdates(ctx.root, res.updates);
+        return Promise.resolve(ctx.options.onReload(key)).then(function () {
+          if (res.text) log(ctx, res.ok === false ? 'error' : 'info', res.text);
+          if (res.ok === false && res.error && res.error !== res.text) log(ctx, 'error', res.error);
+          if (res.trace) log(ctx, 'error', res.trace);
+          return res;
+        });
+      }
+      if (res.ui) {
+        if (typeof ctx.options.onTree === 'function') {
+          ctx.options.onTree(res.ui);
+        } else {
+          ctx.root.innerHTML = '';
+          ctx.root.appendChild(renderNode(res.ui, ctx));
         }
-        if (res.text) log(ctx, res.ok === false ? 'error' : 'info', res.text);
-        if (res.ok === false && res.error && res.error !== res.text) log(ctx, 'error', res.error);
-        if (res.trace) log(ctx, 'error', res.trace);
-      })
+      } else if (res.updates) {
+        applyUpdates(ctx.root, res.updates);
+      }
+      if (res.text) log(ctx, res.ok === false ? 'error' : 'info', res.text);
+      if (res.ok === false && res.error && res.error !== res.text) log(ctx, 'error', res.error);
+      if (res.trace) log(ctx, 'error', res.trace);
+      finish();
+      return Promise.resolve(res);
+    }
+    return Promise.resolve()
+      .then(function () { return ctx.options.onEvent(key, values || {}); })
+      .then(function (res) { return round(res); })
       .catch(function (err) {
         finish();
         log(ctx, 'error', String((err && err.message) || err));
@@ -382,6 +399,11 @@
     var chart = chartSvg(node);
     chart.setAttribute('data-tui-chart-svg', '1');
     body.appendChild(chart);
+  }
+
+  function replaceNode(target, fresh) {
+    target.innerHTML = '';
+    while (fresh.childNodes.length) target.appendChild(fresh.firstChild);
   }
 
   function applyUpdates(root, updates) {
@@ -448,6 +470,14 @@
         if (node.type === 'chart') {
           node.data = patch.data;
           updateChart(target, node);
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(patch, 'columns')
+        || Object.prototype.hasOwnProperty.call(patch, 'rows')) {
+        if (node.type === 'table') {
+          if (Object.prototype.hasOwnProperty.call(patch, 'columns')) node.columns = patch.columns;
+          if (Object.prototype.hasOwnProperty.call(patch, 'rows')) node.rows = patch.rows;
+          replaceNode(target, renderTable(node));
         }
       }
       if (Object.prototype.hasOwnProperty.call(patch, 'tone')) {
@@ -709,14 +739,24 @@
     var ctx = { root: null, options: options || {} };
     var root = el('div', 'tui-root');
     root.setAttribute('data-tui-root', '1');
+    root._tuiCtx = ctx;
     ctx.root = root;
     if (tree) root.appendChild(renderNode(tree, ctx));
     container.appendChild(root);
     return root;
   }
 
+  function update(container, tree) {
+    var root = container && container.querySelector('[data-tui-root]');
+    if (!root || !root._tuiCtx) return null;
+    root.innerHTML = '';
+    if (tree) root.appendChild(renderNode(tree, root._tuiCtx));
+    return root;
+  }
+
   window.ScriniumToolUI = {
     render: render,
+    update: update,
     applyUpdates: applyUpdates,
     chartSvg: chartSvg
   };

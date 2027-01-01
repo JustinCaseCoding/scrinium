@@ -259,6 +259,7 @@ TEXTS = {
     "ui.choose_folder": "Ordner wählen",
     "ui.error": "Tool-UI fehlgeschlagen: {msg}",
     "ui.invalid": "Ungültige Tool-UI: {msg}",
+    "ui.reload": "Tool-UI neu geladen",
     "console.unexpected_word": "unerwartetes Wort: {word}",
     "window.installed_tools": "Installierte Werkzeuge",
     "window.no_preview": "Keine Elemente zur Vorschau gefunden.",

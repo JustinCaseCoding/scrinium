@@ -45,3 +45,27 @@ def test_tool_ui_path_picker_uses_a_language_key():
     for code in ("en", "de"):
         keys = read("scrinium/language/" + code + ".py")
         assert '"ui.choose_folder"' in keys
+
+
+def test_both_windows_wire_reload_and_update():
+    for name in ("scrinium/window.html", "scrinium/modern_ui/window.html"):
+        html = read(name)
+        assert "onReload: function (key) { return reloadToolUi(key); }" in html
+        assert "function reloadToolUi(key)" in html
+        assert "window.ScriniumToolUI.update(area, tree)" in html
+
+
+def test_reload_language_key_exists_in_both_tables():
+    for code in ("en", "de"):
+        keys = read("scrinium/language/" + code + ".py")
+        assert '"ui.reload"' in keys
+
+
+def test_tool_ui_exports_update():
+    js = read("scrinium/tool_ui.js")
+    assert "update: update" in js
+    assert "function update(container, tree)" in js
+
+
+def test_the_two_tool_ui_scripts_stay_in_sync():
+    assert read("scrinium/tool_ui.js") == read("scrinium/modern_ui/tool_ui.js")

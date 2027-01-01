@@ -256,6 +256,7 @@ TEXTS = {
     "ui.choose_folder": "Choose folder",
     "ui.error": "Tool UI failed: {msg}",
     "ui.invalid": "Invalid tool UI: {msg}",
+    "ui.reload": "Tool UI reloaded",
     "console.unexpected_word": "unexpected word: {word}",
     "window.installed_tools": "Installed Tools",
     "window.no_preview": "No items found for preview.",

@@ -195,3 +195,84 @@ def test_event_falls_back_to_run_action_and_catches_exceptions():
     assert result["ok"] is False
     assert "bad action" in result["error"]
     assert "ValueError" in result["trace"]
+
+
+def test_event_marks_reload_without_rerendering():
+    def ui_event(key, values):
+        return {"reload": True, "text": "reloaded"}
+
+    result = tool_ui.event(fake_tool(ui_event=ui_event), "reload", {})
+    assert result["ok"] is True
+    assert result["reload"] is True
+    assert result["ui"] is None
+    assert result["text"] == "reloaded"
+
+
+def test_event_without_reload_has_no_reload_key():
+    result = tool_ui.event(fake_tool(ui_event=lambda key, values: {"text": "ok"}), "run", {})
+    assert "reload" not in result
+
+
+def test_bridge_reload_rereads_ui_tree(monkeypatch):
+    reads = []
+
+    def ui():
+        reads.append(1)
+        return [{"type": "text", "text": f"read {len(reads)}"}]
+
+    def ui_event(key, values):
+        return {"reload": True, "text": "changed"}
+
+    tool = fake_tool(ui=ui, ui_event=ui_event)
+    tool.id = "demo"
+    monkeypatch.setattr(bridge.core, "find_tools", lambda: [tool])
+    result = bridge.tool_ui_event("demo", "reload", {})
+    assert result["ok"] is True
+    assert result["text"] == "changed"
+    assert "reload" not in result
+    assert len(reads) == 1
+    assert result["ui"]["children"][0]["text"] == "read 1"
+
+
+def test_bridge_reload_reports_a_broken_ui(monkeypatch):
+    def ui():
+        raise RuntimeError("ui broke")
+
+    tool = fake_tool(ui=ui, ui_event=lambda key, values: {"reload": True})
+    tool.id = "demo"
+    monkeypatch.setattr(bridge.core, "find_tools", lambda: [tool])
+    result = bridge.tool_ui_event("demo", "reload", {})
+    assert result["ok"] is False
+    assert result["ui"] is None
+    assert "ui broke" in result["error"]
+    assert "RuntimeError" in result["trace"]
+
+
+def test_bridge_reload_prefers_the_fresh_tree(monkeypatch):
+    def ui():
+        return [{"type": "text", "text": "fresh"}]
+
+    def ui_event(key, values):
+        return {"ui": [{"type": "text", "text": "stale"}], "reload": True}
+
+    tool = fake_tool(ui=ui, ui_event=ui_event)
+    tool.id = "demo"
+    monkeypatch.setattr(bridge.core, "find_tools", lambda: [tool])
+    result = bridge.tool_ui_event("demo", "reload", {})
+    assert result["ui"]["children"][0]["text"] == "fresh"
+    assert "reload" not in result
+
+
+def test_updates_accept_table_rows_and_columns():
+    updates = tool_ui._updates({
+        "tbl": {"rows": [["1", 2], ["3"]], "columns": ["A", "B"], "bogus": 1},
+        "bad id": {"text": "x"},
+        "empty": {"bogus": 1},
+    })
+    assert updates == {"tbl": {"rows": [["1", "2"], ["3"]], "columns": ["A", "B"]}}
+
+
+def test_update_patch_keys_cover_documented_fields():
+    for key in ("text", "label", "title", "value", "disabled", "loading",
+                "hidden", "options", "data", "tone", "color", "rows", "columns"):
+        assert key in tool_ui.UPDATE_KEYS
