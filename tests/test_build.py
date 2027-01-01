@@ -315,3 +315,52 @@ def test_error_page_lands_in_the_writable_config_dir(tmp_path, monkeypatch):
     assert page.name == "error-page.html"
     assert page.is_file(), f"the error page was not written: {url}"
     assert "Scrinium" in page.read_text(encoding="utf-8")
+
+
+# --------------------------------------------------------------------------
+# 6. the docs describe the behaviour the code has
+# --------------------------------------------------------------------------
+def test_tool_api_names_settings_and_commands():
+    """Section 10: SETTINGS and COMMANDS are part of the contract."""
+    doc = read("docs", "tool_api.md")
+    assert "## SETTINGS" in doc and "## COMMANDS" in doc
+    for token in ("SETTINGS = {", "COMMANDS = {", "<id>.json",
+                  "scrinium tool <id> <command>"):
+        assert token in doc, f"tool_api.md never mentions {token}"
+    assert "tools/<id>.json" in doc
+
+
+def test_tool_api_does_not_forbid_host_imports():
+    """Section 10: tools may import the host; the doc said nothing else is allowed."""
+    doc = read("docs", "tool_api.md")
+    assert "nothing else is allowed" not in doc
+    assert "no imports from" not in doc
+    assert "scrinium.texts" in doc and "scrinium.package" in doc
+
+
+def test_tool_api_separates_documented_helpers_from_internals():
+    doc = read("docs", "tool_api.md")
+    assert "host internals" in doc, (
+        "tool_api.md does not say which host modules are internals")
+
+
+def test_tool_api_commands_need_a_module_level_function():
+    """`scrinium tool <id> <name>` resolves the name on the module."""
+    doc = read("docs", "tool_api.md")
+    assert "module-level function" in doc, (
+        "tool_api.md lets COMMANDS hold anonymous functions")
+    assert "run_action(key)" in doc, (
+        "tool_api.md must not claim run action= calls a declared command")
+
+
+def test_docs_have_no_dangling_local_link():
+    for name in ("README.md", "docs/tool_api.md"):
+        text = read(name)
+        for target in re.findall(r"\]\(([^)]+)\)", text):
+            if target.startswith(("http://", "https://", "#", "mailto:")):
+                continue
+            path = target.split("#", 1)[0]
+            if not path:
+                continue
+            assert os.path.exists(os.path.join(ROOT, path)), (
+                f"{name} links to a missing file: {target}")
