@@ -364,3 +364,38 @@ def test_docs_have_no_dangling_local_link():
                 continue
             assert os.path.exists(os.path.join(ROOT, path)), (
                 f"{name} links to a missing file: {target}")
+
+
+def test_readme_does_not_promise_preview_or_undo_for_every_run():
+    """Section 10: preview() and undo are optional, the tool decides."""
+    text = read("README.md")
+    assert "Preview before every change" not in text, (
+        "README.md promises a preview where no preview exists")
+    assert "undo every run" not in text.lower(), (
+        "README.md promises undo for every run")
+    assert "Preview when the tool offers it" in text
+    assert "Undo when the tool offers it" in text
+
+
+def test_readme_names_monitors_py_not_monitor_py():
+    """Section 10: the file is scrinium/monitors.py."""
+    text = read("README.md")
+    assert "monitors.py" in text
+    assert re.search(r"\bmonitor\.py", text) is None, "README.md still lists monitor.py"
+
+
+def test_readme_closes_the_credit_bracket():
+    text = read("README.md")
+    credits = text[text.find("## Credits"):]
+    for line in credits.splitlines():
+        if "@JustinCaseCoding" in line or "Hermes Agent" in line:
+            assert line.count("(") == line.count(")"), (
+                f"unbalanced brackets in credit line: {line}")
+
+
+def test_readme_does_not_promise_a_tray_autostart_switch():
+    """Section 10: nothing wires the tray menu; only the installer flag sets the Run key."""
+    text = read("README.md")
+    assert "tray menu" not in text.lower(), (
+        "README.md promises an autostart switch in the tray")
+    assert "--autostart" in text
