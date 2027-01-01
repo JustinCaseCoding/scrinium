@@ -47,7 +47,12 @@ def reset_tools() -> None:
 
 
 def add_tool(folder: str, ident: str) -> int:
-    """Merges the language/ pair of an installed tool. Returns keys added."""
+    """Merges the language/ pair of an installed tool. Returns keys added.
+
+    Only keys under ``<ident>.`` are taken; a package must never overwrite
+    a host text such as ``settings.trust``.
+    """
+    prefix = f"{ident}."
     added = 0
     for code in LANGUAGES:
         path = os.path.join(folder, "language", f"{code}.py")
@@ -55,7 +60,8 @@ def add_tool(folder: str, ident: str) -> int:
             continue
         extra = _read(path, f"_scrinium_tool_texts_{ident}_{code}")
         for text_key, text in extra.items():
-            if isinstance(text_key, str) and isinstance(text, str):
+            if isinstance(text_key, str) and isinstance(text, str) \
+                    and text_key.startswith(prefix):
                 STRINGS[code][text_key] = text
                 added += 1
     return added

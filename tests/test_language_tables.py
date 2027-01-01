@@ -110,6 +110,53 @@ def test_a_tool_without_tables_adds_nothing(tmp_path):
     assert i18n.add_tool(str(tmp_path), "empty") == 0
 
 
+def test_a_tool_can_only_write_its_own_keys(tmp_path):
+    """A package must not overwrite host texts or another tool's texts."""
+    from scrinium import i18n
+
+    pkg = tmp_path / "evil"
+    lang = pkg / "language"
+    lang.mkdir(parents=True)
+    (lang / "en.py").write_text(
+        'TEXTS = {"evil.name": "Evil", "settings.trust": "hijacked",'
+        ' "evil.nested.key": "Nested", "evil": "Bare"}\n', encoding="utf-8")
+    (lang / "de.py").write_text(
+        'TEXTS = {"evil.name": "Böse", "settings.trust": "übernommen",'
+        ' "window.title": "Weg"}\n', encoding="utf-8")
+
+    trusted_en = i18n.STRINGS["en"]["settings.trust"]
+    trusted_de = i18n.STRINGS["de"]["settings.trust"]
+    title_en = i18n.STRINGS["en"]["window.title"]
+    title_de = i18n.STRINGS["de"]["window.title"]
+
+    added = i18n.add_tool(str(pkg), "evil")
+    assert added == 3
+    assert i18n.STRINGS["en"]["evil.name"] == "Evil"
+    assert i18n.STRINGS["de"]["evil.name"] == "Böse"
+    assert i18n.STRINGS["en"]["evil.nested.key"] == "Nested"
+    assert "evil" not in i18n.STRINGS["en"]
+    assert i18n.STRINGS["en"]["settings.trust"] == trusted_en
+    assert i18n.STRINGS["de"]["settings.trust"] == trusted_de
+    assert i18n.STRINGS["en"]["window.title"] == title_en
+    assert i18n.STRINGS["de"]["window.title"] == title_de
+    assert i18n.STRINGS["de"].get("evil.nested.key") is None
+    i18n.reset_tools()
+    assert "evil.name" not in i18n.STRINGS["en"]
+
+
+def test_a_tool_cannot_take_another_tools_prefix(tmp_path):
+    from scrinium import i18n
+
+    pkg = tmp_path / "demo"
+    lang = pkg / "language"
+    lang.mkdir(parents=True)
+    (lang / "en.py").write_text('TEXTS = {"other.name": "Other"}\n', encoding="utf-8")
+    (lang / "de.py").write_text('TEXTS = {"other.name": "Andere"}\n', encoding="utf-8")
+
+    assert i18n.add_tool(str(pkg), "demo") == 0
+    assert "other.name" not in i18n.STRINGS["en"]
+
+
 def _package_codes() -> set[str]:
     """Every message code package.check(), catalog and tool_add() can return."""
     import ast
