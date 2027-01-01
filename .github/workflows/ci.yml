@@ -2,20 +2,47 @@ name: ci
 
 on:
   workflow_dispatch:
+  pull_request:
   push:
     branches: [main]
     paths:
       - "scrinium/**"
       - "tests/**"
+      - "scripts/**"
       - "pytest.ini"
+      - "requirements*.txt"
+      - "pyproject.toml"
       - "main.pyw"
       - "*.spec"
       - "build.bat"
+      - "start.bat"
       - "assets/**"
+      - "README.md"
       - ".github/workflows/ci.yml"
 
 jobs:
   tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+
+      - name: test
+        run: python -m pytest tests -q -rs
+
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,14 +54,18 @@ jobs:
       - name: install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pytest
+          python -m pip install ruff
 
-      - name: test
-        run: python -m pytest tests -q -rs
+      - name: ruff
+        run: |
+          ruff check scrinium tests scripts
+          ruff format --check scrinium tests
 
   build:
     needs: tests
     runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -45,7 +76,7 @@ jobs:
       - name: install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pytest pyinstaller pyinstaller-hooks-contrib
+          python -m pip install -r requirements.txt pytest pyinstaller pyinstaller-hooks-contrib build
           # pyinstaller pulls setuptools, whose _distutils_hack makes
           # hook-distutils alias distutils onto an already excluded module and
           # aborts the analysis. it is a build tool, not a runtime dependency.
@@ -60,6 +91,9 @@ jobs:
       - name: build exe and setup
         shell: cmd
         run: build.bat installer
+
+      - name: build the wheel for install.sh
+        run: python -m build --wheel --outdir dist dist
 
       - name: sign exes when a certificate is configured
         shell: pwsh
@@ -83,6 +117,29 @@ jobs:
           }
           Remove-Item -Force $pfx
 
+      - name: write SHA-256 checksums
+        shell: pwsh
+        run: |
+          $wheel = Get-ChildItem 'dist' -Filter '*.whl' | Select-Object -First 1
+          if (-not $wheel) { throw 'no wheel was built' }
+          $files = @('dist\scrinium_x86_64_portable.exe',
+                     'dist\scrinium_x86_64_installer.exe',
+                     $wheel.FullName)
+          $lines = foreach ($file in $files) {
+            if (-not (Test-Path $file)) { throw "missing build output: $file" }
+            $hash = (Get-FileHash -Algorithm SHA256 -Path $file).Hash.ToLower()
+            "$hash  $(Split-Path -Leaf $file)"
+          }
+          $lines | Set-Content -Encoding ascii 'dist\SHA256SUMS.txt'
+
+      - name: resolve the release tag
+        id: version
+        shell: pwsh
+        run: |
+          $version = python -c "from scrinium import VERSION; print(VERSION)"
+          "tag=v$version" >> $env:GITHUB_OUTPUT
+          Copy-Item 'scripts\install.sh' 'dist\install.sh'
+
       - name: list
         shell: cmd
         run: dir /b dist
@@ -93,4 +150,33 @@ jobs:
           path: |
             dist/scrinium_x86_64_portable.exe
             dist/scrinium_x86_64_installer.exe
+            dist/*.whl
+            dist/SHA256SUMS.txt
+            dist/install.sh
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: scrinium-windows
+          path: dist
+
+      - name: publish the release for this version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists"
+            exit 0
+          fi
+          gh release create "$TAG" dist/* \
+            --title "Scrinium $TAG" \
+            --notes "Scrinium $TAG. SHA-256 checksums: see SHA256SUMS.txt." \
+            --prerelease
