@@ -76,5 +76,11 @@ def update_main(argv: list[str]) -> int:
             out(result.get("path") or result.get("error", ""))
         return 0 if result.get("ok") else 1
 
-    err_out(i18n.t("update.no_source"))
-    return 1
+    result = updater.apply_wheel_update(info, settings_mod.config_dir())
+    if args.as_json:
+        out(json.dumps(result, indent=2, ensure_ascii=False))
+    elif result.get("ok"):
+        out(i18n.t("update.installed", version=info.get("version", "")))
+    else:
+        err_out(i18n.t("update.install_failed", msg=result.get("error", "")))
+    return 0 if result.get("ok") else 1

@@ -70,6 +70,21 @@ def test_bridge_gui_roundtrip_and_window_paths(cfg_home):
     assert state["settings"]["gui"] == "modern"
 
 
+def test_update_command_installs_the_wheel_on_linux(cfg_home, monkeypatch, capsys):
+    from scrinium import updater
+    from scrinium.commands import update_cmd
+
+    info = {"available": True, "current": "1.0", "version": "v1.1",
+            "error": "", "wheel_url": "https://example.invalid/x.whl"}
+    monkeypatch.setattr(updater, "check_for_update", lambda *a, **k: dict(info))
+    monkeypatch.setattr(updater, "source_root", lambda: "")
+    monkeypatch.setattr(update_cmd.os, "name", "posix")
+    monkeypatch.setattr(updater, "apply_wheel_update",
+                        lambda info, cfg: {"ok": True, "path": "x.whl", "error": ""})
+    assert update_cmd.update_main([]) == 0
+    assert "installed v1.1" in capsys.readouterr().out
+
+
 def test_bridge_update_check_and_install(cfg_home, monkeypatch):
     from scrinium import bridge, updater
 
