@@ -685,6 +685,7 @@
     applyTheme(STATE.settings.theme || 'system');
     syncConsoleTool();
     syncDry();
+    syncSimpleView();
     syncConsolePrefs();
     if (window.ScriniumConsole) window.ScriniumConsole.refresh();
     renderSidebar();
@@ -848,6 +849,8 @@
       if (!t) return renderLog('info', txt('error.no_tool'));
       runTool(t);
     };
+    var simpleOff = document.getElementById('simpleOffBtn');
+    if (simpleOff) simpleOff.onclick = function () { saveSimpleView(false); };
     ['sidebarAddToolBtn', 'emptyAddToolBtn'].forEach(function (id) {
       var b = document.getElementById(id);
       if (b) b.onclick = installTool;
@@ -916,6 +919,20 @@
 
   function syncConsoleTool() {
     if (window.ScriniumConsole) window.ScriniumConsole.setActiveTool(SELECTED || '');
+  }
+
+  function syncSimpleView() {
+    var on = !!(STATE.settings && STATE.settings.simple_view);
+    document.body.classList.toggle('simple-view', on);
+    var off = document.getElementById('simpleOffBtn');
+    if (off) off.classList.toggle('hidden', !on);
+  }
+
+  function saveSimpleView(value) {
+    if (!API) return renderLog('error', txt('notConnected'));
+    STATE.settings.simple_view = !!value;
+    syncSimpleView();
+    if (API.simple_view) API.simple_view(!!value).catch(function () {});
   }
 
   function syncDry() {

@@ -271,3 +271,12 @@ def test_the_legacy_catalogue_offers_retry_on_error_and_empty(script):
     assert out["label"] == "Retry"
     assert out["reads"] == 2
     assert "No tools in the catalogue." in out["empty"]
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_simple_view_from_state_marks_the_body_and_can_be_left(script):
+    out = run_case("simple_view_from_state_marks_the_body", script)
+    assert out["on"] is True
+    assert out["offShown"] is True
+    assert out["after"] is False
+    assert out["calls"] == ["simple_view:false"]

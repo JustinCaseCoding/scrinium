@@ -436,6 +436,10 @@ body > div:first-child { border-radius: 16px; }
 .hover\:bg-surface-container-highest:hover { background-color: var(--md-surface-container-highest); }
 .focus\:border-primary:focus { border-color: var(--md-primary); }
 .divide-outline-variant > :not([hidden]) ~ :not([hidden]) { border-top-color: var(--md-outline-variant); }
+/* simple view: the sidebar, console and history step back, only the actions stay */
+body.simple-view .legacy-sidebar, body.simple-view .legacy-details { display: none; }
+body.simple-view #toolSelectedView { grid-template-columns: minmax(0, 1fr); }
+body.simple-view #runToolBtn { min-height: 96px; min-width: 280px; padding-inline: 48px; border-radius: 9999px; font-size: 24px; line-height: 32px; }
 </style>
 </head>
 <body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container">
@@ -479,7 +483,7 @@ body > div:first-child { border-radius: 16px; }
     <!-- 3-Region Body: Left Sidebar + Main Content Area -->
     <div class="flex-1 flex min-h-0">
       <!-- Left Sidebar (296px) -->
-      <aside class="w-[296px] shrink-0 bg-surface-container border-r border-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md min-h-0">
+      <aside class="legacy-sidebar w-[296px] shrink-0 bg-surface-container border-r border-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md min-h-0">
         <div class="flex flex-col gap-gutter-sm min-h-0">
           <div class="flex items-center justify-between px-gutter-xs pt-gutter-xs">
             <h2 data-design-text-token="label-lg" data-i18n="window.tools" class="font-label text-label-lg text-on-surface-variant"></h2>
@@ -507,6 +511,7 @@ body > div:first-child { border-radius: 16px; }
 
       <!-- Main Content Area (Center / Right) -->
       <main class="flex-1 bg-surface p-gutter-lg flex flex-col min-w-0">
+      <button type="button" id="simpleOffBtn" class="hidden fixed px-gutter-md py-gutter-xs rounded-full border border-outline-variant text-primary font-label text-label-lg cursor-pointer" data-i18n="window.simple_off"></button>
         <!-- State A: Empty / 0 Tools Installed -->
         <section id="emptyStateView" class="hidden flex-1 flex items-center justify-center">
           <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full max-w-lg rounded-lg bg-surface-container border border-outline-variant p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
@@ -594,7 +599,7 @@ body > div:first-child { border-radius: 16px; }
           </div>
 
           <!-- Right Column: Info / Safety Card -->
-          <aside class="flex flex-col gap-gutter-md min-h-0 overflow-hidden">
+          <aside class="legacy-details flex flex-col gap-gutter-md min-h-0 overflow-hidden">
             <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex-1 min-h-0 overflow-hidden rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <header class="flex items-center gap-gutter-sm">
                 <svg class="ico text-[20px] text-primary" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>

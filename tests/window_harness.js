@@ -232,7 +232,9 @@ function boot(opts) {
     state: function () {
       return Promise.resolve({
         tools: JSON.parse(JSON.stringify(opts.tools || TOOLS)),
-        settings: { language: opts.lang || 'en', texts: texts, theme: opts.theme || 'system', accent: '', gui: opts.gui || 'legacy' }
+        settings: { language: opts.lang || 'en', texts: texts, theme: opts.theme || 'system', accent: '', gui: opts.gui || 'legacy',
+          simple_view: !!opts.simpleView, console_on_start: opts.consoleOnStart || 'last',
+          console_width: opts.consoleWidth || 0, console_collapsed: !!opts.consoleCollapsed }
       });
     },
     preview: function (wid) {
@@ -706,6 +708,18 @@ const cases = {
     // the language button is painted before state() answers
     return { labelsBeforeState: h.doc.getElementById('languageLabel').textContent,
       runningBeforeState: h.doc.getElementById('runHintText').textContent };
+  },
+
+  async simple_view_from_state_marks_the_body() {
+    const h = boot({ script: script, simpleView: true });
+    await settle(30);
+    const on = h.doc.body.classList.contains('simple-view');
+    const off = h.doc.getElementById('simpleOffBtn');
+    const offShown = !!off && !off.classList.contains('hidden');
+    if (off) off.click();
+    await settle(20);
+    return { on: on, offShown: offShown, after: h.doc.body.classList.contains('simple-view'),
+      calls: h.calls.filter(function (c) { return String(c).indexOf('simple_view:') === 0; }) };
   },
 
   async simple_view_toggles_and_persists() {
