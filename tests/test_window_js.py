@@ -248,3 +248,18 @@ def test_no_raw_key_shows_before_the_first_state(script):
     out = run_case("no_raw_key_before_the_first_state", script)
     assert out["labelsBeforeState"] == "English"
     assert out["runningBeforeState"] == ""
+
+
+@pytest.mark.parametrize("script", MODERN)
+def test_the_simple_view_switch_marks_the_body_and_saves(script):
+    out = run_case("simple_view_toggles_and_persists", script)
+    assert out["on"] is True
+    assert out["off"] is False
+    assert out["calls"] == ["simple_view:true"]
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_the_watcher_polls_and_reloads_a_changed_tool_ui(script):
+    out = run_case("watcher_reloads_the_tool_ui_on_change", script)
+    assert out["polled"] is True
+    assert out["toolUi"] >= 2

@@ -621,6 +621,7 @@
   }
 
   function loadToolUi() {
+    if (API && SELECTED) watchTool(SELECTED);
     if (!API || !SELECTED || !API.tool_ui) {
       STATE.toolUi = null;
       STATE.toolUiError = null;
@@ -904,6 +905,35 @@
     if (window.ScriniumConsole) window.ScriniumConsole.state.dryRun = on;
   }
 
+  var WATCH_MS = 1500;
+  var WATCH_TIMER = 0;
+  var WATCH_SEEN = '';
+
+  function watchTool(wid) {
+    if (!API || !wid || !API.watch_seed || !API.watch_tool) return;
+    if (WATCH_SEEN === wid) return;
+    WATCH_SEEN = wid;
+    API.watch_seed(wid).catch(function () {});
+  }
+
+  function pollWatch() {
+    if (!API || !SELECTED || !API.watch_tool) return;
+    var wid = SELECTED;
+    watchTool(wid);
+    Promise.resolve(API.watch_tool(wid)).then(function (res) {
+      if (!res || !res.ok || !res.changed || SELECTED !== wid) return;
+      WATCH_SEEN = '';
+      renderLog('info', txt('ui.reload') + ' (' + wid + ')');
+      loadToolUi();
+      loadPreview();
+    }).catch(function () {});
+  }
+
+  function startWatch() {
+    if (WATCH_TIMER) return;
+    WATCH_TIMER = setInterval(pollWatch, WATCH_MS);
+  }
+
   function start() {
     bindUi();
     window.scriniumProgress = showProgress;
@@ -917,6 +947,7 @@
         return;
       }
       reload();
+      startWatch();
     });
   }
 

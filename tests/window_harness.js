@@ -180,7 +180,8 @@ function buildDom(doc) {
     'settingsLanguageLabel', 'settingsCatalogNote', 'updateCheckBtn', 'updateInstallBtn',
     'accentCustomBtn', 'accentHex', 'accentReset', 'accentCustomSwatch', 'updateStatus',
     'updateMeta', 'updateNotes', 'colorDialog', 'colorSv', 'colorHue', 'colorHex',
-    'colorSvThumb', 'colorHueThumb', 'colorPreview', 'colorCancelBtn', 'colorApplyBtn'];
+    'colorSvThumb', 'colorHueThumb', 'colorPreview', 'colorCancelBtn', 'colorApplyBtn',
+    'simpleViewBtn', 'simpleOffBtn', 'exportSettingsBtn', 'importSettingsBtn'];
   ids.forEach(function (id) {
     const el = doc.createElement('button');
     el.setAttribute('id', id);
@@ -264,7 +265,21 @@ function boot(opts) {
     set_language: function () { return Promise.resolve({}); },
     open_settings: function () { return Promise.resolve('open'); },
     tool_ui_event: function () { return Promise.resolve({ ok: true }); },
-    settings_pick_tool_folder: function () { return Promise.resolve(''); }
+    settings_pick_tool_folder: function () { return Promise.resolve(''); },
+    watch_seed: function (wid) { calls.push('watch_seed:' + wid); return Promise.resolve({ ok: true }); },
+    watch_tool: function (wid) {
+      calls.push('watch_tool:' + wid);
+      return Promise.resolve({ ok: true, id: wid, changed: !!api._changed });
+    },
+    console_set: function (onStart, width, collapsed) {
+      calls.push('console_set:' + onStart + ':' + width + ':' + collapsed);
+      return Promise.resolve({ ok: true, console_on_start: onStart || 'last',
+        console_width: width || 0, console_collapsed: !!collapsed });
+    },
+    simple_view: function (on) {
+      calls.push('simple_view:' + on);
+      return Promise.resolve({ ok: true, simple_view: !!on });
+    }
   };
   if (opts.api) {
     Object.keys(opts.api).forEach(function (k) { api[k] = opts.api[k]; });
@@ -665,7 +680,34 @@ const cases = {
     // the language button is painted before state() answers
     return { labelsBeforeState: h.doc.getElementById('languageLabel').textContent,
       runningBeforeState: h.doc.getElementById('runHintText').textContent };
+  },
+
+  async simple_view_toggles_and_persists() {
+    const h = boot({ script: script });
+    await settle();
+    const btn = h.doc.getElementById('simpleViewBtn');
+    if (!btn) return { missing: true };
+    btn.click();
+    await settle();
+    const on = h.doc.body.classList.contains('simple-view');
+    const stored = h.calls.filter(function (c) { return String(c).indexOf('simple_view:') === 0; });
+    btn.click();
+    await settle();
+    const off = h.doc.body.classList.contains('simple-view');
+    return { on: on, off: off, calls: stored };
+  },
+
+  async watcher_reloads_the_tool_ui_on_change() {
+    const h = boot({ script: script });
+    await settle();
+    h.api._changed = true;
+    // wait for at least one poll
+    await settle(1700);
+    const reloads = h.calls.filter(function (c) { return String(c).indexOf('watch_tool:') === 0; });
+    const toolUiCalls = h.calls.filter(function (c) { return c === 'tool_ui:alpha'; });
+    return { polled: reloads.length > 0, toolUi: toolUiCalls.length };
   }
+
 };
 
 const caseName = process.argv[2];
