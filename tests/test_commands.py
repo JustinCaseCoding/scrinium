@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import types
 
 import pytest
@@ -298,6 +299,66 @@ def test_catalog_install_downloads(cfg_home, monkeypatch):
 
     monkeypatch.setattr(commands.catalog_cmd.package, "install", fake_install)
     assert main(["catalog", "install", "demo"]) == 0
+
+
+def _catalog_row_with_package(cfg_home, monkeypatch, tmp_path, tool_id="demo",
+                              version="1.0.0"):
+    from scrinium import catalog, package
+
+    rows = [{"id": "demo", "name": "Demo", "version": "1.0.0",
+             "repo": "u/r", "asset": "demo.tool"}]
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
+                        lambda url=None: (True, "ok", rows))
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "asset_url",
+                        lambda entry: "https://example.invalid/demo.tool")
+
+    source = tmp_path / "src" / tool_id
+    source.mkdir(parents=True, exist_ok=True)
+    (source / "__init__.py").write_text(
+        "NAME = 'Demo'\n\n\ndef start():\n    return True\n", encoding="utf-8")
+    (source / "tool.json").write_text(json.dumps(
+        {"id": tool_id, "name": "Demo", "version": version}), encoding="utf-8")
+    packed = tmp_path / "src" / f"{tool_id}.tool"
+    package.pack(str(source), str(packed), version)
+
+    def fake_download(entry, target):
+        shutil.copyfile(str(packed), target)
+        return True, "ok"
+
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "download", fake_download)
+    return rows
+
+
+def test_catalog_install_needs_confirm_to_replace(cfg_home, monkeypatch,
+                                                  capsys):
+    _catalog_row_with_package(cfg_home, monkeypatch, cfg_home)
+    assert main(["catalog", "install", "demo"]) == 0
+
+    assert main(["catalog", "install", "demo"]) == 2
+    assert "--confirm" in capsys.readouterr().err
+
+    assert main(["catalog", "install", "demo", "--confirm"]) == 0
+
+
+def test_catalog_install_refuses_a_foreign_id(cfg_home, monkeypatch, capsys):
+    _catalog_row_with_package(cfg_home, monkeypatch, cfg_home, tool_id="other")
+    assert main(["catalog", "install", "demo"]) == 1
+    assert "demo" in capsys.readouterr().err
+    assert not (cfg_home / "scrinium" / "tools" / "other").exists()
+
+
+def test_catalog_install_reports_a_checksum_mismatch(cfg_home, monkeypatch,
+                                                     capsys):
+    rows = [{"id": "demo", "name": "Demo", "version": "1.0.0",
+             "repo": "u/r", "asset": "demo.tool", "sha256": "0" * 64}]
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
+                        lambda url=None: (True, "ok", rows))
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "asset_url",
+                        lambda entry: "https://example.invalid/demo.tool")
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "download",
+                        lambda entry, target: (False, "checksum_mismatch"))
+    assert main(["catalog", "install", "demo"]) == 1
+    assert "checksum" in capsys.readouterr().err
 
 
 def test_catalog_install_reports_asset_lookup_error(cfg_home, monkeypatch,

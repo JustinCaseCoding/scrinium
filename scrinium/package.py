@@ -97,6 +97,11 @@ def check(path: str) -> tuple[bool, str, dict]:
     return True, "ok", manifest
 
 
+def installed(base: str, ident: str) -> bool:
+    """True when ``base/<ident>`` already holds an installed tool."""
+    return bool(ident) and os.path.isdir(os.path.join(base, ident))
+
+
 def _data_dir(manifest: dict, base: str) -> str | None:
     """Folder a tool keeps its own data in, outside the replaced files."""
     raw = str(manifest.get(DATA_FIELD, "") or "").strip()

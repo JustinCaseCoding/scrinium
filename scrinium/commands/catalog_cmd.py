@@ -33,6 +33,8 @@ def catalog_main(argv: list[str]) -> int:
     p.add_argument("--json", action="store_true", dest="as_json")
     p.add_argument("--purge", action="store_true",
                    help="with uninstall: delete the tool folder too")
+    p.add_argument("--confirm", action="store_true",
+                   help="with install: replace a tool that is already installed")
     args = p.parse_args(argv)
 
     cfg = settings_mod.Settings.load()
@@ -146,7 +148,7 @@ def catalog_main(argv: list[str]) -> int:
         return 0
 
     if args.action == "install":
-        return _install(cfg, target, args.as_json)
+        return _install(cfg, target, args.as_json, confirm=args.confirm)
 
     if args.action in ("enable", "disable"):
         entry = _resolve_installed(cfg, target)
@@ -199,10 +201,11 @@ def _looks_like_path(target: str) -> bool:
             or target.startswith("~"))
 
 
-def _install(cfg, target: str, as_json: bool) -> int:
+def _install(cfg, target: str, as_json: bool, confirm: bool = False) -> int:
     local = os.path.abspath(os.path.expanduser(target))
     if os.path.isfile(local):
-        return _install_file(cfg, local, as_json, origin="file")
+        return _install_file(cfg, local, as_json, origin="file",
+                             confirm=confirm)
 
     ok, _message, rows = _catalog_rows()
     row = catalog.find(rows, target) if ok else None
@@ -212,12 +215,15 @@ def _install(cfg, target: str, as_json: bool) -> int:
         version = str(row.get("version") or "")
         cached = _cached_package(tool_id, version) or _cached_package(tool_id)
         if cached:
-            return _install_file(cfg, cached, as_json, origin="cache")
-        return _install_download(cfg, row, tool_id, version, as_json)
+            return _install_file(cfg, cached, as_json, origin="cache",
+                                 expected=tool_id, confirm=confirm)
+        return _install_download(cfg, row, tool_id, version, as_json,
+                                 confirm=confirm)
 
     kept = _cached_package(target)
     if kept:
-        return _install_file(cfg, kept, as_json, origin="cache")
+        return _install_file(cfg, kept, as_json, origin="cache",
+                             confirm=confirm)
 
     if not ok:
         err_out(t("console.catalogue_unreachable_empty"))
@@ -236,8 +242,31 @@ def _install(cfg, target: str, as_json: bool) -> int:
     return 2
 
 
+def _refuse(as_json: bool, code: str, ident: str, version: str) -> int:
+    """Names the tool that would be overwritten and points at --confirm."""
+    if as_json:
+        out(json.dumps({"error": code, "id": ident, "version": version,
+                        "replace": True},
+                       indent=2, ensure_ascii=False))
+    else:
+        err_out(t("console.replace_needs_confirm", id=ident,
+                  version=version))
+    return 2
+
+
+def _download_failed(message: str, as_json: bool) -> int:
+    if as_json:
+        out(json.dumps({"error": message}, indent=2, ensure_ascii=False))
+    elif message == "checksum_mismatch":
+        err_out(t("console.checksum_mismatch"))
+    else:
+        err_out(t("console.download_failed", message=message))
+        err_out(t("console.needs_network_once"))
+    return 1
+
+
 def _install_download(cfg, row: dict, tool_id: str, version: str,
-                      as_json: bool) -> int:
+                      as_json: bool, confirm: bool = False) -> int:
     try:
         url = catalog.asset_url(row)
     except catalog.Error as exc:
@@ -255,23 +284,46 @@ def _install_download(cfg, row: dict, tool_id: str, version: str,
         else:
             err_out(t("console.no_download_asset"))
         return 1
+    if package.installed(_tools_base(), tool_id) and not confirm:
+        return _refuse(as_json, "already_installed", tool_id, version)
     folder = _cache_dir()
     with tempfile.TemporaryDirectory(prefix="scrinium_") as tmp:
         target_file = os.path.join(tmp, f"{tool_id}.tool")
         ok, message = catalog.download(row, target_file)
         if not ok:
-            err_out(t("console.download_failed", message=message))
-            err_out(t("console.needs_network_once"))
+            return _download_failed(message, as_json)
+        ok, _why, manifest = package.check(target_file)
+        if ok and str(manifest.get("id", "")).strip() != tool_id:
+            if as_json:
+                out(json.dumps({"error": "id_mismatch", "expected": tool_id},
+                               indent=2, ensure_ascii=False))
+            else:
+                err_out(t("console.id_mismatch", id=tool_id))
             return 1
         keep = os.path.join(folder, f"{tool_id}-{version}.tool")
         if os.path.isfile(target_file):
             shutil.copyfile(target_file, keep)
         else:
             keep = target_file
-        return _install_file(cfg, keep, as_json, origin="catalogue")
+        return _install_file(cfg, keep, as_json, origin="catalogue",
+                             expected=tool_id, confirm=confirm)
 
 
-def _install_file(cfg, path: str, as_json: bool, origin: str) -> int:
+def _install_file(cfg, path: str, as_json: bool, origin: str,
+                  expected: str = "", confirm: bool = False) -> int:
+    ok, _message, manifest = package.check(path)
+    if ok and expected and str(manifest.get("id", "")).strip() != expected:
+        if as_json:
+            out(json.dumps({"error": "id_mismatch", "expected": expected},
+                           indent=2, ensure_ascii=False))
+        else:
+            err_out(t("console.id_mismatch", id=expected))
+        return 1
+    if ok:
+        ident = str(manifest.get("id", "")).strip()
+        if package.installed(_tools_base(), ident) and not confirm:
+            return _refuse(as_json, "already_installed", ident,
+                           str(manifest.get("version", "")))
     result = package.install(path, _tools_base())
     if not result.get("ok"):
         err_out(str(result.get("message") or t("console.install_failed")))

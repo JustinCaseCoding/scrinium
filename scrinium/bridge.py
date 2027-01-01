@@ -539,8 +539,69 @@ def choose_tool_package() -> str:
     return str(chosen)
 
 
-def install_tool_package(path: str) -> dict:
+def _details(ok: bool, message: str, name: str = '', version: str = '',
+             author: str = '', ident: str = '', source: str = '',
+             warn: bool = False, **extra) -> dict:
+    """What the confirm dialog shows before code is unpacked into the tools dir."""
+    out = {'ok': ok, 'message': message, 'name': name, 'version': version,
+           'author': author, 'id': ident, 'source': source, 'warn': warn}
+    out.update(extra)
+    return out
+
+
+def package_details(path: str) -> dict:
+    """Name, version, author, id and source of a .tool file, read but not unpacked."""
     from . import package
+
+    ok, message, manifest = package.check(path)
+    if not ok:
+        return _details(False, message, source=os.path.abspath(path))
+    ident = str(manifest.get('id', '')).strip()
+    return _details(True, 'ok',
+                    name=str(manifest.get('name', '') or ident),
+                    version=str(manifest.get('version', '')),
+                    author=str(manifest.get('author', '')),
+                    ident=ident, source=os.path.abspath(path),
+                    warn=True,
+                    replace=package.installed(tools_dir(), ident))
+
+
+def catalog_details(entry: dict) -> dict:
+    """Name, version, author, id and repo of a catalogue row, before downloading."""
+    ident = str(entry.get('id') or '')
+    return _details(True, 'ok',
+                    name=str(entry.get('name') or ident),
+                    version=str(entry.get('version') or ''),
+                    author=str(entry.get('author') or ''),
+                    ident=ident, source=str(entry.get('repo') or ''),
+                    warn=True,
+                    checksum=str(entry.get('sha256') or ''),
+                    tag=str(entry.get('tag') or ''),
+                    replace=package_installed(ident))
+
+
+def package_installed(ident: str) -> bool:
+    from . import package
+
+    return package.installed(tools_dir(), ident)
+
+
+def install_tool_package(path: str, expected_id: str = "",
+                         confirm: bool = False) -> dict:
+    """Unpacks a package, refusing to overwrite a tool without confirmation."""
+    from . import package
+
+    ok, _message, manifest = package.check(path)
+    if not ok:
+        return {'ok': False, 'message': _message}
+    ident = str(manifest.get('id', '')).strip()
+    if expected_id and ident != str(expected_id):
+        return {'ok': False, 'message': 'id_mismatch', 'expected': expected_id}
+    if package.installed(tools_dir(), ident) and not confirm:
+        return {'ok': False, 'message': 'already_installed', 'id': ident,
+                'name': str(manifest.get('name', ident)),
+                'version': str(manifest.get('version', '')),
+                'replace': True}
 
     result = package.install(path, tools_dir())
     if not result.get('ok'):
@@ -574,13 +635,19 @@ def catalog_read() -> dict:
 
 
 def _mark_installed(rows: list[dict]) -> list[dict]:
-    present = {tool.get('id') for tool in _read_state()['tools']}
+    """Flags what is installed right now; a row at another version can update."""
+    present = {tool.get('id'): tool for tool in _read_state()['tools']}
     for row in rows:
-        row['installed'] = row['id'] in present
+        tool = present.get(row['id'])
+        row['installed'] = tool is not None
+        row['update'] = bool(tool and row.get('version')
+                             and tool.get('version')
+                             and str(tool.get('version')) != row['version'])
     return rows
 
 
-def catalog_install(ident: str) -> dict:
+def catalog_install(ident: str, confirm: bool = False) -> dict:
+    """Installs a catalogue entry; replacing an installed tool needs confirm."""
     import shutil
     import tempfile
 
@@ -600,7 +667,8 @@ def catalog_install(ident: str) -> dict:
         ok, message = catalog.download(entry, path)
         if not ok:
             return {'ok': False, 'message': message, 'entries': rows}
-        result = install_tool_package(path)
+        result = install_tool_package(path, expected_id=entry['id'],
+                                      confirm=bool(confirm))
     finally:
         shutil.rmtree(folder, ignore_errors=True)
 

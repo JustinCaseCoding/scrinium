@@ -376,8 +376,9 @@ def bridge_api():
         def browse(self, path=''):
             return bridge.browse(str(path or ''))
 
-        def install_package(self, path):
-            return bridge.install_tool_package(str(path))
+        def install_package(self, path, confirm=False):
+            return bridge.install_tool_package(str(path),
+                                               confirm=bool(confirm))
 
         def settings_install_tool_package(self):
             path = bridge.choose_tool_package()
@@ -388,8 +389,14 @@ def bridge_api():
         def settings_catalog_read(self):
             return bridge.catalog_read()
 
-        def settings_catalog_install(self, ident):
-            return bridge.catalog_install(str(ident))
+        def settings_catalog_install(self, ident, confirm=False):
+            return bridge.catalog_install(str(ident), bool(confirm))
+
+        def package_details(self, path=None):
+            """What a package or a catalogue entry will install, for the warning."""
+            if isinstance(path, dict):
+                return bridge.catalog_details(path)
+            return bridge.package_details(str(path or ''))
 
         def close_settings(self):
             return bridge.close_settings_window()

@@ -53,14 +53,14 @@ def serve(monkeypatch, pages):
     monkeypatch.setattr(catalog, "_fetch", fake)
 
 
-def tool_bytes(tmp_path):
-    source = tmp_path / "demo"
-    source.mkdir()
+def tool_bytes(tmp_path, name="demo", version="1.0.0"):
+    source = tmp_path / name
+    source.mkdir(exist_ok=True)
     (source / "__init__.py").write_text(TOOL_SOURCE, encoding="utf-8")
     (source / "tool.json").write_text(json.dumps(
-        {"id": "demo", "name": "Demo", "version": "1.0.0"}), encoding="utf-8")
-    target = tmp_path / "demo.tool"
-    package.pack(str(source), str(target), "1.0.0")
+        {"id": "demo", "name": "Demo", "version": version}), encoding="utf-8")
+    target = tmp_path / f"{name}.tool"
+    package.pack(str(source), str(target), version)
     return target.read_bytes()
 
 
@@ -196,6 +196,83 @@ def test_download_accepts_a_matching_checksum(monkeypatch, tmp_path):
     target = tmp_path / "demo.tool"
     assert catalog.download(entry, str(target)) == (True, "ok")
     assert target.read_bytes() == b"hello"
+
+
+def other_tool_bytes(tmp_path):
+    source = tmp_path / "other"
+    source.mkdir()
+    (source / "__init__.py").write_text(TOOL_SOURCE, encoding="utf-8")
+    (source / "tool.json").write_text(json.dumps(
+        {"id": "other", "name": "Other", "version": "1.0.0"}), encoding="utf-8")
+    target = tmp_path / "other.tool"
+    package.pack(str(source), str(target), "1.0.0")
+    return target.read_bytes()
+
+
+def test_catalog_install_refuses_a_row_whose_package_has_another_id(monkeypatch,
+                                                                   tmp_path):
+    serve(monkeypatch, pages_for([ENTRY], asset_bytes=other_tool_bytes(tmp_path)))
+    monkeypatch.setattr(settings, "config_dir", lambda: str(tmp_path / "config"))
+
+    result = bridge.catalog_install("demo")
+
+    assert (result["ok"], result["message"]) == (False, "id_mismatch")
+    assert not (tmp_path / "config" / "tools" / "other").exists()
+
+
+def test_catalog_install_needs_confirm_to_replace(monkeypatch, tmp_path):
+    serve(monkeypatch, pages_for([ENTRY], asset_bytes=tool_bytes(tmp_path)))
+    monkeypatch.setattr(settings, "config_dir", lambda: str(tmp_path / "config"))
+    assert bridge.catalog_install("demo")["ok"] is True
+
+    again = bridge.catalog_install("demo")
+    assert again["replace"] is True
+    assert again["message"] == "already_installed"
+
+    replaced = bridge.catalog_install("demo", confirm=True)
+    assert replaced["ok"] is True, replaced
+
+
+def test_install_package_needs_confirm_to_replace_a_file(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "config_dir", lambda: str(tmp_path / "config"))
+    source = tmp_path / "demo.tool"
+    source.write_bytes(tool_bytes(tmp_path))
+
+    assert bridge.install_tool_package(str(source))["ok"] is True
+    again = bridge.install_tool_package(str(source))
+    assert again["replace"] is True
+    assert bridge.install_tool_package(str(source), confirm=True)["ok"] is True
+
+
+def test_catalog_read_marks_a_newer_version_as_update(monkeypatch, tmp_path):
+    serve(monkeypatch, pages_for([ENTRY], asset_bytes=tool_bytes(tmp_path)))
+    monkeypatch.setattr(settings, "config_dir", lambda: str(tmp_path / "config"))
+    assert bridge.catalog_install("demo")["ok"] is True
+
+    newer = dict(ENTRY, version="2.0.0")
+    serve(monkeypatch, pages_for([newer], asset_bytes=tool_bytes(tmp_path, "new")))
+    row = bridge.catalog_read()["entries"][0]
+    assert row["installed"] is True
+    assert row["update"] is True
+
+
+def test_details_show_what_a_file_would_install(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "config_dir", lambda: str(tmp_path / "config"))
+    source = tmp_path / "demo.tool"
+    source.write_bytes(tool_bytes(tmp_path))
+
+    info = bridge.package_details(str(source))
+
+    assert info["ok"] is True and info["warn"] is True
+    assert (info["id"], info["name"], info["version"]) == ("demo", "Demo", "1.0.0")
+    assert info["replace"] is False
+
+
+def test_details_show_what_a_row_would_install():
+    info = bridge.catalog_details(ENTRY)
+    assert (info["name"], info["version"], info["source"]) == (
+        "Demo", "1.0.0", "owner/toolrepo")
+    assert info["warn"] is True
 
 
 def test_catalog_install_puts_the_tool_in_place(monkeypatch, tmp_path):
