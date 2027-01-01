@@ -28,6 +28,10 @@ or `__init__.py`, and a `tool.json` without `id`, `name` and `version`.
 `id`, `name` and `version` are always shown; the tool card falls back to
 `NAME` only when `tool.json` has no name.
 
+`tool.json` may carry `data`, a relative folder path such as `"beispiel/data"`.
+Its contents survive a package update; a `data` folder shipped inside the
+package only seeds a fresh install and never replaces local data.
+
 ## The module
 
 ```python
