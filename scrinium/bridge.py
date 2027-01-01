@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 import re
@@ -498,12 +499,35 @@ def _settings_html() -> str:
     return ''
 
 
+def _windows_drives() -> list:
+    """Every drive letter Windows reports, each as the root the picker opens."""
+    try:
+        mask = ctypes.windll.kernel32.GetLogicalDrives()
+    except Exception:
+        mask = 0
+    drives = []
+    for bit in range(26):
+        if not mask & (1 << bit):
+            continue
+        root = f"{chr(ord('A') + bit)}:\\"
+        ready = False
+        try:
+            ready = bool(ctypes.windll.kernel32.GetDriveTypeW(root))
+        except Exception:
+            ready = True
+        if ready:
+            drives.append(root)
+    return drives
+
+
 def browse(path: str = '') -> dict:
     """Lists a folder for the picker inside the window. Files are .tool only."""
     start = os.path.expanduser(path or '~')
     folder = os.path.abspath(start)
     if not os.path.isdir(folder):
         folder = os.path.expanduser('~')
+
+    drives = _windows_drives() if os.name == 'nt' else []
 
     entries = []
     try:
@@ -523,13 +547,15 @@ def browse(path: str = '') -> dict:
                                     'path': item.path, 'size': size})
     except OSError:
         return {'ok': False, 'message': texts.say('picker.unreadable'),
-                'path': folder, 'entries': [], 'parent': ''}
+                'path': folder, 'entries': [], 'parent': '',
+                'drives': drives}
 
     entries.sort(key=lambda row: (not row['dir'], str(row['name']).lower()))
     parent = os.path.dirname(folder)
     return {'ok': True, 'path': folder,
             'parent': parent if parent != folder else '',
-            'home': os.path.expanduser('~'), 'entries': entries}
+            'home': os.path.expanduser('~'), 'entries': entries,
+            'drives': drives}
 
 
 def choose_tool_package() -> str:
