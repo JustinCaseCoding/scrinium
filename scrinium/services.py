@@ -367,6 +367,45 @@ def set_simple_view(on: bool | None = None) -> dict:
     return read_state()
 
 
+def watch_stamp(folder: str) -> tuple:
+    """The newest change under a tool folder, so an edit can be noticed."""
+    from .core import _stamp
+
+    try:
+        return _stamp(folder)
+    except OSError:
+        return (0.0,)
+
+
+_WATCHED: dict[str, tuple] = {}
+
+
+def watch_check(folder: str) -> bool:
+    """Compare the folder's stamp with the last one seen; True when it moved."""
+    key = os.path.normcase(os.path.abspath(folder))
+    current = watch_stamp(folder)
+    previous = _WATCHED.get(key)
+    _WATCHED[key] = current
+    return previous is not None and previous != current
+
+
+def watch_seed(folder: str) -> None:
+    """Remember the current stamp without reporting it as a change."""
+    _WATCHED[os.path.normcase(os.path.abspath(folder))] = watch_stamp(folder)
+
+
+def tool_changed(wid: str) -> dict:
+    """True when a tool's files changed since the last time it was read."""
+    folder = ""
+    tool = tool_of(wid)
+    if tool is not None:
+        folder = os.path.abspath(tool.folder)
+    if not folder:
+        return {"ok": False, "id": wid, "changed": False}
+    return {"ok": True, "id": wid, "folder": folder,
+            "changed": watch_check(folder)}
+
+
 # -- start, action, preview -------------------------------------------------
 
 def start(wid: str, progress=None, cancel=None) -> dict:

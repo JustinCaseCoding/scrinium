@@ -195,6 +195,20 @@ def simple_view(on: bool | None = None) -> dict:
     return {'ok': True, 'simple_view': bool(settings.get('simple_view'))}
 
 
+def watch_tool(wid: str) -> dict:
+    """True when a tool's files changed since the window last asked."""
+    return services.tool_changed(wid)
+
+
+def watch_seed(wid: str) -> dict:
+    """Mark the current state of a tool as seen, so the first poll is quiet."""
+    tool = _find_tool(wid)
+    if tool is None:
+        return {'ok': False, 'id': wid}
+    services.watch_seed(tool.folder)
+    return {'ok': True, 'id': wid}
+
+
 def _call_declared(tool, name: str, fn, args: list[str], values: dict,
                    dry: bool) -> dict:
     """Call a command function from the tool's COMMANDS table."""

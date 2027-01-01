@@ -451,6 +451,12 @@ def bridge_api():
         def simple_view(self, on=None):
             return bridge.simple_view(None if on is None else bool(on))
 
+        def watch_tool(self, wid):
+            return bridge.watch_tool(str(wid))
+
+        def watch_seed(self, wid):
+            return bridge.watch_seed(str(wid))
+
         def console_lines(self, wid='', level='', search='', since=0):
             return bridge.console_lines(str(wid or ''), str(level or ''),
                                         str(search or ''), int(since or 0))
