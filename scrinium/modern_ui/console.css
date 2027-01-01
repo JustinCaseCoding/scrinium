@@ -1,5 +1,7 @@
 /* The console panel: tabs, filters, lines, input and the command palette.
  * Uses the shared design tokens from tool_ui.css, so both windows match. */
+/* this sheet loads after the page inline styles, so .hidden has to win here */
+.hidden { display: none !important; }
 .console-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .console-head > span:first-child { margin-right: auto; }
 .console-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--md-outline-variant); border-radius: 999px; background: var(--md-surface-container-high); color: var(--md-on-surface); font-size: 13px; line-height: 18px; font-weight: 500; cursor: pointer; white-space: nowrap; }

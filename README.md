@@ -71,6 +71,7 @@ scrinium/
   scrinium/                <- the frame
     __main__.py            <- entry point, window or console
     core.py                <- finds the tools, knows none of them
+    services.py            <- every decision the window and console share
     bridge.py              <- connection between window and tools
     window.py, window.html <- the classic window
     modern_ui/             <- the Material 3 window (default)
@@ -79,7 +80,8 @@ scrinium/
     catalog.py, package.py <- catalogue, .tool packages
     installer.py, updater.py <- install, update, uninstall
     runner.py, launcher.py <- start a tool, keep the frame alive
-    monitors.py, platform_win.py
+    tool_ui.py, tool_commands.py <- tool ui contract, declared tool commands
+    console_history.py, errorpage.py, icons.py, util.py, platform_win.py
     cli.py, commands/      <- console interface, one module per command
   docs/tool_api.md         <- the tool contract, in full
 ```
@@ -103,15 +105,29 @@ scrinium/
 
 ## Screenshots
 
-The Material window with one tool selected and the preview panel:
+Every image is 1280 by 820, captured headlessly from the real pages with
+`node scripts/capture_screenshots.mjs` (see [Development](#development)). The
+same script keeps the images in sync with the UI.
 
-![Material window](docs/screenshots/modern-ui-window.png)
+The Material window with one tool selected, its preview table and the details
+dock:
+
+![Material window with a selected tool and the preview panel](docs/screenshots/modern-ui-window.png)
+
+A tool's own UI inside the window: a `path` folder field, a `select` rule
+dropdown and the status section from `ui()`:
+
+![Tool UI example inside the Material window](docs/screenshots/modern-ui-tool-ui.png)
 
 Settings inside the window: language, theme, the interface switch and the
-accent palette. The updater card and the installed/catalogue lists are on the
-same page further down.
+accent palette.
 
 ![Settings page inside the Material window](docs/screenshots/modern-ui-settings.png)
+
+The updater card at the bottom of the same settings page, with a newer release
+found and its Install button:
+
+![Updater card inside the Material settings page](docs/screenshots/modern-ui-settings-update.png)
 
 A dropdown in the tool list (Active / Off / Uninstall):
 
@@ -121,6 +137,20 @@ The in-window colour picker for a custom accent colour:
 
 ![Colour picker dialog](docs/screenshots/modern-ui-color.png)
 
+The classic window, reached with `scrinium settings gui legacy`:
+
+![Classic window with a selected tool and the preview panel](docs/screenshots/legacy-window.png)
+
+The classic settings page with the same interface switch and the same updater
+card as the Material one:
+
+![Classic settings page with the updater card](docs/screenshots/legacy-settings-update.png)
+
+After pressing Install the card says the update is ready and asks for a
+restart:
+
+![Classic updater card after installing an update](docs/screenshots/legacy-settings-installed.png)
+
 ---
 
 ## The window
@@ -129,8 +159,8 @@ Three columns: tools on the left, work in the middle, its own settings on the
 right. Built for someone who is 80 and has never seen this program: type
 never below 13 px, no button without a label (except the three window
 controls), click areas at least 48 px, Material Design in dark or light
-following the system theme, and measured at four window sizes so nothing
-overflows.
+following the system theme, and measured at two window sizes at both 100% and
+200% zoom so nothing overflows.
 
 The Material 3 interface in [`scrinium/modern_ui/`](scrinium/modern_ui/README.md)
 is the default since 0.3.0-alpha.6. The classic interface stays available in
@@ -214,8 +244,10 @@ scrinium path              # where the config file lives
 scrinium commands          # every command there is
 ```
 
-Every command prints named status codes and accepts `--json` for scripts.
-The full command table, exit codes, settings and every example are in
+Every command prints named status codes. `run`, `settings`, `catalog`, `tool`,
+`tools`, `update`, `commands` and `help` accept `--json` for scripts; `window`
+and `path` do not. The full command table, exit codes, settings and every
+example are in
 [`SCR_docs`](https://github.com/JustinCaseCoding/SCR_docs).
 
 ---
@@ -256,6 +288,17 @@ mismatch. `build.bat` clears both itself.
 (`SW_MINIMIZE` + `CREATE_NO_WINDOW`) or use the headless node harnesses in
 `tests/`. Proof that a window was created: the WebView2 child process appears
 in `tasklist`; `MainWindowHandle` is always 0 with pywebview.
+
+The README screenshots are captured the same way, without a visible window:
+
+```bash
+node scripts/capture_screenshots.mjs   # headless Chromium over CDP, into docs/screenshots/
+```
+
+It loads the real pages from `file://` with a mocked `pywebview` api and writes
+one 1280x820 png per state. `CHROME_BIN` picks the browser; without it the
+script uses the first `chromium-*` under `~/.hermes/tools/` or a system
+`chromium`.
 
 ---
 
