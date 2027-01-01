@@ -782,3 +782,53 @@ def test_write_settings_is_atomic(capsys, sandbox):
                 if name.startswith(".tmp_")]
     written = runner.read_settings(runner.load("scr_demo"), "scr_demo")
     assert written["limit"] == 4
+
+
+def test_the_console_and_the_window_start_a_tool_the_same_way(
+        capsys, sandbox, monkeypatch):
+    from scrinium import bridge, runner
+
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    assert call(capsys, ["tool", "scr_demo", "file=.pdf", "limit=7"])[0] == 0
+    call(capsys, ["run", "scr_demo"])
+    from_cli = (sandbox["tmp"] / "ran.txt").read_text().splitlines()[-1]
+    started = bridge.start_tool("scr_demo")
+    assert started["error"] is False
+    from_window = (sandbox["tmp"] / "ran.txt").read_text().splitlines()[-1]
+    assert started["text"] == "moved: 7 .pdf"
+    assert from_window == from_cli == ".pdf 7 1.5 True False"
+
+
+def test_a_console_override_beats_the_saved_setting(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    assert call(capsys, ["tool", "scr_demo", "limit=7"])[0] == 0
+    assert call(capsys, ["run", "scr_demo", "limit=2"])[0] == 0
+    assert (sandbox["tmp"] / "ran.txt").read_text().splitlines()[-1] == \
+        ".zip 2 1.5 True False"
+
+
+def test_a_tool_without_keywords_drops_the_saved_settings(
+        capsys, tmp_path, monkeypatch):
+    from scrinium import runner
+
+    cfg_home = tmp_path / "cfg"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(cfg_home))
+    src = tmp_path / "plain_tool"
+    src.mkdir(parents=True)
+    (src / "tool.json").write_text(
+        json.dumps({"id": "plain_tool", "name": "Plain", "version": "1.0.0"}),
+        encoding="utf-8")
+    (src / "__init__.py").write_text(
+        "NAME = 'Plain'\n"
+        "SETTINGS = {'file': (str, '.zip', 'extension')}\n"
+        "def start():\n"
+        "    return {'text': 'plain'}\n",
+        encoding="utf-8")
+    packed = str(tmp_path / "plain_tool.tool")
+    package.pack(str(src), packed, "1.0.0")
+    assert call(capsys, ["catalog", "install", packed])[0] == 0
+    tool = runner.load("plain_tool")
+    assert runner.write_settings(tool, "plain_tool", {"file": ".tar"})["ok"]
+    code, text = call(capsys, ["run", "plain_tool"])
+    assert code == 0, text
+    assert "plain" in text

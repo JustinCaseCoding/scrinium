@@ -345,10 +345,9 @@ def read_settings(tool, tool_id: str) -> dict:
         with open(settings_path(tool_id), encoding="utf-8") as fh:
             saved = json.load(fh)
         if isinstance(saved, dict):
-            for key in values:
+            for key, spec in schema.items():
                 if key in saved:
-                    kind = schema[key][0]
-                    cast, error = _typed(kind, saved[key])
+                    cast, error = _typed(spec[0], saved[key])
                     if error is None:
                         values[key] = cast
     except (OSError, ValueError):
@@ -356,13 +355,23 @@ def read_settings(tool, tool_id: str) -> dict:
     return values
 
 
-def _start_kwargs(tool, tool_id: str, values: dict | None = None) -> dict:
-    """The saved settings a tool accepts by keyword, filtered by its schema."""
-    if not takes_kwargs(tool, "start"):
-        return {}
+def _kw_values(tool, tool_id: str) -> dict:
+    """The saved settings the tool declares, cast to their declared types."""
     schema = declared_settings(tool)
-    kwargs = {k: v for k, v in read_settings(tool, tool_id).items()
-              if k in schema}
+    return {k: v for k, v in read_settings(tool, tool_id).items()
+            if k in schema}
+
+
+def start_kwargs(tool, tool_id: str, values: dict | None = None) -> dict:
+    """Settings for start(): saved ones only when start() takes keywords."""
+    kwargs = _kw_values(tool, tool_id) if takes_kwargs(tool, "start") else {}
+    kwargs.update(values or {})
+    return kwargs
+
+
+def call_kwargs(tool, tool_id: str, values: dict | None = None) -> dict:
+    """Settings for any action: saved ones filtered by schema plus overrides."""
+    kwargs = _kw_values(tool, tool_id)
     kwargs.update(values or {})
     return kwargs
 
@@ -371,7 +380,7 @@ def start_tool(tool, tool_id: str | None = None, dry: bool = False,
                values: dict | None = None) -> dict:
     """The one runner path both the console and the window use to start a tool."""
     name = tool_id or getattr(tool, "id", "")
-    kwargs = _start_kwargs(tool, name, values)
+    kwargs = start_kwargs(tool, name, values)
     return call(tool, "start", [], kwargs, dry=dry)
 
 

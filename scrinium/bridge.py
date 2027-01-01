@@ -446,15 +446,20 @@ def action(wid: str, key: str) -> dict:
                         'data': {}, 'error': True}
             if w.module is None:
                 continue
-            runner = getattr(w.module, 'run_action', None)
-            if not callable(runner):
+            run_action = getattr(w.module, 'run_action', None)
+            if not callable(run_action):
                 continue
-            try:
-                result = runner(key)
-            except Exception as exc:
-                return {'text': str(exc), 'actions': [], 'data': {}, 'error': True}
-            if isinstance(result, dict):
-                return _pack(result)
+            kwargs = (runner.call_kwargs(w, w.id)
+                      if runner.takes_kwargs(w, 'run_action') else {})
+            out = runner.call(w, 'run_action', [key], kwargs)
+            if out.get('ok'):
+                result = out.get('result')
+                if isinstance(result, dict):
+                    return _pack(result)
+                return {'text': str(result), 'actions': [], 'data': {},
+                        'error': False}
+            return {'text': runner.describe(out), 'actions': [], 'data': {},
+                    'error': True}
         return {'text': texts.say('error.unknown_action'), 'actions': [],
                 'data': {}, 'error': True}
 

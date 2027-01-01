@@ -643,6 +643,40 @@ def test_the_window_start_leaves_out_settings_the_tool_does_not_take(
     assert started["text"] == "plain"
 
 
+def test_the_window_start_does_not_pass_settings_the_signature_lacks(
+        tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "one_keyword", "NAME = 'One'\n"
+                 "SETTINGS = {'label': (str, 'default', 'name'),\n"
+                 "            'limit': (int, 3, 'count')}\n"
+                 "def start(label='default'):\n"
+                 "    return {'text': label}\n",
+                 manifest={"id": "one_keyword", "name": "One",
+                           "version": "1.0.0"})
+
+    started = bridge.start_tool("one_keyword")
+    assert started["error"] is True
+    assert "limit" in started["text"]
+
+
+def test_the_window_action_uses_the_saved_tool_settings(tmp_path, config_home):
+    from scrinium import runner
+
+    root = tools_root(config_home)
+    install_tool(root, "acting", "NAME = 'Act'\n"
+                 "SETTINGS = {'label': (str, 'default', 'name')}\n"
+                 "def start():\n"
+                 "    return {'text': 'start', 'actions': [('Undo', 'u1')]}\n"
+                 "def run_action(key, label='default'):\n"
+                 "    return {'text': f'{key} {label}'}\n",
+                 manifest={"id": "acting", "name": "Act", "version": "1.0.0"})
+    tool = runner.load("acting")
+    assert runner.write_settings(tool, "acting", {"label": "saved"})["ok"]
+
+    assert bridge.action("acting", "u1")["text"] == "u1 saved"
+    assert bridge.action("acting", "u1")["error"] is False
+
+
 def test_the_window_start_keeps_a_default_when_the_file_holds_a_bad_value(
         tmp_path, config_home):
     from scrinium import runner
