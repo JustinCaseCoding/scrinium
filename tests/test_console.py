@@ -480,3 +480,41 @@ def test_tool_names_a_settings_file_only_when_it_exists(capsys, sandbox):
     assert code == 0, text
     assert "file  " + store in text
     assert "nothing stored yet" not in text
+
+
+def _pack_write_tool(tmp_path, name, marker):
+    src = tmp_path / name
+    src.mkdir(parents=True)
+    (src / "tool.json").write_text(
+        json.dumps({"id": name, "name": name, "version": "1.0.0"}),
+        encoding="utf-8")
+    (src / "__init__.py").write_text(
+        f'NAME = "{name}"\n'
+        "def start():\n"
+        f"    with open({str(marker)!r}, 'a') as fh:\n"
+        "        fh.write('ran\\n')\n"
+        '    return {"text": "ran"}\n',
+        encoding="utf-8")
+    packed = str(tmp_path / (name + ".tool"))
+    package.pack(str(src), packed, "1.0.0")
+    return packed
+
+
+def test_run_dry_skips_tool_without_preview(capsys, sandbox, tmp_path):
+    marker = tmp_path / "ran_no_preview.txt"
+    packed = _pack_write_tool(tmp_path, "write_tool", marker)
+    assert call(capsys, ["catalog", "install", packed])[0] == 0
+    code, text = call(capsys, ["run", "dry"])
+    assert code == 0, text
+    assert "Dry run" in text
+    assert not marker.exists()
+
+
+def test_run_dry_refuses_actions(capsys, sandbox, tmp_path):
+    marker = tmp_path / "ran_action.txt"
+    packed = _pack_write_tool(tmp_path, "action_tool", marker)
+    assert call(capsys, ["catalog", "install", packed])[0] == 0
+    code, text = call(capsys, ["run", "dry", "action_tool", "action=u1"])
+    assert code == 2, text
+    assert "dry mode does not execute actions" in text
+    assert not marker.exists()

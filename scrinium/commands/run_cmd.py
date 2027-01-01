@@ -95,6 +95,11 @@ def run_main(argv: list[str]) -> int:
             action, call_args = "run_action", [str(pending.pop("action"))]
         elif dry and runner.supports(tool, "preview"):
             action = "preview"
+        if dry and action == "run_action":
+            problems.append({"id": name, "error": "dry mode does not execute actions"})
+            continue
+        if dry and action == "start" and not runner.supports(tool, "preview"):
+            continue
         if not runner.supports(tool, action):
             problems.append({"id": name, "error": f"tool has no {action}()"})
             continue
