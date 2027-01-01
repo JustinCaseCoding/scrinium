@@ -65,6 +65,8 @@
   var UPDATE_SHOW_INSTALL = false;
   var SELECTED = null;
   var VIEW = 'auto';
+  var RUNNING = false;
+  var PREVIEW_SEQ = 0;
 
   function lang() {
     return (STATE.settings && STATE.settings.language === 'de') ? 'de' : 'en';
@@ -150,19 +152,28 @@
   }
 
   function runTool(t) {
+    if (RUNNING) return;
     if (!API) return renderLog('error', txt('notConnected'));
     if (!t.on) return renderLog('error', txt('error.tool_off'));
     if (!t.ready) return renderLog('error', t.reason || txt('error.not_ready'));
+    RUNNING = true;
     SELECTED = t.id;
     renderSidebar();
     renderSelectedTool();
     renderLog('info', (t.name || t.id) + ': ' + txt('running'));
     API.start_tool(t.id).then(function (res) {
+      RUNNING = false;
       STATE.result = res || null;
+      renderSidebar();
       renderSelectedTool();
       renderLog(res && res.error ? 'error' : 'info', (res && res.text) || '');
       loadPreview();
       loadToolUi();
+    }).catch(function (err) {
+      RUNNING = false;
+      renderSidebar();
+      renderSelectedTool();
+      renderLog('error', String((err && err.message) || err));
     });
   }
 
@@ -204,10 +215,12 @@
       card.onclick = function () {
         SELECTED = t.id;
         VIEW = 'auto';
+        STATE.preview = null;
         STATE.result = null;
         STATE.toolUi = null;
         STATE.toolUiError = null;
         renderSidebar();
+        renderSelectedTool();
         loadPreview();
         loadToolUi();
       };
@@ -224,8 +237,11 @@
       top.appendChild(left);
 
       var runBtn = iconButton('play_arrow', txt('runTool'));
+      runBtn.disabled = RUNNING;
+      if (RUNNING) runBtn.setAttribute('aria-busy', 'true');
       runBtn.onclick = function (e) {
         e.stopPropagation();
+        if (e && e.preventDefault) e.preventDefault();
         runTool(t);
       };
 
@@ -310,9 +326,15 @@
     if (statusTxt) statusTxt.textContent = tool.on ? txt('active') : txt('disabled');
     if (runBtn) {
       var blocked = !tool.on || !tool.ready;
-      runBtn.disabled = blocked;
-      runBtn.title = !tool.on ? txt('error.tool_off')
-        : (tool.ready ? txt('runTool') : (tool.reason || txt('error.not_ready')));
+      runBtn.disabled = blocked || RUNNING;
+      if (RUNNING) {
+        runBtn.setAttribute('aria-busy', 'true');
+        runBtn.title = txt('running');
+      } else {
+        runBtn.removeAttribute('aria-busy');
+        runBtn.title = !tool.on ? txt('error.tool_off')
+          : (tool.ready ? txt('runTool') : (tool.reason || txt('error.not_ready')));
+      }
     }
 
     var infoAuthor = document.getElementById('infoAuthor');
@@ -493,13 +515,18 @@
 
   function loadPreview() {
     if (!API || !SELECTED) {
+      STATE.preview = null;
       renderSelectedTool();
       return;
     }
-    API.preview(SELECTED).then(function (v) {
-      STATE.preview = v;
+    var wid = SELECTED;
+    var seq = ++PREVIEW_SEQ;
+    API.preview(wid).then(function (v) {
+      if (SELECTED !== wid || seq !== PREVIEW_SEQ) return;
+      STATE.preview = v || null;
       renderSelectedTool();
     }).catch(function () {
+      if (SELECTED !== wid || seq !== PREVIEW_SEQ) return;
       STATE.preview = null;
       renderSelectedTool();
     });

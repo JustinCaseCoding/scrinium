@@ -1,0 +1,368 @@
+// Drives scrinium/window.js (or modern_ui/window.js) in a throwaway DOM so the
+// run button, the preview panel and tool switching can be exercised without a
+// browser. Input is a JSON test case on argv[2]; the script path can be given
+// as argv[3].
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+class Node {
+  constructor(tag) {
+    this.tagName = tag ? tag.toUpperCase() : '';
+    this.childrenList = [];
+    this.attrs = {};
+    this.listeners = {};
+    this.style = {};
+    this.className = '';
+    this._text = '';
+    this.hidden = false;
+    this.disabled = false;
+    this.parentNode = null;
+  }
+  get childNodes() { return this.childrenList; }
+  get firstChild() { return this.childrenList[0] || null; }
+  get lastChild() { return this.childrenList[this.childrenList.length - 1] || null; }
+  set innerHTML(v) { if (v === '') { this.childrenList = []; this._text = ''; } }
+  get innerHTML() { return this._text; }
+  set textContent(v) { this._text = String(v); }
+  get textContent() { return this._text + this.childrenList.map(function (c) { return c.textContent; }).join(''); }
+  appendChild(child) {
+    if (child.parentNode) child.parentNode.removeChild(child);
+    this.childrenList.push(child);
+    child.parentNode = this;
+    return child;
+  }
+  removeChild(child) {
+    const i = this.childrenList.indexOf(child);
+    if (i >= 0) this.childrenList.splice(i, 1);
+    child.parentNode = null;
+    return child;
+  }
+  prepend(child) {
+    if (child.parentNode) child.parentNode.removeChild(child);
+    this.childrenList.unshift(child);
+    child.parentNode = this;
+    return child;
+  }
+  setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'id') this.id = String(v); }
+  getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; }
+  removeAttribute(k) { delete this.attrs[k]; }
+  addEventListener(name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); }
+  dispatch(name, ev) {
+    (this.listeners[name] || []).forEach(function (fn) { fn(ev || { target: this }); });
+  }
+  click() {
+    if (this.disabled) return;
+    if (typeof this.onclick === 'function') this.onclick({ target: this, stopPropagation: function () {} });
+    this.dispatch('click', { target: this });
+  }
+  focus() { this._doc.activeElement = this; }
+  get classList() {
+    const el = this;
+    return {
+      add: function (c) { if (!el.className.split(/\s+/).includes(c)) el.className = (el.className + ' ' + c).trim(); },
+      remove: function (c) { el.className = el.className.split(/\s+/).filter(function (x) { return x && x !== c; }).join(' '); },
+      toggle: function (c, on) { on ? this.add(c) : this.remove(c); },
+      contains: function (c) { return el.className.split(/\s+/).includes(c); }
+    };
+  }
+  _walk(out, skip) {
+    this.childrenList.forEach(function (c) { if (!skip || !skip(c)) { out.push(c); c._walk(out, skip); } });
+    return out;
+  }
+  querySelectorAll(sel) {
+    const parts = sel.split(',').map(function (p) { return p.trim(); });
+    return this._walk([], function (n) { return n.tagName === 'SCRIPT' || n.tagName === 'STYLE'; }).filter(function (n) {
+      return parts.some(function (p) { return matches(n, p, this); }, this);
+    }, this);
+  }
+  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+}
+
+function matches(node, sel, scope) {
+  const chain = sel.split('>').map(function (s) { return s.trim(); });
+  if (chain.length > 1) {
+    let cur = node.parentNode;
+    while (cur && cur !== scope) {
+      if (simple(cur, chain[chain.length - 2]) && simple(node, chain[chain.length - 1])) return true;
+      cur = cur.parentNode;
+    }
+    return false;
+  }
+  return simple(node, sel);
+}
+
+function simple(node, sel) {
+  if (!node || !node.tagName) return false;
+  if (sel === '*') return true;
+  const attrs = [...sel.matchAll(/\[([^\]=]+)(?:="([^"]*)")?\]/g)];
+  let rest = sel.replace(/\[[^\]]*\]/g, '');
+  const idMatch = rest.match(/#([A-Za-z0-9_-]+)/);
+  rest = rest.replace(/#[A-Za-z0-9_-]+/g, '');
+  const cls = rest.split('.').slice(1);
+  const tag = rest.split('.')[0].trim();
+  if (tag && node.tagName !== tag.toUpperCase()) return false;
+  if (idMatch && node.id !== idMatch[1]) return false;
+  for (const c of cls) if (!node.classList.contains(c)) return false;
+  for (const a of attrs) {
+    const v = node.getAttribute(a[1]);
+    if (v === null) return false;
+    if (a[2] !== undefined && v !== a[2]) return false;
+  }
+  return true;
+}
+
+function createDocument() {
+  const root = new Node('body');
+  const doc = {
+    createElement: function (tag) { const n = new Node(tag); n._doc = doc; return n; },
+    createElementNS: function (_ns, tag) { const n = new Node(tag); n._doc = doc; return n; },
+    getElementById: function (id) { return root._walk([]).find(function (n) { return n.id === id; }) || null; },
+    querySelector: function (sel) { return root.querySelector(sel); },
+    querySelectorAll: function (sel) { return root.querySelectorAll(sel); },
+    body: root,
+    documentElement: root,
+    readyState: 'complete',
+    activeElement: null,
+    listeners: {},
+    addEventListener: function (name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); },
+    title: ''
+  };
+  return { doc, root };
+}
+
+const TEXTS = {
+  'window.tools': 'My tools', 'window.no_tools': 'No tools yet.',
+  'window.no_tools_hint': 'Hint', 'window.run_tool': 'Start',
+  'window.running': 'Running …', 'window.no_preview': 'No items found for preview.',
+  'window.tool_details': 'Details', 'window.status_logs': 'Log',
+  'window.not_connected': 'Not connected', 'window.settings_failed': 'Settings failed',
+  'window.uninstall': 'Uninstall', 'window.title': 'Scrinium',
+  'window.installed_tools': 'Installed Tools', 'preview': 'Preview',
+  'window.preview': 'Preview', 'window.preview.checked': 'Checked',
+  'window.preview.moved': 'Moved', 'window.preview.skipped': 'Skipped',
+  'window.preview.error': 'Preview failed: {msg}',
+  'window.preview.list_empty': 'Nothing to do for this tool.',
+  'window.preview.rows': '{count} rows shown',
+  'window.preview.more': 'Showing {shown} of {count} rows.',
+  'settings.active': 'Active', 'settings.off': 'Off', 'settings.cancel': 'Cancel',
+  'settings.title': 'Settings', 'settings.add_tool': 'Add tool',
+  'error.tool_off': 'Tool is switched off.', 'error.not_ready': 'Not ready yet.',
+  'error.no_tool': 'No tool selected.', 'error.tool_busy': 'Another tool is running.',
+  'tool.author': 'Author', 'tool.status': 'Status',
+  'ui.error': 'Tool UI failed: {msg}', 'ui.reload': 'Tool UI reloaded', 'undo': 'Undo'
+};
+
+const TOOLS = [
+  { id: 'alpha', name: 'Alpha', version: '1.0.0', on: true, ready: true, own: true,
+    author: 'A', sha256: '', reason: '' },
+  { id: 'beta', name: 'Beta', version: '2.0.0', on: true, ready: true, own: true,
+    author: 'B', sha256: '', reason: '' }
+];
+
+function buildDom(doc) {
+  const ids = ['emptyStateView', 'toolSelectedView', 'catalogueView', 'settingsView',
+    'selectedToolName', 'selectedToolDesc', 'selectedToolVersion', 'selectedToolStatusText',
+    'runToolBtn', 'dynamicToolArea', 'infoAuthor', 'infoPermissions', 'infoChecksum',
+    'toolList', 'toolCountBadge', 'languageLabel', 'statusLogsContainer',
+    'languageBtn', 'settingsBtn', 'sidebarAddToolBtn', 'emptyAddToolBtn',
+    'sidebarCatalogueBtn', 'emptyCatalogueBtn', 'catalogueReloadBtn',
+    'catalogueList', 'catalogueNote', 'runHintText'];
+  ids.forEach(function (id) {
+    const el = doc.createElement('button');
+    el.setAttribute('id', id);
+    doc.body.appendChild(el);
+  });
+  doc.getElementById('runToolBtn').className = '';
+  doc.getElementById('dynamicToolArea').className = 'area';
+  return doc;
+}
+
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise(function (res, rej) { resolve = res; reject = rej; });
+  return { promise: promise, resolve: resolve, reject: reject };
+}
+
+function settle(ms) {
+  return new Promise(function (r) { setTimeout(r, ms || 20); });
+}
+
+function boot(opts) {
+  const { doc, root } = createDocument();
+  buildDom(doc);
+  const win = { innerHeight: 800, innerWidth: 1200, addEventListener: function () {},
+    matchMedia: function () { return { matches: false, addEventListener: function () {} }; },
+    localStorage: { getItem: function () { return null; } } };
+  const pending = { starts: [], previews: [], uis: [] };
+  const calls = [];
+  const api = {
+    state: function () {
+      return Promise.resolve({
+        tools: JSON.parse(JSON.stringify(opts.tools || TOOLS)),
+        settings: { language: opts.lang || 'en', texts: TEXTS, theme: 'system', accent: '', gui: opts.gui || 'legacy' }
+      });
+    },
+    preview: function (wid) {
+      calls.push('preview:' + wid);
+      const d = deferred();
+      pending.previews.push({ wid: wid, d: d });
+      if (opts.preview && opts.preview[wid] !== undefined) d.resolve(opts.preview[wid]);
+      return d.promise;
+    },
+    start_tool: function (wid) {
+      calls.push('start:' + wid);
+      const d = deferred();
+      pending.starts.push({ wid: wid, d: d });
+      if (opts.start && opts.start[wid] !== undefined) d.resolve(opts.start[wid]);
+      return d.promise;
+    },
+    tool_ui: function (wid) {
+      calls.push('tool_ui:' + wid);
+      const d = deferred();
+      pending.uis.push({ wid: wid, d: d });
+      d.resolve({ ok: true, ui: null, error: '' });
+      return d.promise;
+    },
+    remove_tool: function () { return Promise.resolve({ ok: true }); },
+    toggle_tool: function () { return Promise.resolve({}); },
+    action: function () { return Promise.resolve({ text: '', actions: [], data: {}, error: false }); },
+    set_language: function () { return Promise.resolve({}); },
+    open_settings: function () { return Promise.resolve('open'); },
+    tool_ui_event: function () { return Promise.resolve({ ok: true }); },
+    settings_pick_tool_folder: function () { return Promise.resolve(''); }
+  };
+  if (opts.api) {
+    Object.keys(opts.api).forEach(function (k) { api[k] = opts.api[k]; });
+  }
+  win.pywebview = { api: api };
+  const sandbox = {
+    window: win, document: doc, Promise: Promise, Object: Object, Array: Array,
+    Math: Math, Number: Number, String: String, isFinite: isFinite, JSON: JSON,
+    setTimeout: setTimeout, setInterval: setInterval, clearInterval: clearInterval, console: console,
+    localStorage: win.localStorage, ScriniumMenu: { open: function () {} },
+    ScriniumPicker: { open: function () {}, catalog: function () {}, configure: function () {} }
+  };
+  const code = fs.readFileSync(path.resolve(__dirname, '..', 'scrinium', opts.script || 'window.js'), 'utf8');
+  vm.createContext(sandbox);
+  vm.runInContext(code, sandbox);
+  return { win: win, doc: doc, root: root, api: api, pending: pending, calls: calls, sandbox: sandbox };
+}
+
+function sidebarTool(h, wid) {
+  const cards = h.doc.getElementById('toolList').querySelectorAll('button.tool-select');
+  return cards.find(function (c) { return c.textContent.indexOf(wid === 'alpha' ? 'Alpha' : 'Beta') >= 0; });
+}
+
+function sidebarRunBtn(h, name) {
+  const list = h.doc.getElementById('toolList');
+  const items = list.childrenList.filter(function (it) { return it.classList.contains('tool-item'); });
+  const item = items.find(function (it) { return it.textContent.indexOf(name) >= 0; });
+  const buttons = item.childrenList.filter(function (c) { return c.tagName === 'BUTTON'; });
+  return buttons[buttons.length - 1];
+}
+
+function runButtonState(h) {
+  const b = h.doc.getElementById('runToolBtn');
+  return { disabled: !!b.disabled, ariaBusy: b.getAttribute('aria-busy'),
+    title: b.title || '', text: b.textContent };
+}
+
+const cases = {
+  async double_click_starts_once() {
+    const h = boot({});
+    await settle();
+    // The same element is clicked twice, like a user hitting the button faster
+    // than the view can rebuild it.
+    const btn = h.doc.getElementById('runToolBtn');
+    btn.click();
+    await settle(0);
+    const during = runButtonState(h);
+    btn.click();
+    btn.click();
+    await settle(30);
+    const started = h.calls.filter(function (c) { return c.startsWith('start:'); });
+    const log = h.doc.getElementById('statusLogsContainer').textContent;
+    h.pending.starts[0].d.resolve({ text: 'done', actions: [], data: {}, error: false });
+    await settle(30);
+    const after = runButtonState(h);
+    return { during: during, after: after, starts: started.length, log: log };
+  },
+
+  async busy_persists_through_render() {
+    const h = boot({});
+    await settle();
+    const btn = h.doc.getElementById('runToolBtn');
+    btn.click();
+    await settle(0);
+    // Selecting the other tool rebuilds the view while the run is in flight.
+    sidebarTool(h, 'beta').click();
+    await settle(30);
+    const during = runButtonState(h);
+    const sidebarRun = sidebarRunBtn(h, 'Beta');
+    h.pending.starts[0].d.resolve({ text: 'done', actions: [], data: {}, error: false });
+    await settle(30);
+    const after = runButtonState(h);
+    return { during: during, sidebarDisabled: !!sidebarRun.disabled,
+      sidebarBusy: sidebarRun.getAttribute('aria-busy'), after: after };
+  },
+
+  async busy_flag_blocks_same_tool_twice() {
+    const h = boot({});
+    await settle();
+    sidebarRunBtn(h, 'Alpha').click();
+    await settle(0);
+    sidebarRunBtn(h, 'Alpha').click();
+    sidebarRunBtn(h, 'Beta').click();
+    await settle(20);
+    const starts = h.calls.filter(function (c) { return c.startsWith('start:'); });
+    h.pending.starts[0].d.resolve({ text: 'done', actions: [], data: {}, error: false });
+    await settle(20);
+    return { starts: starts };
+  },
+
+  async fast_switch_drops_late_preview() {
+    const h = boot({});
+    await settle();
+    // beta was selected first and its preview answer is still on its way
+    const stale = h.pending.previews.slice().reverse().find(function (p) { return p.wid === 'alpha'; });
+    sidebarTool(h, 'beta').click();
+    await settle(10);
+    // the newest preview for beta answers first
+    const fresh = h.pending.previews.slice().reverse().find(function (p) { return p.wid === 'beta'; });
+    fresh.d.resolve({ files: [{ name: 'beta.txt', target: 'B', reason: '' }], checked: 1, moved: 1, skipped: 0 });
+    await settle(10);
+    // the late alpha answer must not overwrite beta's list
+    stale.d.resolve({ files: [{ name: 'alpha.txt', target: 'A', reason: '' }], checked: 1, moved: 1, skipped: 0 });
+    await settle(10);
+    return { area: h.doc.getElementById('dynamicToolArea').textContent };
+  },
+
+  async switch_shows_no_stale_preview() {
+    const h = boot({ preview: { alpha: { files: [{ name: 'alpha.txt', target: 'A', reason: '' }], checked: 1, moved: 1, skipped: 0 } } });
+    await settle(30);
+    const before = h.doc.getElementById('dynamicToolArea').textContent;
+    sidebarTool(h, 'beta').click();
+    await settle(0);
+    const during = h.doc.getElementById('dynamicToolArea').textContent;
+    h.pending.previews.slice().reverse().find(function (p) { return p.wid === 'beta'; })
+      .d.resolve({ files: [{ name: 'beta.txt', target: 'B', reason: '' }], checked: 1, moved: 1, skipped: 0 });
+    await settle(20);
+    return { before: before, during: during, after: h.doc.getElementById('dynamicToolArea').textContent };
+  }
+};
+
+const caseName = process.argv[2];
+const script = process.argv[3];
+if (!cases[caseName]) {
+  console.error('unknown case: ' + caseName);
+  process.exit(2);
+}
+Promise.resolve(cases[caseName]()).then(function (out) {
+  process.stdout.write(JSON.stringify(out));
+}).catch(function (err) {
+  process.stderr.write(String(err && err.stack || err));
+  process.exit(1);
+});
