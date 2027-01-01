@@ -197,16 +197,17 @@ def _install(cfg, target: str, as_json: bool, confirm: bool = False) -> int:
         return _install_file(cfg, local, as_json, origin="file",
                              confirm=confirm)
 
-    ok, _message, rows = _catalog_rows()
+    ok, message, rows = _catalog_rows()
     row = catalog.find(rows, target) if ok else None
 
     if row is not None:
         tool_id = str(row.get("id"))
         version = str(row.get("version") or "")
-        cached = _cached_package(tool_id, version) or _cached_package(tool_id)
-        if cached:
-            return _install_file(cfg, cached, as_json, origin="cache",
-                                 expected=tool_id, confirm=confirm)
+        if message != "online":
+            cached = _cached_package(tool_id, version)
+            if cached:
+                return _install_file(cfg, cached, as_json, origin="cache",
+                                     expected=tool_id, confirm=confirm)
         return _install_download(cfg, row, tool_id, version, as_json,
                                  confirm=confirm)
 

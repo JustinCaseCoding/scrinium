@@ -332,11 +332,25 @@ def test_pack_rejects_odd_ids(tmp_path):
     assert payload["field"] == "id"
 
 
-def _fake_catalog(monkeypatch, repo="JustinCaseCoding/SCR_demo"):
+def _offline_catalog(monkeypatch, rows):
+    """Behaves like an unreachable network: the disk copy is used."""
+    cache = os.path.join(commands.catalog_cmd.settings_mod.config_dir(),
+                         "cache")
+    os.makedirs(cache, exist_ok=True)
+    with open(os.path.join(cache, "catalog.json"), "w", encoding="utf-8") as fh:
+        json.dump({"tools": rows}, fh)
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
+                        lambda *a, **k: (False, "net", []))
+
+
+def _fake_catalog(monkeypatch, repo="JustinCaseCoding/SCR_demo", offline=True):
     rows = [{"id": "scr_demo", "repo": repo, "version": "1.0.0",
              "name": "Demo Tool"}]
-    monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
-                        lambda: (True, "online", rows))
+    if offline:
+        _offline_catalog(monkeypatch, rows)
+    else:
+        monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
+                            lambda *a, **k: (True, "online", rows))
     monkeypatch.setattr(commands.catalog_cmd.catalog, "asset_url", lambda row: "")
     return rows
 
@@ -520,9 +534,10 @@ def test_uninstall_drops_the_enabled_flag(capsys, sandbox, monkeypatch):
 
 def test_catalog_list_names_the_installed_version(capsys, sandbox, monkeypatch):
     rows = _fake_catalog(monkeypatch)
-    rows[0]["version"] = "2.0.0"
     _keep_package(sandbox)
     assert call(capsys, ["catalog", "install", "scr_demo"])[0] == 0
+    rows[0]["version"] = "2.0.0"
+    _offline_catalog(monkeypatch, rows)
     code, text = call(capsys, ["catalog", "list"])
     assert code == 0, text
     assert "1.0.0" in text
@@ -832,3 +847,87 @@ def test_a_tool_without_keywords_drops_the_saved_settings(
     code, text = call(capsys, ["run", "plain_tool"])
     assert code == 0, text
     assert "plain" in text
+
+
+def test_online_copy_wins_over_the_old_disk_copy(capsys, sandbox, monkeypatch):
+    from scrinium.commands import shared
+
+    rows = _fake_catalog(monkeypatch, offline=False)
+    rows[0]["version"] = "2.0.0"
+    stale = sandbox["cfg"] / "scrinium" / "cache" / "catalog.json"
+    stale.parent.mkdir(parents=True, exist_ok=True)
+    stale.write_text(json.dumps({"tools": [{"id": "scr_demo",
+                                             "name": "Old Demo",
+                                             "version": "1.0.0"}]}),
+                     encoding="utf-8")
+    ok, source, loaded = shared._catalog_rows()
+    assert (ok, source) == (True, "online")
+    assert loaded[0]["version"] == "2.0.0"
+    assert json.loads(stale.read_text(encoding="utf-8"))["tools"][0]["version"] == "2.0.0"
+
+
+def test_a_failed_fetch_falls_back_to_the_disk_copy(sandbox, monkeypatch):
+    from scrinium.commands import shared
+
+    _fake_catalog(monkeypatch, offline=False)
+    assert shared._catalog_rows()[1] == "online"
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
+                        lambda *a, **k: (False, "net", []))
+    ok, source, rows = shared._catalog_rows()
+    assert (ok, source) == (True, "cache")
+    assert [row["id"] for row in rows] == ["scr_demo"]
+
+
+def test_cached_package_refuses_another_version(sandbox):
+    from scrinium.commands import shared
+
+    cache = sandbox["cfg"] / "scrinium" / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    old = cache / "scr_demo-1.0.0.tool"
+    old.write_bytes(open(sandbox["packed"], "rb").read())
+    assert shared._cached_package("scr_demo", "1.0.0") == str(old)
+    assert shared._cached_package("scr_demo", "2.0.0") == ""
+    assert shared._cached_package("scr_demo") == str(old)
+
+
+def test_cached_package_checks_the_plain_name_version(sandbox):
+    from scrinium.commands import shared
+
+    cache = sandbox["cfg"] / "scrinium" / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    plain = cache / "scr_demo.tool"
+    plain.write_bytes(open(sandbox["packed"], "rb").read())
+    assert shared._cached_package("scr_demo", "1.0.0") == str(plain)
+    assert shared._cached_package("scr_demo", "2.0.0") == ""
+
+
+def test_online_install_downloads_instead_of_using_an_old_package(
+        capsys, sandbox, monkeypatch):
+    rows = _fake_catalog(monkeypatch, offline=False)
+    rows[0]["version"] = "2.0.0"
+    _keep_package(sandbox)
+    seen = []
+
+    def download(entry, target):
+        seen.append(entry["version"])
+        shutil.copyfile(sandbox["packed"], target)
+        return True, "ok"
+
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "asset_url",
+                        lambda entry: "https://example.invalid/scr_demo.tool")
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "download", download)
+    code, text = call(capsys, ["catalog", "install", "scr_demo"])
+    assert code == 0, text
+    assert seen == ["2.0.0"]
+
+
+def test_offline_install_takes_only_the_listed_version(capsys, sandbox,
+                                                       monkeypatch):
+    rows = _fake_catalog(monkeypatch)
+    rows[0]["version"] = "2.0.0"
+    cache = sandbox["cfg"] / "scrinium" / "cache" / "catalog.json"
+    cache.write_text(json.dumps({"tools": rows}), encoding="utf-8")
+    _keep_package(sandbox)
+    code, text = call(capsys, ["catalog", "install", "scr_demo"])
+    assert code != 0
+    assert settings_mod.Settings.load().own_tools == []

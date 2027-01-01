@@ -189,12 +189,13 @@ def _saved_rows(path: str) -> list[dict] | None:
 
 
 def _catalog_rows(refresh: bool = False) -> tuple[bool, str, list[dict]]:
-    """Read the catalogue, from the local copy first so it works offline."""
+    """Read the catalogue online first, falling back to the local copy.
+
+    The returned message names the source: ``online`` for a fresh download,
+    ``cache`` for the copy kept on disk when the network fails, and ``disk``
+    when nothing was fetched at all (no fallback exists after a failure).
+    """
     path = os.path.join(_cache_dir(), "catalog.json")
-    if not refresh:
-        saved = _saved_rows(path)
-        if saved is not None:
-            return True, "disk", saved
     try:
         ok, message, rows = catalog.load()
     except Exception as exc:  # noqa: BLE001 - offline is a normal state
@@ -214,20 +215,56 @@ def _catalog_rows(refresh: bool = False) -> tuple[bool, str, list[dict]]:
 
 
 def _cached_package(tool_id: str, version: str = "") -> str:
-    """A package kept on disk, so installing works without the network."""
+    """A package kept on disk, so installing works without the network.
+
+    A named version is matched exactly: ``<id>-<version>.tool`` or the plain
+    ``<id>.tool`` whose manifest carries that version. An older package of the
+    same tool is never handed back for a different version.
+    """
     if not tool_id:
         return ""
     folder = _cache_dir()
-    names = [f"{tool_id}-{version}.tool", f"{tool_id}.tool"] if version \
-        else [f"{tool_id}.tool"]
-    for name in names:
-        path = os.path.join(folder, name)
-        if os.path.isfile(path):
-            return path
+    if version:
+        exact = os.path.join(folder, f"{tool_id}-{version}.tool")
+        if os.path.isfile(exact):
+            return exact
+    plain = os.path.join(folder, f"{tool_id}.tool")
+    if os.path.isfile(plain):
+        if not version:
+            return plain
+        if str(_manifest_file(plain).get("version") or "") == version:
+            return plain
+        return ""
+    if version:
+        return ""
     for name in sorted(os.listdir(folder)):
         if name.endswith(".tool") and name.rsplit("-", 1)[0] == tool_id:
             return os.path.join(folder, name)
     return ""
+
+
+def _manifest_file(path: str) -> dict:
+    """The tool.json of a cached package without unpacking it."""
+    import zipfile
+    try:
+        with zipfile.ZipFile(path) as zf:
+            names = [i.filename for i in zf.infolist() if not i.is_dir()]
+            for name in names:
+                if name == "tool.json" or name.endswith("/tool.json"):
+                    data = json.loads(zf.read(name).decode("utf-8"))
+                    return data if isinstance(data, dict) else {}
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        return {}
+    return {}
+
+
+def _installed_version(tool_id: str, cfg=None) -> str:
+    """The manifest version of the tool installed right now, or an empty string."""
+    cfg = cfg or settings_mod.Settings.load()
+    entry = _find_tool(cfg, tool_id)
+    if entry is None:
+        return ""
+    return _own_version(str(entry.get("path") or ""))
 
 
 def _size(path: str) -> str:
