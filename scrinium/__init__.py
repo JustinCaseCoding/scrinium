@@ -4,7 +4,7 @@ from __future__ import annotations
 APP_NAME = "Scrinium"
 APP_ID = "Scrinium"
 REPO = "JustinCaseCoding/scrinium"
-VERSION = "0.1.0-alpha.4"
+VERSION = "0.2.0-alpha.5"
 PORTABLE_NAME = "scrinium_x86_64_portable"
 INSTALLER_NAME = "scrinium_x86_64_installer"
 
