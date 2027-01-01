@@ -1,4 +1,4 @@
-# Scrinium development dependencies
+# scrinium development dependencies
 -r requirements.txt
 
 pytest>=8.0
