@@ -6,6 +6,22 @@
 <script src="win32.js"></script>
 <title>Scrinium</title>
 <style>
+/* design tokens for the classic window; the modern window carries the same roles in tool_ui.css */
+:root {
+  --md-surface: #FDF8FD; --md-surface-container-low: #F7F2F9; --md-surface-container: #F1ECF5; --md-surface-container-high: #EBE6F0; --md-surface-container-highest: #E5E1EB;
+  --md-on-surface: #333139; --md-on-surface-variant: #605E67; --md-outline: #7C7983; --md-outline-variant: #B4B0BA;
+  --md-primary: #44608A; --md-on-primary: #F8F8FF; --md-primary-container: #D5E3FF; --md-on-primary-container: #103158;
+  --md-success: #096D36; --md-on-success-container: #00210C; --md-success-container: #C4FFCC;
+  --md-error: #894F49; --md-on-error-container: #360E0A; --md-error-container: #FFDAD5;
+}
+html.dark {
+  --md-surface: #141218; --md-surface-container-low: #18161D; --md-surface-container: #1C1B1F; --md-surface-container-high: #2B2930; --md-surface-container-highest: #36343B;
+  --md-on-surface: #E6E1E5; --md-on-surface-variant: #CAC4D0; --md-outline: #938F99; --md-outline-variant: #49454F;
+  --md-primary: #A8C7FA; --md-on-primary: #103158; --md-primary-container: #2A4870; --md-on-primary-container: #D5E3FF;
+  --md-success: #A6F0B4; --md-on-success-container: #C4FFCC; --md-success-container: #005226;
+  --md-error: #FFB4AB; --md-on-error-container: #FFDAD5; --md-error-container: #6C3832;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; padding: 0; }
 html, body { background: transparent; }
@@ -15,54 +31,16 @@ body { font-family: system-ui, "Segoe UI", "Cantarell", "Noto Sans", sans-serif;
 button, input, select { font-family: inherit; }
 .ico { width: 1em; height: 1em; display: inline-block; vertical-align: middle; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .divide-y > :not([hidden]) ~ :not([hidden]) { border-top-width: 1px; border-top-style: solid; }
-.divide-light-outline-variant > :not([hidden]) ~ :not([hidden]) { border-top-color: #B4B0BA; }
-html.dark .dark\:divide-dark-outline-variant > :not([hidden]) ~ :not([hidden]) { border-top-color: #49454F; }
 .lang-wrap { position: relative; }
 .lang-wrap::after { content: ''; position: absolute; right: 14px; top: 50%; width: 8px; height: 8px; pointer-events: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-65%) rotate(45deg); opacity: .7; }
 .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-.bg-light-error-container { background-color: #FFDAD5; }
-.bg-light-primary { background-color: #44608A; }
-.bg-light-primary-container { background-color: #D5E3FF; }
-.bg-light-success { background-color: #096D36; }
-.bg-light-success-container { background-color: #C4FFCC; }
-.bg-light-surface { background-color: #FDF8FD; }
-.bg-light-surface-container { background-color: #F1ECF5; }
-.bg-light-surface-container-high { background-color: #EBE6F0; }
-.bg-light-surface-container-low { background-color: #F7F2F9; }
 .border { border-width: 1px; border-style: solid; }
 .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
-.border-light-outline-variant { border-color: #B4B0BA; }
 .border-r { border-right-width: 1px; border-right-style: solid; }
 .border-t { border-top-width: 1px; border-top-style: solid; }
 .border-y { border-top-width: 1px; border-bottom-width: 1px; border-top-style: solid; border-bottom-style: solid; }
 .break-all { word-break: break-all; }
 .cursor-pointer { cursor: pointer; }
-html.dark .dark\:bg-dark-error-container { background-color: #6C3832; }
-html.dark .dark\:bg-dark-primary { background-color: #A8C7FA; }
-html.dark .dark\:bg-dark-primary-container { background-color: #2A4870; }
-html.dark .dark\:bg-dark-success { background-color: #A6F0B4; }
-html.dark .dark\:bg-dark-success-container { background-color: #005226; }
-html.dark .dark\:bg-dark-surface { background-color: #141218; }
-html.dark .dark\:bg-dark-surface-container { background-color: #1C1B1F; }
-html.dark .dark\:bg-dark-surface-container-high { background-color: #2B2930; }
-html.dark .dark\:bg-dark-surface-container-highest { background-color: #36343B; }
-html.dark .dark\:bg-dark-surface-container-low { background-color: #18161D; }
-html.dark .dark\:border-dark-outline-variant { border-color: #49454F; }
-html.dark .dark\:focus-visible\:outline-dark-primary:focus-visible { outline-color: #A8C7FA; }
-html.dark .dark\:focus\:border-dark-primary:focus { border-color: #A8C7FA; }
-html.dark .dark\:hover\:bg-dark-surface-container-high:hover { background-color: #2B2930; }
-html.dark .dark\:hover\:bg-dark-surface-container-highest:hover { background-color: #36343B; }
-html.dark .dark\:selection\:bg-dark-primary-container::selection { background-color: #2A4870; }
-html.dark .dark\:text-dark-error { color: #FFB4AB; }
-html.dark .dark\:text-dark-on-error-container { color: #FFDAD5; }
-html.dark .dark\:text-dark-on-primary { color: #103158; }
-html.dark .dark\:text-dark-on-primary-container { color: #D5E3FF; }
-html.dark .dark\:text-dark-on-success-container { color: #C4FFCC; }
-html.dark .dark\:text-dark-on-surface { color: #E6E1E5; }
-html.dark .dark\:text-dark-on-surface-variant { color: #CAC4D0; }
-html.dark .dark\:text-dark-outline { color: #938F99; }
-html.dark .dark\:text-dark-primary { color: #A8C7FA; }
-html.dark .dark\:text-dark-success { color: #A6F0B4; }
 .disabled\:cursor-not-allowed:disabled { cursor: not-allowed; }
 .disabled\:opacity-40:disabled { opacity: 0.4; }
 .duration-state-change { transition-duration: 120ms; }
@@ -73,9 +51,7 @@ html.dark .dark\:text-dark-success { color: #A6F0B4; }
 .flex-wrap { flex-wrap: wrap; }
 .focus-visible\:outline:focus-visible { outline-style: solid; }
 .focus-visible\:outline-2:focus-visible { outline-width: 2px; }
-.focus-visible\:outline-light-primary:focus-visible { outline-color: #44608A; }
 .focus-visible\:outline-offset-2:focus-visible { outline-offset: 2px; }
-.focus\:border-light-primary:focus { border-color: #44608A; }
 .focus\:ring-0:focus { box-shadow: none; }
 .font-body { font-family: system-ui, "Segoe UI", "Cantarell", "Noto Sans", sans-serif; }
 .font-headline { font-family: system-ui, "Segoe UI", "Cantarell", "Noto Sans", sans-serif; }
@@ -103,8 +79,6 @@ html.dark .dark\:text-dark-success { color: #A6F0B4; }
 .h-8 { height: 32px; }
 .h-9 { height: 36px; }
 .hidden { display: none; }
-.hover\:bg-light-surface-container-high:hover { background-color: #EBE6F0; }
-.hover\:bg-light-surface-container-highest:hover { background-color: #E5E1EB; }
 .hover\:opacity-90:hover { opacity: 0.9; }
 .hover\:underline:hover { text-decoration-line: underline; }
 .inline-flex { display: inline-flex; }
@@ -154,7 +128,6 @@ html.dark .dark\:text-dark-success { color: #A6F0B4; }
 .rounded-lg { border-radius: 20px; }
 .rounded-md { border-radius: 16px; }
 .rounded-sm { border-radius: 8px; }
-.selection\:bg-light-primary-container::selection { background-color: #D5E3FF; }
 .shrink-0 { flex-shrink: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border-width: 0; }
 .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -171,16 +144,6 @@ html.dark .dark\:text-dark-success { color: #A6F0B4; }
 .text-headline-md { font-size: 22px; line-height: 28px; letter-spacing: 0px; font-weight: 600; }
 .text-label-lg { font-size: 14px; line-height: 20px; letter-spacing: 0.1px; font-weight: 500; }
 .text-label-md { font-size: 13px; line-height: 18px; letter-spacing: 0.3px; font-weight: 500; }
-.text-light-error { color: #894F49; }
-.text-light-on-error-container { color: #360E0A; }
-.text-light-on-primary { color: #F8F8FF; }
-.text-light-on-primary-container { color: #103158; }
-.text-light-on-success-container { color: #00210C; }
-.text-light-on-surface { color: #333139; }
-.text-light-on-surface-variant { color: #605E67; }
-.text-light-outline { color: #7C7983; }
-.text-light-primary { color: #44608A; }
-.text-light-success { color: #096D36; }
 .text-mono-md { font-size: 13px; line-height: 20px; letter-spacing: 0px; font-weight: 400; }
 .text-pretty { text-wrap: pretty; }
 .text-right { text-align: right; }
@@ -340,18 +303,12 @@ html.dark select option {
 /* utilities the precompiled sheet never defined */
 .whitespace-nowrap { white-space: nowrap; }
 .text-label-sm { font-size: 13px; line-height: 18px; letter-spacing: 0.4px; font-weight: 500; }
-.selection\:bg-light-primary-container::selection { background-color: #D5E3FF; }
-html.dark .dark\:selection\:bg-dark-primary-container::selection { background-color: #2A4870; }
 .focus-visible\:outline:focus-visible { outline-style: solid; }
 .focus-visible\:outline-2:focus-visible { outline-width: 2px; }
-.focus-visible\:outline-light-primary:focus-visible { outline-color: #44608A; }
 .focus-visible\:outline-offset-2:focus-visible { outline-offset: 2px; }
-html.dark .dark\:focus-visible\:outline-dark-primary:focus-visible { outline-color: #A8C7FA; }
 .disabled\:opacity-40:disabled { opacity: 0.4; }
 .disabled\:cursor-not-allowed:disabled { cursor: not-allowed; }
 .hover\:opacity-90:hover { opacity: 0.9; }
-.hover\:bg-light-surface-container-highest:hover { background-color: #E5E1EB; }
-html.dark .dark\:hover\:bg-dark-surface-container-highest:hover { background-color: #36343B; }
 
 /* extra utilities the stylesheet lacks - the menu was invisible */
 .fixed { position: fixed; }
@@ -429,14 +386,11 @@ html.dark .tool-select.is-active { background-color: #2B2930; border-color: #A8C
 /* one visible focus ring, never clipped and always the same colour */
 :focus-visible,
 .focus-visible\:outline:focus-visible,
-.focus-visible\:outline-2:focus-visible,
-.focus-visible\:outline-light-primary:focus-visible,
-.dark\:focus-visible\:outline-dark-primary:focus-visible {
+.focus-visible\:outline-2:focus-visible {
   outline: 2px solid #44608A;
   outline-offset: 2px;
 }
 html.dark :focus-visible,
-html.dark .dark\:focus-visible\:outline-dark-primary:focus-visible { outline-color: #A8C7FA; }
 html.dark .picker-btn:focus-visible,
 html.dark .picker-row:focus-visible { outline-color: #A8C7FA; }
 
@@ -448,16 +402,50 @@ body > div:first-child { border-radius: 16px; }
   #toolSelectedView { overflow-y: auto; align-content: start; }
   #toolSelectedView > div:first-child { height: calc(100vh - 180px); }
 }
+
+/* token classes replace the light/dark utility pairs */
+.bg-error-container { background-color: var(--md-error-container); }
+.bg-primary { background-color: var(--md-primary); }
+.bg-primary-container { background-color: var(--md-primary-container); }
+.bg-success { background-color: var(--md-success); }
+.bg-success-container { background-color: var(--md-success-container); }
+.bg-surface { background-color: var(--md-surface); }
+.bg-surface-container { background-color: var(--md-surface-container); }
+.bg-surface-container-high { background-color: var(--md-surface-container-high); }
+.bg-surface-container-low { background-color: var(--md-surface-container-low); }
+.bg-outline { background-color: var(--md-outline); }
+.bg-on-surface { background-color: var(--md-on-surface); }
+.border-outline-variant { border-color: var(--md-outline-variant); }
+.border-primary { border-color: var(--md-primary); }
+.border-success { border-color: var(--md-success); }
+.text-error { color: var(--md-error); }
+.text-on-error-container { color: var(--md-on-error-container); }
+.text-on-primary { color: var(--md-on-primary); }
+.text-on-primary-container { color: var(--md-on-primary-container); }
+.text-on-success-container { color: var(--md-on-success-container); }
+.text-on-surface { color: var(--md-on-surface); }
+.text-on-surface-variant { color: var(--md-on-surface-variant); }
+.text-outline { color: var(--md-outline); }
+.text-primary { color: var(--md-primary); }
+.text-success { color: var(--md-success); }
+.divide-outline-variant { border-top-color: var(--md-outline-variant); }
+
+.selection\:bg-primary-container::selection { background-color: var(--md-primary-container); }
+.focus-visible\:outline-primary:focus-visible { outline-color: var(--md-primary); }
+.hover\:bg-surface-container-high:hover { background-color: var(--md-surface-container-high); }
+.hover\:bg-surface-container-highest:hover { background-color: var(--md-surface-container-highest); }
+.focus\:border-primary:focus { border-color: var(--md-primary); }
+.divide-outline-variant > :not([hidden]) ~ :not([hidden]) { border-top-color: var(--md-outline-variant); }
 </style>
 </head>
-<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container dark:selection:bg-dark-primary-container">
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container">
 
-  <div style="height:100vh;min-height:0;" class="flex flex-col overflow-hidden bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div style="height:100vh;min-height:0;" class="flex flex-col overflow-hidden bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
     <!-- Top App Bar (Desktop App Shell, no browser chrome) -->
-    <header class="h-16 px-gutter-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-md shrink-0">
+    <header class="h-16 px-gutter-lg bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-gutter-md shrink-0">
       <div class="flex items-center gap-gutter-sm">
         <!-- Clean rounded Material-style Scrinium app icon -->
-        <div class="w-10 h-10 rounded-md bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center border border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="w-10 h-10 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center border border-outline-variant">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <rect x="3" y="4" width="18" height="16" rx="4" stroke="currentColor" stroke-width="2"></rect>
             <path d="M8 9.5L11.5 12L8 14.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -465,23 +453,23 @@ body > div:first-child { border-radius: 16px; }
           </svg>
         </div>
         <div class="flex items-baseline gap-gutter-sm">
-          <span data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Scrinium</span>
-          <span data-design-text-token="label-md" data-i18n="window.offline_badge" class="font-label text-label-md px-gutter-sm py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant"></span>
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Scrinium</span>
+          <span data-design-text-token="label-md" data-i18n="window.offline_badge" class="font-label text-label-md px-gutter-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant"></span>
         </div>
       </div>
 
       <div class="flex items-center gap-gutter-sm">
         <!-- Language Dropdown (custom menu: native select popups can not be rounded) -->
         <div class="relative">
-          <button id="languageBtn" type="button" aria-haspopup="listbox" aria-expanded="false" class="inline-flex items-center gap-gutter-xs h-10 pl-gutter-md pr-gutter-sm rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
-            <svg class="ico text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+          <button id="languageBtn" type="button" aria-haspopup="listbox" aria-expanded="false" class="inline-flex items-center gap-gutter-xs h-10 pl-gutter-md pr-gutter-sm rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <svg class="ico text-[18px] text-on-surface-variant" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
             <span id="languageLabel"></span>
             <svg class="ico text-[18px] ml-gutter-xs" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
           </button>
         </div>
 
         <!-- Settings Button -->
-        <button id="settingsBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest">
+        <button id="settingsBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-surface-container-high text-on-surface border border-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest">
           <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span data-design-text-token="label-lg" data-i18n="settings.title"></span>
         </button>
@@ -491,11 +479,11 @@ body > div:first-child { border-radius: 16px; }
     <!-- 3-Region Body: Left Sidebar + Main Content Area -->
     <div class="flex-1 flex min-h-0">
       <!-- Left Sidebar (296px) -->
-      <aside class="w-[296px] shrink-0 bg-light-surface-container dark:bg-dark-surface-container border-r border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md min-h-0">
+      <aside class="w-[296px] shrink-0 bg-surface-container border-r border-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md min-h-0">
         <div class="flex flex-col gap-gutter-sm min-h-0">
           <div class="flex items-center justify-between px-gutter-xs pt-gutter-xs">
-            <h2 data-design-text-token="label-lg" data-i18n="window.tools" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant"></h2>
-            <span id="toolCountBadge" data-design-text-token="label-md" class="font-mono text-label-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">0</span>
+            <h2 data-design-text-token="label-lg" data-i18n="window.tools" class="font-label text-label-lg text-on-surface-variant"></h2>
+            <span id="toolCountBadge" data-design-text-token="label-md" class="font-mono text-label-md tabular-nums text-on-surface-variant">0</span>
           </div>
 
           <!-- Tool Cards List -->
@@ -505,12 +493,12 @@ body > div:first-child { border-radius: 16px; }
         </div>
 
         <!-- Bottom Actions: catalogue + add .tool -->
-        <div class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-xs">
-          <button id="sidebarCatalogueBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-md min-h-[48px] px-gutter-lg py-gutter-sm rounded-full whitespace-nowrap bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant transition-opacity duration-state-change ease-state-change hover:opacity-90">
+        <div class="pt-gutter-sm border-t border-outline-variant flex flex-col gap-gutter-xs">
+          <button id="sidebarCatalogueBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-md min-h-[48px] px-gutter-lg py-gutter-sm rounded-full whitespace-nowrap bg-surface-container-high text-on-surface font-label text-label-lg border border-outline-variant transition-opacity duration-state-change ease-state-change hover:opacity-90">
             <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
             <span data-design-text-token="label-lg" data-i18n="settings.catalog"></span>
           </button>
-          <button id="sidebarAddToolBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+          <button id="sidebarAddToolBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-primary text-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             <span data-design-text-token="label-lg" data-i18n="settings.add_tool"></span>
           </button>
@@ -518,23 +506,23 @@ body > div:first-child { border-radius: 16px; }
       </aside>
 
       <!-- Main Content Area (Center / Right) -->
-      <main class="flex-1 bg-light-surface dark:bg-dark-surface p-gutter-lg flex flex-col min-w-0">
+      <main class="flex-1 bg-surface p-gutter-lg flex flex-col min-w-0">
         <!-- State A: Empty / 0 Tools Installed -->
         <section id="emptyStateView" class="hidden flex-1 flex items-center justify-center">
-          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full max-w-lg rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
-            <div class="w-16 h-16 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-primary dark:text-dark-primary flex items-center justify-center border border-light-outline-variant dark:border-dark-outline-variant">
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-full max-w-lg rounded-lg bg-surface-container border border-outline-variant p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+            <div class="w-16 h-16 rounded-md bg-surface-container-high text-primary flex items-center justify-center border border-outline-variant">
               <svg class="ico text-[32px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
             </div>
             <div class="flex flex-col gap-gutter-xs">
-              <h1 data-design-text-token="headline-md" data-i18n="window.no_tools" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"></h1>
-              <p data-design-text-token="body-md" data-i18n="window.no_tools_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-md text-pretty"></p>
+              <h1 data-design-text-token="headline-md" data-i18n="window.no_tools" class="font-headline text-headline-md text-on-surface"></h1>
+              <p data-design-text-token="body-md" data-i18n="window.no_tools_hint" class="font-body text-body-md text-on-surface-variant max-w-md text-pretty"></p>
             </div>
             <footer class="pt-gutter-sm flex flex-col items-center gap-gutter-sm">
-              <button id="emptyCatalogueBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant hover:opacity-90">
+              <button id="emptyCatalogueBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-full bg-surface-container-high text-on-surface font-label text-label-lg border border-outline-variant hover:opacity-90">
                 <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
                 <span data-design-text-token="label-lg" data-i18n="window.catalogue_browse"></span>
               </button>
-              <button id="emptyAddToolBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90">
+              <button id="emptyAddToolBtn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-full bg-primary text-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90">
                 <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 <span data-design-text-token="label-lg" data-i18n="settings.add_tool"></span>
               </button>
@@ -546,16 +534,16 @@ body > div:first-child { border-radius: 16px; }
         <section id="catalogueView" class="hidden flex-1 flex flex-col gap-gutter-md min-h-0">
           <div class="flex items-start justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs min-w-0">
-              <h1 data-design-text-token="headline-md" data-i18n="settings.catalog" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"></h1>
-              <p data-design-text-token="body-md" data-i18n="settings.catalog_hint" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty"></p>
+              <h1 data-design-text-token="headline-md" data-i18n="settings.catalog" class="font-headline text-headline-md text-on-surface"></h1>
+              <p data-design-text-token="body-md" data-i18n="settings.catalog_hint" class="font-body text-body-md text-on-surface-variant text-pretty"></p>
             </div>
-            <button id="catalogueReloadBtn" type="button" class="shrink-0 inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant hover:opacity-90">
+            <button id="catalogueReloadBtn" type="button" class="shrink-0 inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-surface-container-high text-on-surface font-label text-label-lg border border-outline-variant hover:opacity-90">
               <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>
               <span data-design-text-token="label-lg" data-i18n="settings.catalog_load"></span>
             </button>
           </div>
-          <div id="catalogueNote" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></div>
-          <div id="catalogueList" class="hidden flex-1 min-h-0 overflow-y-auto rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant divide-y divide-light-outline-variant dark:divide-dark-outline-variant"></div>
+          <div id="catalogueNote" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant"></div>
+          <div id="catalogueList" class="hidden flex-1 min-h-0 overflow-y-auto rounded-lg bg-surface-container border border-outline-variant divide-y divide-outline-variant"></div>
         </section>
 
         <!-- State B: Tool Selected -->
@@ -563,40 +551,40 @@ body > div:first-child { border-radius: 16px; }
           <!-- Center Column: Tool Header + Dynamic Action/Preview Area + Primary Run Button -->
           <div class="flex flex-col gap-gutter-md min-w-0 min-h-0">
             <!-- Tool Header -->
-            <div class="rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex items-start justify-between gap-gutter-md">
+            <div class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex items-start justify-between gap-gutter-md">
               <div class="flex items-start gap-gutter-md min-w-0">
-                <div id="selectedToolIconWrap" class="w-12 h-12 rounded-md bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center shrink-0">
+                <div id="selectedToolIconWrap" class="w-12 h-12 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
                   <svg id="selectedToolIcon" class="ico text-[26px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15h6M9 11h6"/></svg>
                 </div>
                 <div class="flex flex-col gap-gutter-xs min-w-0">
                   <div class="flex flex-wrap items-center gap-gutter-sm">
-                    <h1 id="selectedToolName" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">—</h1>
-                    <span id="selectedToolVersion" data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums px-gutter-sm py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant"></span>
-                    <span id="selectedToolStatusBadge" data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-label text-label-md">
-                      <span class="w-1.5 h-1.5 rounded-full bg-light-success dark:bg-dark-success" aria-hidden="true"></span>
+                    <h1 id="selectedToolName" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">—</h1>
+                    <span id="selectedToolVersion" data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums px-gutter-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant"></span>
+                    <span id="selectedToolStatusBadge" data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
                       <span id="selectedToolStatusText" data-design-text-token="label-md">—</span>
                     </span>
                   </div>
-                  <p id="selectedToolDesc" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose text-pretty"></p>
+                  <p id="selectedToolDesc" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant max-w-prose text-pretty"></p>
                 </div>
               </div>
             </div>
 
             <!-- Dynamic Action / Preview Area Rendered by Selected Tool -->
-            <div class="flex-1 rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-lg min-h-0">
+            <div class="flex-1 rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-lg min-h-0">
               <div id="dynamicToolArea" class="flex flex-col gap-gutter-md flex-1 min-h-0 overflow-y-auto">
                 <!-- Populated dynamically per selected tool -->
               </div>
 
               <!-- Primary Run Action Footer -->
-              <div class="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-md">
-                <div class="flex items-center gap-gutter-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <div class="pt-gutter-md border-t border-outline-variant flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm text-on-surface-variant">
                   <svg class="ico text-[18px]" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                   <span id="runHintText" data-design-text-token="body-md" class="font-body text-body-md"></span>
                 </div>
                 <div class="flex items-center gap-gutter-sm">
-                  <button type="button" id="cancelRunBtn" data-design-text-token="label-lg" class="hidden items-center justify-center min-h-[48px] px-gutter-lg rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" data-i18n="window.cancel"></button>
-                  <button id="runToolBtn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary disabled:opacity-40 disabled:cursor-not-allowed shrink-0">
+                  <button type="button" id="cancelRunBtn" data-design-text-token="label-lg" class="hidden items-center justify-center min-h-[48px] px-gutter-lg rounded-full border border-outline-variant text-on-surface font-label text-label-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" data-i18n="window.cancel"></button>
+                  <button id="runToolBtn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-full bg-primary text-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40 disabled:cursor-not-allowed shrink-0">
                     <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                     <span data-design-text-token="label-lg" data-i18n="window.run_tool"></span>
                   </button>
@@ -607,35 +595,35 @@ body > div:first-child { border-radius: 16px; }
 
           <!-- Right Column: Info / Safety Card -->
           <aside class="flex flex-col gap-gutter-md min-h-0 overflow-hidden">
-            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex-1 min-h-0 overflow-hidden rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex-1 min-h-0 overflow-hidden rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <header class="flex items-center gap-gutter-sm">
-                <svg class="ico text-[20px] text-light-primary dark:text-dark-primary" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-                <h2 data-design-text-token="title-lg" data-i18n="window.tool_details" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface"></h2>
+                <svg class="ico text-[20px] text-primary" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                <h2 data-design-text-token="title-lg" data-i18n="window.tool_details" class="font-headline text-title-lg text-on-surface"></h2>
               </header>
 
-              <dl class="grid grid-cols-[auto_1fr] gap-x-gutter-md gap-y-gutter-sm py-gutter-sm border-y border-light-outline-variant dark:border-dark-outline-variant">
-                <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-i18n="tool.author"></dt>
-                <dd id="infoAuthor" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right">—</dd>
+              <dl class="grid grid-cols-[auto_1fr] gap-x-gutter-md gap-y-gutter-sm py-gutter-sm border-y border-outline-variant">
+                <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant" data-i18n="tool.author"></dt>
+                <dd id="infoAuthor" data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-right">—</dd>
 
-                <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-i18n="tool.runtime"></dt>
-                <dd data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right" data-i18n="tool.runs_with_user_rights"></dd>
+                <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant" data-i18n="tool.runtime"></dt>
+                <dd data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-right" data-i18n="tool.runs_with_user_rights"></dd>
 
-                <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-i18n="tool.status"></dt>
-                <dd id="infoPermissions" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right">—</dd>
+                <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant" data-i18n="tool.status"></dt>
+                <dd id="infoPermissions" data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-right">—</dd>
               </dl>
 
               <details id="toolDetails" class="flex flex-col gap-gutter-sm">
-                <summary data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary dark:text-dark-primary cursor-pointer" data-i18n="window.tool_details_more"></summary>
-                <dl class="grid grid-cols-[auto_1fr] gap-x-gutter-md gap-y-gutter-sm py-gutter-sm border-y border-light-outline-variant dark:border-dark-outline-variant">
-                  <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-i18n="tool.checksum"></dt>
-                  <dd id="infoChecksum" data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant text-right break-all">—</dd>
+                <summary data-design-text-token="label-lg" class="font-label text-label-lg text-primary cursor-pointer" data-i18n="window.tool_details_more"></summary>
+                <dl class="grid grid-cols-[auto_1fr] gap-x-gutter-md gap-y-gutter-sm py-gutter-sm border-y border-outline-variant">
+                  <dt data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant" data-i18n="tool.checksum"></dt>
+                  <dd id="infoChecksum" data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-on-surface-variant text-right break-all">—</dd>
                 </dl>
               </details>
 
               <div class="flex flex-col gap-gutter-sm flex-1 min-h-0" id="consolePanel" data-console-panel="1">
                 <div id="consoleResizeHandle" class="console-resize-handle" aria-hidden="false"></div>
                 <div class="console-head">
-                  <span data-design-text-token="label-lg" data-i18n="console.title" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface"></span>
+                  <span data-design-text-token="label-lg" data-i18n="console.title" class="font-label text-label-lg text-on-surface"></span>
                   <button id="consoleDryBtn" type="button" class="console-chip" aria-pressed="false" data-i18n="console.dry_run"></button>
                   <button id="consoleToggleBtn" type="button" class="console-chip console-toggle" aria-expanded="true" data-i18n-aria-label="console.collapse">
                     <svg class="ico text-[18px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
@@ -656,7 +644,7 @@ body > div:first-child { border-radius: 16px; }
                   <input id="consoleSearch" type="search" data-i18n-aria-label="console.filter_search" data-i18n-placeholder="console.filter_search">
                   <button id="consoleFilterReset" type="button" class="console-chip" data-i18n="console.filter_reset"></button>
                 </div>
-                <div id="statusLogsContainer" role="log" aria-live="polite" data-i18n-aria-label="window.status_logs" class="console-lines flex-1 min-h-0 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm font-mono text-mono-md tabular-nums">
+                <div id="statusLogsContainer" role="log" aria-live="polite" data-i18n-aria-label="window.status_logs" class="console-lines flex-1 min-h-0 rounded bg-surface-container-high border border-outline-variant p-gutter-sm font-mono text-mono-md tabular-nums">
                   <!-- Logs populated dynamically -->
                 </div>
                 <button id="consoleJumpBtn" type="button" class="console-chip console-jump hidden" data-i18n="console.jump_bottom"></button>
