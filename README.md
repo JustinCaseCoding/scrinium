@@ -135,6 +135,7 @@ instead of half-installed. Once a tool is installed it also works offline.
 | **No window needed** | Everything the window can do also works in a terminal, over SSH, in cron. |
 | **A real window** | Not a browser tab. No URL bar, no tabs. Alt+F4 closes it, Ctrl+C does not. |
 | **Two languages, one code** | English by default; `settings lang german` switches the whole interface. |
+| **Two interfaces, one frame** | Material 3 is the default; `settings gui legacy` brings back the classic window. |
 | **No third-party server** | No fonts, scripts or styles are fetched. The catalogue and the packages are the only network calls. |
 
 ---
@@ -182,12 +183,21 @@ Designed for someone who is 80 and has never seen this program:
 - Material Design, dark or light, following the system theme
 - Measured at four window sizes: nothing overflows, nothing gets cut off
 
-## Modern UI preview (draft)
+## Interfaces: Material and Legacy
 
-A Material 3 redesign draft is stored as an inactive snapshot in
-[`scrinium/modern_ui/`](scrinium/modern_ui/README.md). The nine visual review
-points (#91–#99) are implemented there; the draft is not loaded by the app yet
-and awaits review before activation.
+The Material 3 interface in [`scrinium/modern_ui/`](scrinium/modern_ui/README.md)
+is the default window since 0.3.0-alpha.6. The classic interface stays available
+and ships in the same wheel and exe:
+
+```bash
+scrinium settings gui legacy     # classic window
+scrinium settings gui modern     # Material 3 window
+```
+
+Both settings pages carry the same switch and the same updater card; switching
+reloads the window. The updater card checks GitHub for a newer release and
+installs it where possible (Windows setup, Git checkout); a Linux wheel shows
+the reinstall hint instead of replacing itself.
 
 ![Modern UI main window](docs/screenshots/modern-ui-window.png)
 
@@ -210,8 +220,12 @@ python -m scrinium run               # run a tool by id
 python -m scrinium run dry           # show the plan, change nothing
 python -m scrinium settings          # every setting and its value
 python -m scrinium settings lang german
+python -m scrinium settings gui legacy
+python -m scrinium settings gui modern
 python -m scrinium catalog list
 python -m scrinium tool <id>         # one tool: settings and commands
+python -m scrinium update check      # GitHub for a newer release
+python -m scrinium update            # pull from git or run the windows setup
 python -m scrinium path              # where the config file lives
 python -m scrinium commands          # every command there is
 ```

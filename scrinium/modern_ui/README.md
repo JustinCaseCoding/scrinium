@@ -1,23 +1,25 @@
-# Modern UI draft
+# Material 3 interface
 
-Alternative Material 3 interface for Scrinium, kept as a self-contained snapshot.
-It is **not active**: the application still loads the UI files from the parent
-`scrinium/` folder.
+The Material 3 window of Scrinium. It is the default interface since
+0.3.0-alpha.6; the classic interface lives in the parent `scrinium/` folder and
+stays selectable.
+
+Switch from the console:
+
+    scrinium settings gui modern
+    scrinium settings gui legacy
+
+Both settings views also carry the switch and the updater card. The files listed
+below are bundled in the wheel and the Windows exe.
 
 Files:
 
-- `window.html` — main window draft
-- `theme.js` — theme and accent handling (settings are a view inside `window.html`)
+- `window.html` — main window and inline settings view
+- `theme.js` — theme and accent handling
 - `scrinium.png` — copy of the original icon for the rail
 - `tool_ui.css` — shared Material tokens and component styles
 - `picker.css` — package picker sheet styles
-- `picker.js` / `tool_ui.js` — unchanged runtime assets copied for a complete snapshot
-
-The active UI files in `scrinium/` are the current shipped interface.
-The nine visual review points (#91–#99) and the follow-up visual reviews (clean
-rail labels, softer button motion, refined dropdown menus, 12 accent presets,
-and an in-window Material 3 colour picker instead of the native colour dialog)
-are implemented in this draft and await review before the draft is activated.
+- `picker.js` / `tool_ui.js` — runtime assets copied for a complete snapshot
 
 Preview from the repository root:
 
