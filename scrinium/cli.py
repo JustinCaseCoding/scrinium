@@ -26,14 +26,37 @@ _FOLD = {
 }
 
 
-def _ascii_safe(text: str) -> str:
+def _encoding_of(stream) -> str:
+    """The encoding a stream really writes, or empty when it cannot tell."""
+    return (getattr(stream, "encoding", None) or "").lower()
+
+
+def _can_encode(stream, text: str) -> bool:
+    try:
+        text.encode(_encoding_of(stream) or "ascii")
+        return True
+    except (UnicodeEncodeError, LookupError):
+        return False
+
+
+def _ascii_safe(text: str, stream=None) -> str:
+    """Fold icon glyphs, and fall back to ascii only for a narrow stream.
+
+    A utf-8 stream carries umlauts and everything else as it is; only
+    a stream that cannot encode the text gets the cp1252 replacement.
+    """
     for src, dst in _FOLD.items():
         text = text.replace(src, dst)
-    return text.encode("cp1252", "replace").decode("cp1252")
+    if stream is None or _can_encode(stream, text):
+        return text
+    narrowed = text.encode("cp1252", "replace").decode("cp1252")
+    if _can_encode(stream, narrowed):
+        return narrowed
+    return text.encode("ascii", "replace").decode("ascii")
 
 
 def out(text: str = "") -> None:
-    line = _ascii_safe(str(text)) + "\n"
+    line = _ascii_safe(str(text), sys.stdout) + "\n"
     try:
         sys.stdout.write(line)
         sys.stdout.flush()
@@ -47,7 +70,7 @@ def out(text: str = "") -> None:
 
 def err_out(text: str = "") -> None:
     try:
-        sys.stderr.write(_ascii_safe(str(text)) + "\n")
+        sys.stderr.write(_ascii_safe(str(text), sys.stderr) + "\n")
         sys.stderr.flush()
     except Exception:
         pass

@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+import types
 
 import pytest
 
@@ -165,6 +166,49 @@ def test_set_lang_switches_global():
     assert i18n.get_lang() == "en"
     i18n.set_lang("de")
     assert i18n.get_lang() == "de"
+
+
+# --- console encoding ------------------------------------------------------
+def _stream(encoding: str):
+    return types.SimpleNamespace(encoding=encoding)
+
+
+def test_ascii_safe_keeps_text_on_a_utf8_stream():
+    from scrinium import cli
+
+    text = "Größe 3,5 – Datei… ✓"
+    safe = cli._ascii_safe(text, _stream("utf-8"))
+    assert "Größe" in safe
+    assert "?" not in safe
+    assert safe == "Größe 3,5 - Datei... OK"
+
+
+def test_ascii_safe_falls_back_for_a_narrow_stream():
+    from scrinium import cli
+
+    safe = cli._ascii_safe("Größe", _stream("ascii"))
+    assert safe == "Gr??e"
+    narrow = cli._ascii_safe("Größe", _stream("cp1251"))
+    assert "?" in narrow
+    assert cli._ascii_safe("Größe", None) == "Größe"
+
+
+def test_ascii_safe_keeps_symbols_a_cp1252_stream_carries():
+    from scrinium import cli
+
+    safe = cli._ascii_safe("Größe €", _stream("cp1252"))
+    assert safe == "Größe €"
+
+
+def test_cli_prints_umlauts_unchanged():
+    r = run_cli("settings", "language", "de")
+    assert r.returncode == 0
+    assert "EINSTELLUNG" in r.stdout
+    assert "Einstellungsdatei" in r.stdout or "Datei" in r.stdout
+    assert "?" not in r.stdout
+    r = run_cli("settings")
+    assert "Datei" in r.stdout, r.stdout
+    assert "?" not in r.stdout
 
 
 # --- util ------------------------------------------------------------------
