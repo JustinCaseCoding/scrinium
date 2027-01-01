@@ -14,7 +14,9 @@ below are bundled in the wheel and the Windows exe.
 
 Files:
 
-- `window.html` — main window and inline settings view
+- `window.html` — main window and inline settings view; scripts come only from files (strict CSP, no inline code)
+- `window.js` — behaviour of the main window, loaded by `window.html`
+- `win32.js` — adds the `win32` class on Windows so the corner keeps its colour
 - `theme.js` — theme and accent handling
 - `scrinium.png` — copy of the original icon for the rail
 - `tool_ui.css` — shared Material tokens and component styles
