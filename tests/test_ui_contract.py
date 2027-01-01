@@ -541,6 +541,9 @@ def test_the_picker_global_is_the_one_the_pages_call():
     picker = open(os.path.join(ROOT, "scrinium", "picker.js"), encoding="utf-8").read()
     exported = set(re.findall(r"window\.(\w+)\s*=", picker))
     assert exported == {"ScriniumPicker", "ScriniumMenu"}
+    modern = read("scrinium", "modern_ui", "picker.js")
+    assert "window.ScriniumPicker" in modern and "window.ScriniumMenu" in modern
+    assert modern == picker, "modern_ui/picker.js drifted from the shared picker and menu"
 
     for page in ("window.html", "settings.html", "modern_ui/window.html"):
         html = open(os.path.join(ROOT, "scrinium", page), encoding="utf-8").read()
