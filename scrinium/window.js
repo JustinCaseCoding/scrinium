@@ -703,6 +703,23 @@
     return text || String(code);
   }
 
+  function catalogueRetryButton() {
+    var retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'px-gutter-md py-gutter-xs rounded-full border border-outline-variant text-primary font-label text-label-lg cursor-pointer';
+    retry.setAttribute('data-catalog-retry', '1');
+    retry.textContent = txt('settings.catalog_retry');
+    retry.onclick = function () {
+      if (!API || !API.settings_catalog_read) return;
+      var note = document.getElementById('catalogueNote');
+      if (note) note.textContent = txt('settings.catalog_running');
+      API.settings_catalog_read().then(renderCatalogue).catch(function (err) {
+        renderCatalogue({ ok: false, message: String((err && err.message) || err) });
+      });
+    };
+    return retry;
+  }
+
   function renderCatalogue(data) {
     var list = document.getElementById('catalogueList');
     var note = document.getElementById('catalogueNote');
@@ -710,12 +727,18 @@
     list.innerHTML = '';
     list.classList.add('hidden');
     if (!data || !data.ok) {
-      if (note) note.textContent = txt('settings.catalog_error').replace('{reason}', pkgText((data && data.message) || ''));
+      if (note) {
+        note.textContent = txt('settings.catalog_error').replace('{reason}', pkgText((data && data.message) || ''));
+        note.appendChild(catalogueRetryButton());
+      }
       return;
     }
     var rows = data.entries || [];
     if (!rows.length) {
-      if (note) note.textContent = txt('settings.catalog_empty');
+      if (note) {
+        note.textContent = txt('settings.catalog_empty');
+        note.appendChild(catalogueRetryButton());
+      }
       return;
     }
     if (note) note.textContent = txt('settings.catalog_hint');

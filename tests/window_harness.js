@@ -378,6 +378,32 @@ const cases = {
     return { before: before, after: after, calls: clicks };
   },
 
+  async catalogue_empty_offers_a_retry_button() {
+    let reads = 0;
+    const h = boot({
+      script: script,
+      api: {
+        settings_catalog_read: function () {
+          reads += 1;
+          if (reads === 1) return Promise.resolve({ ok: false, message: 'offline' });
+          return Promise.resolve({ ok: true, entries: [] });
+        }
+      },
+      texts: { 'settings.catalog_retry': 'Retry', 'settings.catalog_error': 'Catalogue failed: {reason}',
+        'settings.catalog_empty': 'No tools in the catalogue.', 'settings.catalog_running': 'Loading …' }
+    });
+    await settle();
+    h.doc.getElementById('sidebarCatalogueBtn').click();
+    await settle(30);
+    const note = h.doc.getElementById('catalogueNote');
+    const retry = note.querySelector('[data-catalog-retry]');
+    const labelBefore = retry ? retry.textContent : '';
+    if (retry) retry.click();
+    await settle(30);
+    return { label: labelBefore, reads: reads,
+      empty: h.doc.getElementById('catalogueNote').textContent };
+  },
+
   async double_click_starts_once() {
     const h = boot({});
     await settle();

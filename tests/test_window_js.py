@@ -263,3 +263,11 @@ def test_the_watcher_polls_and_reloads_a_changed_tool_ui(script):
     out = run_case("watcher_reloads_the_tool_ui_on_change", script)
     assert out["polled"] is True
     assert out["toolUi"] >= 2
+
+
+@pytest.mark.parametrize("script", ("window.js",))
+def test_the_legacy_catalogue_offers_retry_on_error_and_empty(script):
+    out = run_case("catalogue_empty_offers_a_retry_button", script)
+    assert out["label"] == "Retry"
+    assert out["reads"] == 2
+    assert "No tools in the catalogue." in out["empty"]
