@@ -34,7 +34,7 @@ rules are copied into the hand-written CSS as tokens in `tool_ui.css`:
 
 Files:
 
-- `window.html` — main window and inline settings view; scripts come only from files (strict CSP, no inline code)
+- `window.html` — main window and inline settings view; scripts come only from files (strict CSP, no inline code; `'unsafe-eval'` is granted for pywebview's `new Function` API and its `evaluate_js` replies, without it every label stays blank in WebKitGTK)
 - `window.js` — behaviour of the main window, loaded by `window.html`
 - `icons.js` — one local Material-style SVG icon set on a 24 px grid
 - `win32.js` — adds the `win32` class on Windows so the corner keeps its colour

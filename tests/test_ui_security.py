@@ -71,6 +71,11 @@ def test_no_page_carries_inline_scripts():
 
 
 def test_every_page_has_a_strict_script_policy():
+    """script-src allows 'unsafe-eval' on purpose: pywebview builds its
+    window.pywebview.api with new Function and delivers call replies through
+    evaluate_js (eval). Without it WebKitGTK blocks both, the API stays empty
+    and every data-i18n label remains blank. Scripts still come from files
+    only (no 'unsafe-inline'), and nothing is loaded from another origin."""
     for name in PAGES:
         html = read("scrinium", name)
         m = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)">', html)
@@ -78,10 +83,13 @@ def test_every_page_has_a_strict_script_policy():
         policy = dict(
             part.strip().split(" ", 1) for part in m.group(1).split(";") if part.strip())
         assert policy["default-src"] == "'self'", policy
-        assert policy["script-src"] == "'self'", (
+        script = policy["script-src"].split()
+        assert script[0] == "'self'", (
             f"{name} lets scripts come from anywhere but the files")
+        assert set(script) <= {"'self'", "'unsafe-eval'"}, policy["script-src"]
         assert "unsafe-inline" not in policy["script-src"]
-        assert "unsafe-eval" not in policy["script-src"]
+        assert "'unsafe-eval'" in script, (
+            f"{name} blocks pywebview's new Function API with its script policy")
         assert policy["object-src"] == "'none'"
         assert policy["connect-src"] == "'none'"
         assert policy["base-uri"] == "'none'"
