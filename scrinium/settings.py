@@ -3,13 +3,18 @@ from __future__ import annotations
 
 import ast
 import json
+import logging
 import os
 import shutil
 import tempfile
 from dataclasses import asdict, dataclass, field
 
 CONFIG_NAME = "config.json"
+BROKEN_NAME = CONFIG_NAME + ".broken"
 GUI_MODES = ("modern", "legacy")
+THEMES = ("system", "dark", "light")
+
+log = logging.getLogger(__name__)
 
 
 def config_dir() -> str:
@@ -34,10 +39,42 @@ def config_path() -> str:
     return os.path.join(config_dir(), CONFIG_NAME)
 
 
+def broken_path() -> str:
+    return os.path.join(config_dir(), BROKEN_NAME)
+
+
 def tools_dir() -> str:
     folder = os.path.join(config_dir(), "tools")
     os.makedirs(folder, exist_ok=True)
     return folder
+
+
+def _keep_broken(reason: str) -> str:
+    """Move an unreadable config to ``.broken`` so the next save keeps it."""
+    target = config_path()
+    if not os.path.exists(target):
+        return ""
+    parked = broken_path()
+    try:
+        os.replace(target, parked)
+    except OSError as exc:
+        log.error("config: could not move %s to %s: %s", target, parked, exc)
+        return ""
+    log.error("config: %s is unusable (%s); kept as %s", target, reason, parked)
+    return parked
+
+
+def _entry_path(entry) -> str:
+    if not isinstance(entry, dict):
+        return ""
+    return str(entry.get("path") or "").strip()
+
+
+def _same_path(entry, wanted: str) -> bool:
+    path = _entry_path(entry)
+    if not path:
+        return False
+    return os.path.normcase(os.path.abspath(path)) == wanted
 
 
 def _starts_a_tool(source: str) -> bool:
@@ -103,11 +140,10 @@ class Settings:
         if not _starts_a_tool(source):
             return "no_tool"
 
+        wanted = os.path.normcase(path)
         for entry in self.own_tools:
-            if os.path.normcase(os.path.abspath(entry["path"])) == \
-               os.path.normcase(path):
+            if _same_path(entry, wanted):
                 return "already_installed"
-
         name = os.path.basename(path.rstrip("\\/")).lstrip("_")
         self.own_tools.append({"path": path, "name": name,
                                       "source": "user"})
@@ -115,12 +151,10 @@ class Settings:
         return "ok"
 
     def tool_remove(self, path: str) -> bool:
-        path = os.path.abspath(str(path or "").strip())
+        path = os.path.normcase(os.path.abspath(str(path or "").strip()))
         before = len(self.own_tools)
         self.own_tools = [e for e in self.own_tools
-                                 if os.path.normcase(
-                                     os.path.abspath(e["path"]))
-                                 != os.path.normcase(path)]
+                                 if not _same_path(e, path)]
         return len(self.own_tools) != before
 
     def save(self) -> str:
@@ -128,10 +162,14 @@ class Settings:
         try:
             with open(config_path(), "r", encoding="utf-8") as fh:
                 old = json.load(fh)
-            if isinstance(old, dict):
-                data = old
-        except (OSError, ValueError):
-            data = {}
+        except FileNotFoundError:
+            old = None
+        except (OSError, ValueError) as exc:
+            log.error("config: %s is unreadable (%s); not merged on save",
+                      config_path(), exc)
+            old = None
+        if isinstance(old, dict):
+            data = old
         data.update(asdict(self))
         text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
@@ -155,10 +193,14 @@ class Settings:
         try:
             with open(config_path(), "r", encoding="utf-8") as fh:
                 data = json.load(fh)
-        except (OSError, ValueError):
+        except FileNotFoundError:
+            return cfg
+        except (OSError, ValueError) as exc:
+            _keep_broken(str(exc))
             return cfg
 
         if not isinstance(data, dict):
+            _keep_broken("not a json object")
             return cfg
 
         for name in cfg.__dataclass_fields__:
@@ -184,6 +226,8 @@ class Settings:
                         setattr(cfg, name, value)
         if cfg.gui not in GUI_MODES:
             cfg.gui = "modern"
+        if cfg.theme not in THEMES:
+            cfg.theme = "system"
         return cfg
 
 
