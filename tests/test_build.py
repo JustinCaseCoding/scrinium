@@ -377,11 +377,28 @@ def test_readme_does_not_promise_preview_or_undo_for_every_run():
     assert "Undo when the tool offers it" in text
 
 
-def test_readme_names_monitors_py_not_monitor_py():
-    """Section 10: the file is scrinium/monitors.py."""
+def test_readme_layout_tree_names_only_modules_that_exist():
+    """Section 10: the layout tree must not list files the package no longer has.
+
+    ``monitors.py`` was removed with the download sorter leftovers, so the
+    tree names the modules that are really there.
+    """
     text = read("README.md")
-    assert "monitors.py" in text
-    assert re.search(r"\bmonitor\.py", text) is None, "README.md still lists monitor.py"
+    tree = text[text.find("The layout"):text.find("## What the frame gives")]
+    names = set(re.findall(r"(?<![\w.])([a-z_]+\.py)\b", tree))
+    assert names, "the layout tree names no files"
+    for name in sorted(names):
+        assert os.path.isfile(os.path.join(ROOT, "scrinium", name)), (
+            f"README.md layout tree lists {name}, which scrinium/ does not have")
+    assert re.search(r"\bmonitor\.py\b", tree) is None, "README.md still lists monitor.py"
+    assert "monitors.py" not in tree, "README.md still lists the removed monitors.py"
+
+
+def test_readme_lists_the_shared_service_and_tool_ui_modules():
+    text = read("README.md")
+    tree = text[text.find("The layout"):text.find("## What the frame gives")]
+    for name in ("services.py", "tool_ui.py", "tool_commands.py"):
+        assert name in tree, f"the layout tree misses {name}"
 
 
 def test_readme_closes_the_credit_bracket():
