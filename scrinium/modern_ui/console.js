@@ -14,8 +14,12 @@
     tab: '', level: '', search: '', since: 0,
     lines: [], tabs: [], history: [], histPos: -1,
     collapsed: false, unread: 0, poll: null, palette: null,
-    busy: false, dryRun: false
+    busy: false, dryRun: false, width: 0, resizing: null
   };
+
+  var WIDTH_MIN = 220;
+  var WIDTH_MAX = 1100;
+  var WIDTH_STEP = 8;
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -43,7 +47,7 @@
 
   function save() {
     var out = { tab: STATE.tab, level: STATE.level, search: STATE.search,
-                collapsed: STATE.collapsed };
+                collapsed: STATE.collapsed, width: STATE.width };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
     } catch (e) {
@@ -58,6 +62,100 @@
     STATE.level = typeof saved.level === 'string' ? saved.level : '';
     STATE.search = typeof saved.search === 'string' ? saved.search : '';
     STATE.collapsed = !!saved.collapsed;
+    STATE.width = clampWidth(saved.width);
+  }
+
+  function clampWidth(value) {
+    var width = Number(value) || 0;
+    if (width <= 0) return 0;
+    return Math.max(WIDTH_MIN, Math.min(WIDTH_MAX, Math.round(width)));
+  }
+
+  function widthTarget() {
+    return document.getElementById('consolePanel')
+      || document.getElementById('consoleDock')
+      || null;
+  }
+
+  function applyWidth(width) {
+    STATE.width = clampWidth(width);
+    var panel = widthTarget();
+    if (!panel) return STATE.width;
+    var dock = panel.classList.contains('dock');
+    if (STATE.width) {
+      if (dock) {
+        panel.style.height = STATE.width + 'px';
+        panel.style.width = '';
+      } else {
+        panel.style.width = STATE.width + 'px';
+        panel.style.height = '';
+      }
+      panel.classList.add('has-width');
+    } else {
+      panel.style.width = '';
+      panel.style.height = '';
+      panel.classList.remove('has-width');
+    }
+    return STATE.width;
+  }
+
+  function savePreference() {
+    if (!STATE.api || !STATE.api.console_set) return Promise.resolve(null);
+    return Promise.resolve(STATE.api.console_set(null, STATE.width || 0,
+      !!STATE.collapsed)).catch(function () { return null; });
+  }
+
+  function resizeTo(width) {
+    var next = applyWidth(width);
+    save();
+    return next;
+  }
+
+  function finishResize() {
+    if (!STATE.resizing) return;
+    STATE.resizing = null;
+    savePreference();
+  }
+
+  function bindResize() {
+    var handle = document.getElementById('consoleResizeHandle');
+    if (!handle || handle._tuiBound) return;
+    handle._tuiBound = true;
+    handle.setAttribute('role', 'separator');
+    handle.setAttribute('aria-orientation', 'vertical');
+    handle.setAttribute('tabindex', '0');
+    handle.setAttribute('aria-label', t('console.resize'));
+    var startX = 0;
+    var startWidth = 0;
+    function move(ev) {
+      if (!STATE.resizing) return;
+      var x = ev && ev.clientX !== undefined ? ev.clientX : null;
+      if (x === null) return;
+      var delta = x - startX;
+      var width = startWidth + (STATE.resizing.side === 'left' ? delta : -delta);
+      applyWidth(width);
+    }
+    function end() {
+      if (!STATE.resizing) return;
+      finishResize();
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', end);
+    }
+    handle.addEventListener('pointerdown', function (ev) {
+      STATE.resizing = { side: 'left', start: (STATE.width || 360) };
+      startX = ev && ev.clientX !== undefined ? ev.clientX : 0;
+      startWidth = STATE.width || 360;
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', end);
+    });
+    handle.addEventListener('keydown', function (ev) {
+      var step = ev.shiftKey ? WIDTH_STEP * 4 : WIDTH_STEP;
+      var base = STATE.width || 360;
+      if (ev.key === 'ArrowLeft') { resizeTo(base - step); savePreference(); ev.preventDefault(); }
+      else if (ev.key === 'ArrowRight') { resizeTo(base + step); savePreference(); ev.preventDefault(); }
+      else if (ev.key === 'Home') { resizeTo(WIDTH_MIN); savePreference(); ev.preventDefault(); }
+      else if (ev.key === 'End') { resizeTo(WIDTH_MAX); savePreference(); ev.preventDefault(); }
+    });
   }
 
   function renderTabs() {
@@ -242,6 +340,7 @@
     if (!STATE.collapsed) STATE.unread = 0;
     save();
     updateBadge();
+    savePreference();
     return STATE.collapsed;
   }
 
@@ -653,6 +752,16 @@
     });
   }
 
+  function applyStart(opts) {
+    var mode = opts && opts.onStart ? String(opts.onStart) : '';
+    var width = opts && opts.width !== undefined ? opts.width : undefined;
+    if (width !== undefined) STATE.width = clampWidth(width);
+    if (mode === 'on') STATE.collapsed = false;
+    else if (mode === 'off') STATE.collapsed = true;
+    else if (mode === 'last') STATE.collapsed = !!opts.lastCollapsed;
+    if (STATE.collapsed) STATE.unread = 0;
+  }
+
   function mount(opts) {
     STATE.api = opts.api || null;
     STATE.txt = opts.txt || function (key) { return key; };
@@ -662,8 +771,11 @@
     STATE.since = 0;
     STATE.tabs = [];
     restore();
+    applyStart(opts);
     bind();
     bindKeys();
+    bindResize();
+    applyWidth(STATE.width);
     updateBadge();
     return refresh();
   }
@@ -684,6 +796,19 @@
     toggle: toggleCollapse,
     collapse: function (on) { return toggleCollapse(!!on); },
     collapsed: function () { return !!STATE.collapsed; },
+    width: function (value) {
+      if (value === undefined) return STATE.width;
+      var next = resizeTo(value);
+      savePreference();
+      return next;
+    },
+    applyStart: applyStart,
+    savePreference: savePreference,
+    sync: function () {
+      applyWidth(STATE.width);
+      updateBadge();
+      return STATE.collapsed;
+    },
     unread: function () { return STATE.unread; },
     tab: function () { return STATE.tab; },
     setTab: selectTab,
