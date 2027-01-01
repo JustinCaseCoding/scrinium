@@ -27,7 +27,7 @@ def run_case(name: str, script: str = "window.js"):
     if not NODE:
         pytest.skip("node is not installed")
     proc = subprocess.run([NODE, HARNESS, name, script], capture_output=True,
-                          text=True, timeout=30)
+                          text=True, encoding="utf-8", timeout=30)
     assert proc.returncode == 0, proc.stderr
     return json.loads(proc.stdout)
 
