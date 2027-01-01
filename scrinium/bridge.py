@@ -178,6 +178,23 @@ def dry_run(on: bool | None = None) -> dict:
     return {'ok': True, 'dry_run': bool(cfg.dry_run)}
 
 
+def console_set(on_start: str | None = None, width: int | None = None,
+                collapsed: bool | None = None) -> dict:
+    """Save the console preference: start mode, panel width or folded state."""
+    state = services.set_console(on_start, width, collapsed)
+    settings = state.get('settings') or {}
+    return {'ok': True, 'console_on_start': settings.get('console_on_start'),
+            'console_width': settings.get('console_width'),
+            'console_collapsed': settings.get('console_collapsed')}
+
+
+def simple_view(on: bool | None = None) -> dict:
+    """Read or switch the simple view that hides sidebar and console."""
+    state = services.set_simple_view(on)
+    settings = state.get('settings') or {}
+    return {'ok': True, 'simple_view': bool(settings.get('simple_view'))}
+
+
 def _call_declared(tool, name: str, fn, args: list[str], values: dict,
                    dry: bool) -> dict:
     """Call a command function from the tool's COMMANDS table."""

@@ -236,6 +236,10 @@ def settings_state(cfg=None) -> dict:
             "accent": cfg.accent,
             "gui": cfg.gui,
             "dry_run": bool(cfg.dry_run),
+            "console_on_start": cfg.console_on_start,
+            "console_width": int(cfg.console_width or 0),
+            "console_collapsed": bool(cfg.console_collapsed),
+            "simple_view": bool(cfg.simple_view),
             "texts": ui_texts(cfg.language)}
 
 
@@ -331,6 +335,35 @@ def set_gui(gui: str) -> dict:
     value = str(gui or "").strip().lower()
     cfg.gui = value if value in GUI_MODES else "modern"
     cfg.save()
+    return read_state()
+
+
+def set_console(on_start: str | None = None, width: int | None = None,
+                collapsed: bool | None = None) -> dict:
+    """The console panel preference: start mode, panel width and last state."""
+    from .settings import CONSOLE_ON_START
+
+    cfg = Settings.load()
+    if on_start is not None:
+        value = str(on_start or "").strip().lower()
+        cfg.console_on_start = value if value in CONSOLE_ON_START else "last"
+    if width is not None:
+        try:
+            cfg.console_width = max(0, min(1200, int(width)))
+        except (TypeError, ValueError):
+            pass
+    if collapsed is not None:
+        cfg.console_collapsed = bool(collapsed)
+    cfg.save()
+    return read_state()
+
+
+def set_simple_view(on: bool | None = None) -> dict:
+    """The simple view hides sidebar, console, history and rule editor."""
+    cfg = Settings.load()
+    if on is not None:
+        cfg.simple_view = bool(on)
+        cfg.save()
     return read_state()
 
 

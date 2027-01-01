@@ -442,6 +442,15 @@ def bridge_api():
         def dry_run(self, on=None):
             return bridge.dry_run(None if on is None else bool(on))
 
+        def console_set(self, on_start=None, width=None, collapsed=None):
+            return bridge.console_set(
+                None if on_start is None else str(on_start),
+                None if width is None else int(width),
+                None if collapsed is None else bool(collapsed))
+
+        def simple_view(self, on=None):
+            return bridge.simple_view(None if on is None else bool(on))
+
         def console_lines(self, wid='', level='', search='', since=0):
             return bridge.console_lines(str(wid or ''), str(level or ''),
                                         str(search or ''), int(since or 0))
