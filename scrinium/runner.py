@@ -85,10 +85,11 @@ def supports(tool, action: str) -> bool:
     return module is not None and _fn(module, action) is not None
 
 
-def takes_kwargs(tool, action: str) -> bool:
-    if not supports(tool, action):
+def takes_kwargs(tool, action: str, fn=None) -> bool:
+    target = fn if callable(fn) else (tool.module and _fn(tool.module, action))
+    if target is None:
         return False
-    names = kwarg_names(_fn(tool.module, action))
+    names = kwarg_names(target)
     return names is None or bool(names)
 
 
@@ -203,7 +204,8 @@ def parse_words(words: list[str], schema: dict | None = None
 
 
 def call(tool, action: str, args: list[str] | None = None,
-         kwargs: dict | None = None, dry: bool = False) -> dict:
+         kwargs: dict | None = None, dry: bool = False,
+         fn_override=None) -> dict:
     if tool is None:
         return {"ok": False, "error": "no such tool"}
     module = _module(tool)
@@ -213,7 +215,7 @@ def call(tool, action: str, args: list[str] | None = None,
         return {"ok": False,
                 "error": f"tool did not load: {getattr(tool, 'error', '') or 'no module'}"}
 
-    fn = _fn(module, action)
+    fn = fn_override if callable(fn_override) else _fn(module, action)
     if fn is None:
         return {"ok": False, "error": f"tool has no {action}()"}
 

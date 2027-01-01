@@ -99,6 +99,7 @@ def _read_state() -> dict:
                          'theme': cfg.theme,
                          'accent': cfg.accent,
                          'gui': cfg.gui,
+                         'dry_run': bool(cfg.dry_run),
                          'texts': ui_texts(cfg.language)}
     return STATE
 
@@ -165,6 +166,218 @@ def tool_ui_event(wid: str, key: str, values=None) -> dict:
             result['ui'] = tree.get('ui')
         result.pop('reload', None)
     return result
+
+
+def _console_append(wid: str, level: str, text: str, details: str = "") -> dict:
+    from . import console_history
+
+    return console_history.append(wid, level, text, details)
+
+
+def console_lines(wid: str = "", level: str = "", search: str = "",
+                  since: int = 0) -> dict:
+    """The console lines of one tool or all of them, plus the known tabs."""
+    from . import console_history
+
+    rows = console_history.lines(wid, level, search, since)
+    return {'ok': True, 'lines': rows, 'tabs': console_history.known(),
+            'last': console_history.last_id()}
+
+
+def console_clear(wid: str = "") -> dict:
+    from . import console_history
+
+    removed = console_history.clear(wid)
+    return {'ok': True, 'removed': removed, 'tabs': console_history.known(),
+            'last': console_history.last_id()}
+
+
+def tool_commands(wid: str) -> dict:
+    """Every command a tool offers: its own plus the shared built-ins."""
+    from . import tool_commands
+
+    cfg = Settings.load()
+    tool = _find_tool(wid)
+    if tool is None:
+        return {'ok': False, 'id': wid, 'commands': [],
+                'error': texts.say('error.unknown_tool', id=wid)}
+    return {'ok': True, 'id': wid, 'commands': tool_commands.for_tool(tool, cfg.language)}
+
+
+def command_palette() -> dict:
+    """Every command of every enabled tool, one flat list for Ctrl+K."""
+    from . import tool_commands
+
+    cfg = Settings.load()
+    rows = []
+    for tool in core.find_tools():
+        if not _is_enabled(tool):
+            continue
+        for entry in tool_commands.for_tool(tool, cfg.language):
+            row = dict(entry)
+            row['tool'] = tool.id
+            row['tool_name'] = _tool_name(tool)
+            rows.append(row)
+    return {'ok': True, 'commands': rows}
+
+
+def dry_run(on: bool | None = None) -> dict:
+    """Read or switch the global dry-run flag: every tool then previews only."""
+    cfg = Settings.load()
+    if on is not None:
+        cfg.dry_run = bool(on)
+        cfg.save()
+    return {'ok': True, 'dry_run': bool(cfg.dry_run)}
+
+
+def _call_declared(tool, name: str, fn, args: list[str], values: dict,
+                   dry: bool) -> dict:
+    """Call a command function from the tool's COMMANDS table."""
+    kwargs = {}
+    if values and runner.takes_kwargs(tool, name, fn=fn):
+        kwargs = runner.call_kwargs(tool, tool.id)
+        kwargs.update(values)
+    return runner.call(tool, name, list(args), kwargs, dry=dry,
+                       fn_override=fn)
+
+
+def _command_call(tool, name: str, args: list[str], values: dict,
+                  dry: bool) -> dict:
+    """Run one named command: a tool command, a built-in or a ui_event."""
+    from . import tool_commands
+
+    module = tool.module
+    own = tool_commands._declared(module)
+    if name in own:
+        spec = own[name]
+        fn = spec[0] if isinstance(spec, (list, tuple)) and spec else (
+            spec.get('fn') if isinstance(spec, dict) else spec)
+        if callable(fn):
+            return _call_declared(tool, name, fn, args, values, dry)
+        if callable(getattr(module, 'ui_event', None)) or callable(getattr(module, 'run_action', None)):
+            return {'ok': True, 'ui': True, 'text': '', 'updates': {}}
+    if dry and name == 'run':
+        if callable(getattr(module, 'preview', None)):
+            name = 'preview'
+        else:
+            return {'ok': True, 'result': {'text': texts.say('console.dry_only', label='run'),
+                                           'actions': [], 'data': {}, 'error': False},
+                    'dry': True, 'preview_missing': True}
+    if name == 'run' and callable(getattr(module, 'start', None)):
+        kwargs = runner.start_kwargs(tool, tool.id, values) if values else {}
+        return runner.call(tool, 'start', [], kwargs, dry=False)
+    if name == 'preview':
+        if not callable(getattr(module, 'preview', None)):
+            return {'ok': False, 'error': texts.say('console.tool_has_no_command',
+                                                   id=tool.id, name=name)}
+        return runner.call(tool, 'preview', [], {}, dry=False)
+    if name == 'undo':
+        if not callable(getattr(module, 'run_action', None)):
+            return {'ok': False, 'error': texts.say('console.tool_has_no_command',
+                                                   id=tool.id, name=name)}
+        if dry:
+            return {'ok': False, 'error': 'dry mode does not execute actions',
+                    'result': None}
+        return runner.call(tool, 'run_action', ['undo'],
+                           runner.call_kwargs(tool, tool.id)
+                           if runner.takes_kwargs(tool, 'run_action') else {})
+    if name == 'history':
+        rows = console_lines(tool.id, '', '', 0)['lines']
+        return {'ok': True, 'result': {'text': texts.say('console.tool_result',
+                                                        id=tool.id, name='history',
+                                                        text=f'{len(rows)} lines'),
+                                      'actions': [], 'data': {'lines': len(rows)},
+                                      'error': False}}
+    if name == 'help':
+        cmds = tool_commands.for_tool(tool, Settings.load().language)
+        names = ', '.join(entry['name'] for entry in cmds)
+        return {'ok': True, 'result': {'text': texts.say('console.tool_commands_hint',
+                                                        names=names),
+                                      'actions': [], 'data': {'commands': [e['name'] for e in cmds]},
+                                      'error': False}}
+    if callable(getattr(module, 'ui_event', None)) or callable(getattr(module, 'run_action', None)):
+        return {'ok': True, 'ui': True, 'text': '', 'updates': {}}
+    return {'ok': False, 'error': texts.say('console.tool_has_no_command',
+                                           id=tool.id, name=name)}
+
+
+def console_command(wid: str, name: str, args=None, values=None) -> dict:
+    """One command from a button, the console input or the palette.
+
+    Every path lands here, so a button can never call something the console
+    cannot, and a dangerous command is confirmed by the caller before this
+    runs. In dry mode a run becomes a preview; the result is logged to the
+    tool's console.
+    """
+    from . import tool_commands
+
+    words = [str(word) for word in list(args or [])][:24]
+    data = values if isinstance(values, dict) else {}
+    key = tool_commands.clean_name(name)
+    tool = _find_tool(wid)
+    if tool is None:
+        return {'ok': False, 'text': '', 'error': texts.say('error.unknown_tool', id=wid),
+                'line': None}
+    if not key:
+        return {'ok': False, 'text': '', 'error': texts.say('console.unknown_command', name=name),
+                'line': None}
+    if not _is_enabled(tool):
+        msg = texts.say('error.tool_off')
+        line = _console_append(wid, 'error', msg)
+        return {'ok': False, 'text': msg, 'error': msg, 'line': line}
+    dry = bool(Settings.load().dry_run)
+    out = _command_call(tool, key, words, data, dry)
+    if out.get('ui'):
+        result = tool_ui_event(wid, key, data)
+        text = str(result.get('text') or result.get('error') or '')
+        level = 'info' if result.get('ok') else 'error'
+        if text:
+            result['line'] = _console_append(wid, level, text,
+                                             str(result.get('trace') or ''))
+        return result
+    ok = bool(out.get('ok'))
+    text = runner.describe(out)
+    raw = out.get('result') if isinstance(out.get('result'), dict) else None
+    is_preview = key == 'preview' or (dry and key == 'run')
+    if is_preview and ok and raw is not None and 'files' in raw:
+        preview_out = _preview_pack(raw)
+        line = _console_append(wid, 'ok' if key == 'preview' else 'warn',
+                               text or texts.say('console.done'))
+        result = {'ok': True, 'text': text, 'preview': preview_out, 'line': line}
+        if raw.get('actions'):
+            result['actions'] = raw['actions']
+        if dry and key == 'run':
+            result['dry'] = True
+        return result
+    level = 'ok' if ok else 'error'
+    if dry and key == 'run' and ok:
+        level = 'warn'
+    line = _console_append(wid, level, text, str(out.get('trace') or ''))
+    result = {'ok': ok, 'text': text, 'line': line}
+    if out.get('trace'):
+        result['trace'] = out['trace']
+    if raw is not None:
+        result['data'] = raw.get('data') or {}
+        if raw.get('actions'):
+            result['actions'] = raw['actions']
+    if dry and key == 'run':
+        result['dry'] = True
+    return result
+
+
+def _preview_pack(raw: dict) -> dict:
+    files = []
+    for d in (raw.get('files') or [])[:200]:
+        if not isinstance(d, dict):
+            continue
+        files.append({'name': str(d.get('name', '')),
+                      'target': d.get('target') or '',
+                      'reason': d.get('reason') or '',
+                      'size': d.get('size', 0)})
+    return {'files': files,
+            'checked': _count(raw.get('checked'), len(files)),
+            'moved': _count(raw.get('moved')),
+            'skipped': _count(raw.get('skipped'))}
 
 
 def start_tool(wid: str) -> dict:
@@ -265,6 +478,7 @@ def settings_read() -> dict:
         'theme': cfg.theme,
         'accent': cfg.accent,
         'gui': cfg.gui,
+        'dry_run': bool(cfg.dry_run),
         'version': VERSION,
         'tools': found,
         'own_tools': own,

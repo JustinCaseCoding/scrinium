@@ -106,6 +106,8 @@ class Settings:
 
     gui: str = "modern"
 
+    dry_run: bool = False
+
     tools_enabled: dict = field(default_factory=dict)
 
     own_tools: list = field(default_factory=list)

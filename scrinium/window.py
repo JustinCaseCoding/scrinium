@@ -430,6 +430,27 @@ def bridge_api():
         def settings_catalog_update(self, ident):
             return bridge.update_tool(str(ident))
 
+        def tool_commands(self, wid):
+            return bridge.tool_commands(str(wid))
+
+        def command_palette(self):
+            return bridge.command_palette()
+
+        def dry_run(self, on=None):
+            return bridge.dry_run(None if on is None else bool(on))
+
+        def console_lines(self, wid='', level='', search='', since=0):
+            return bridge.console_lines(str(wid or ''), str(level or ''),
+                                        str(search or ''), int(since or 0))
+
+        def console_clear(self, wid=''):
+            return bridge.console_clear(str(wid or ''))
+
+        def console_command(self, wid, name, args=None, values=None):
+            return bridge.console_command(str(wid or ''), str(name or ''),
+                                          args if isinstance(args, list) else [],
+                                          values if isinstance(values, dict) else {})
+
         def package_details(self, what=None):
             """What a package file or a catalogue entry will install."""
             return bridge.package_details(what if isinstance(what, dict)
