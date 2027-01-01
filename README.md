@@ -10,16 +10,16 @@ tool packages and the update check.
 ## Install (alpha)
 
 ```console
-$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.4.0-alpha.8/install.sh | sh
+$ curl -fsSL https://github.com/JustinCaseCoding/scrinium/releases/download/v0.4.0-alpha.9/install.sh | sh
 $ scrinium window
 ```
 
 The script creates a private environment in `~/.local/share/scrinium`, puts
 one launcher in `~/.local/bin`, needs no sudo and leaves the system python
 alone. Without `--release` it takes the newest release; `--release
-v0.4.0-alpha.8` pins one; `sh install.sh --uninstall` removes it again.
+v0.4.0-alpha.9` pins one; `sh install.sh --uninstall` removes it again.
 
-Windows: `v0.4.0-alpha.8` carries `scrinium_x86_64_portable.exe` (single
+Windows: `v0.4.0-alpha.9` carries `scrinium_x86_64_portable.exe` (single
 window app, no install step) and `scrinium_x86_64_installer.exe` (copies the
 portable exe to `%LOCALAPPDATA%\Programs\Scrinium`, adds a Start menu entry
 and an uninstall entry under HKCU). The installer starts Scrinium when done
