@@ -408,3 +408,14 @@ def test_runner_arity_guard():
     mod = types.SimpleNamespace(undo=lambda run_id: (True, run_id))
     result = runner.call(types.SimpleNamespace(module=mod), "undo", [])
     assert result["ok"] is False
+
+
+def test_window_api_exposes_catalog_update(cfg_home, monkeypatch):
+    from scrinium import bridge, window
+
+    calls = []
+    monkeypatch.setattr(bridge, "update_tool",
+                        lambda ident: calls.append(ident) or {"ok": True})
+    api = window.bridge_api()
+    assert api.settings_catalog_update("demo") == {"ok": True}
+    assert calls == ["demo"]

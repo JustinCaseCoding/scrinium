@@ -228,6 +228,7 @@ TEXTS = {
     "settings.catalog_running": "Loading catalogue …",
     "settings.catalog_source": "Source: {repo}",
     "settings.catalog_update": "Update",
+    "settings.catalog_updated": "{id} updated: {old} -> {new}",
     "settings.dark": "Dark",
     "settings.general": "General",
     "settings.language": "Language",

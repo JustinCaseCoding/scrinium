@@ -267,18 +267,26 @@
 
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'shrink-0 rounded-full px-gutter-md py-gutter-xs border font-label text-label-lg ' + (entry.installed
+      btn.className = 'shrink-0 rounded-full px-gutter-md py-gutter-xs border font-label text-label-lg cursor-pointer ' + (entry.installed && !entry.update
         ? 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
-        : 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary cursor-pointer');
+        : 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary');
       btn.textContent = entry.installed
-        ? (entry.update ? txt('settings.catalog_update')
-                        : txt('settings.catalog_installed'))
+        ? txt('settings.catalog_update')
         : txt('settings.catalog_install');
-      btn.disabled = !!entry.installed && !entry.update;
+      btn.disabled = false;
+      btn.setAttribute('data-updating', '0');
       btn.onclick = function () {
         if (!API || btn.disabled) return;
-        ScriniumPicker.catalog(entry);
-        return API.settings_catalog_read().then(renderCatalog);
+        if (!entry.installed) {
+          ScriniumPicker.catalog(entry);
+          return API.settings_catalog_read().then(renderCatalog);
+        }
+        btn.disabled = true;
+        btn.setAttribute('data-updating', '1');
+        return API.settings_catalog_update(entry.id).then(function (res) {
+          if (res && res.text && note) note.textContent = res.text;
+          return API.settings_catalog_read();
+        }).then(renderCatalog);
       };
       row.appendChild(btn);
       list.appendChild(row);

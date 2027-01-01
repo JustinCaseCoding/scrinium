@@ -311,3 +311,46 @@ def test_find_by_id_by_repo_and_by_full_repo():
         assert catalog.find(rows, token)["id"] == "scr_demo"
     assert catalog.find(rows, "nope") is None
     assert catalog.find(rows, "") is None
+
+
+def test_update_tool_reports_old_and_new_version(monkeypatch, tmp_path):
+    serve(monkeypatch, pages_for([ENTRY], asset_bytes=tool_bytes(tmp_path)))
+    monkeypatch.setattr(settings, "config_dir", lambda: str(tmp_path / "config"))
+    assert bridge.catalog_install("demo")["ok"] is True
+
+    newer = dict(ENTRY, version="2.0.0")
+    serve(monkeypatch, pages_for([newer],
+                                 asset_bytes=tool_bytes(tmp_path, "new", "2.0.0")))
+    result = bridge.update_tool("demo")
+
+    assert result["ok"] is True, result
+    assert (result["old"], result["new"]) == ("1.0.0", "2.0.0")
+    assert "1.0.0 -> 2.0.0" in result["text"]
+
+
+def test_catalog_read_uses_the_online_copy_first(monkeypatch, tmp_path):
+    serve(monkeypatch, pages_for([ENTRY]))
+    monkeypatch.setattr(settings, "config_dir", lambda: str(tmp_path / "config"))
+    cache = tmp_path / "config" / "cache"
+    cache.mkdir(parents=True)
+    (cache / "catalog.json").write_text(json.dumps(
+        {"tools": [dict(ENTRY, version="0.9.0")]}), encoding="utf-8")
+
+    data = bridge.catalog_read()
+
+    assert data["ok"] is True and data["message"] == "online"
+    assert data["entries"][0]["version"] == "1.0.0"
+
+
+def test_catalog_read_falls_back_to_the_disk_copy(monkeypatch, tmp_path):
+    serve(monkeypatch, {})
+    monkeypatch.setattr(settings, "config_dir", lambda: str(tmp_path / "config"))
+    cache = tmp_path / "config" / "cache"
+    cache.mkdir(parents=True)
+    (cache / "catalog.json").write_text(json.dumps({"tools": [ENTRY]}),
+                                        encoding="utf-8")
+
+    data = bridge.catalog_read()
+
+    assert data["ok"] is True and data["message"] == "cache"
+    assert data["entries"][0]["id"] == "demo"

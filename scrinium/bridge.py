@@ -719,10 +719,26 @@ def _pkg(result: dict) -> dict:
     return dict(result)
 
 
-def catalog_read() -> dict:
+def _catalog_source() -> tuple[bool, str, list[dict]]:
+    """The catalogue online first, else the copy kept on disk."""
     from . import catalog
+    from .commands.shared import _catalog_rows
 
-    ok, message, rows = catalog.load()
+    ok, message, rows = _catalog_rows()
+    if not ok:
+        return False, message, []
+    return True, message, rows
+
+
+def _version_of(ident: str) -> str:
+    for tool in _read_state()['tools']:
+        if tool.get('id') == ident:
+            return str(tool.get('version') or '')
+    return ""
+
+
+def catalog_read() -> dict:
+    ok, message, rows = _catalog_source()
     return {'ok': ok, 'message': message, 'entries': _mark_installed(rows)}
 
 
@@ -745,7 +761,7 @@ def catalog_install(ident: str, confirm: bool = False) -> dict:
 
     from . import catalog
 
-    ok, message, rows = catalog.load()
+    ok, message, rows = _catalog_source()
     if not ok:
         return {'ok': False, 'message': message, 'entries': []}
 
@@ -765,6 +781,19 @@ def catalog_install(ident: str, confirm: bool = False) -> dict:
         shutil.rmtree(folder, ignore_errors=True)
 
     result['entries'] = _mark_installed(rows)
+    return result
+
+
+def update_tool(ident: str) -> dict:
+    """Updates one installed tool to the catalogue version and names old -> new."""
+    old = _version_of(ident)
+    result = catalog_install(ident, confirm=True)
+    result['id'] = ident
+    result['old'] = old
+    if result.get('ok'):
+        result['new'] = str(result.get('version') or '')
+        result['text'] = texts.say('settings.catalog_updated', id=ident,
+                                   old=old or '?', new=result['new'] or '?')
     return result
 
 

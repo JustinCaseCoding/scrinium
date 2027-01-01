@@ -427,6 +427,9 @@ def bridge_api():
         def settings_catalog_install(self, ident, confirm=False):
             return bridge.catalog_install(str(ident), bool(confirm))
 
+        def settings_catalog_update(self, ident):
+            return bridge.update_tool(str(ident))
+
         def package_details(self, what=None):
             """What a package file or a catalogue entry will install."""
             return bridge.package_details(what if isinstance(what, dict)

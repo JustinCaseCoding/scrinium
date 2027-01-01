@@ -126,3 +126,11 @@ def test_a_dark_theme_from_state_paints_dark(script):
 @pytest.mark.parametrize("script", SCRIPTS)
 def test_system_theme_follows_the_operating_system(script):
     assert run_case("theme_system_follows_the_os", script)["dark"] is True
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_installed_catalogue_rows_keep_an_enabled_update_action(script):
+    out = run_case("catalogue_installed_rows_keep_an_update_action", script)
+    assert [row["text"] for row in out["before"]] == ["Update", "Update", "Install"]
+    assert all(row["disabled"] is False for row in out["before"]), out
+    assert out["calls"] == ["update:alpha"]

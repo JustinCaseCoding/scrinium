@@ -285,6 +285,34 @@ function runButtonState(h) {
 }
 
 const cases = {
+  async catalogue_installed_rows_keep_an_update_action() {
+    const entries = [
+      { id: 'alpha', name: 'Alpha', version: '2.0.0', repo: 'o/alpha', installed: true, update: true },
+      { id: 'beta', name: 'Beta', version: '1.0.0', repo: 'o/beta', installed: true, update: false },
+      { id: 'gamma', name: 'Gamma', version: '1.0.0', repo: 'o/gamma', installed: false, update: false }
+    ];
+    let clicks = [];
+    const h = boot({
+      api: {
+        settings_catalog_read: function () { return Promise.resolve({ ok: true, entries: entries }); },
+        settings_catalog_update: function (id) { clicks.push('update:' + id); return Promise.resolve({ ok: true, text: 'done' }); }
+      },
+      texts: { 'settings.catalog_update': 'Update', 'settings.catalog_install': 'Install',
+        'settings.catalog_hint': 'Hint', 'settings.catalog_source': 'Source: {repo}',
+        'settings.catalog_installed': 'installed' }
+    });
+    await settle();
+    h.doc.getElementById('sidebarCatalogueBtn').click();
+    await settle(30);
+    const list = h.doc.getElementById('catalogueList');
+    const buttons = list.querySelectorAll('button');
+    const before = buttons.map(function (b) { return { text: b.textContent, disabled: !!b.disabled }; });
+    buttons[0].click();
+    await settle(30);
+    const after = list.querySelectorAll('button').map(function (b) { return { text: b.textContent, disabled: !!b.disabled }; });
+    return { before: before, after: after, calls: clicks };
+  },
+
   async double_click_starts_once() {
     const h = boot({});
     await settle();

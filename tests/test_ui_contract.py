@@ -715,3 +715,15 @@ def test_the_theme_comes_from_the_settings_state():
     assert "DATA.theme" in settings_js, "settings.js ignores the theme of settings_read"
     assert "settings_set_theme" in settings_js, (
         "settings.js stores the chosen theme only in localStorage")
+
+
+def test_the_catalogue_update_api_is_exposed_to_both_pages():
+    code = read("scrinium", "window.py")
+    assert "def settings_catalog_update(self, ident):" in code
+    assert "bridge.update_tool(str(ident))" in code
+    for page in ("window.js", "modern_ui/window.js", "settings.js"):
+        script = read("scrinium", *page.split("/"))
+        assert "settings_catalog_update(" in script, (
+            f"{page} never offers the update action")
+        assert "btn.disabled = false" in script, (
+            f"{page} still greys out installed catalogue rows")
