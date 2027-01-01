@@ -355,6 +355,12 @@ def bridge_api():
         def settings_set_accent(self, accent):
             return bridge.settings_set_accent(str(accent or ''))
 
+        def update_check(self):
+            return bridge.update_check(True)
+
+        def update_install(self):
+            return bridge.update_install()
+
         def settings_add_tool(self, path):
             return bridge.settings_tool_add(path)
 

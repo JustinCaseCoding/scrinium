@@ -70,6 +70,24 @@ def test_bridge_gui_roundtrip_and_window_paths(cfg_home):
     assert state["settings"]["gui"] == "modern"
 
 
+def test_bridge_update_check_and_install(cfg_home, monkeypatch):
+    from scrinium import bridge, updater
+
+    info = {"available": True, "current": "1.0", "version": "v1.1", "error": ""}
+    monkeypatch.setattr(updater, "check_for_update", lambda *a, **k: dict(info))
+    monkeypatch.setattr(updater, "source_root", lambda: "")
+    check = bridge.update_check()
+    assert check["ok"] is True and check["available"] is True
+    assert "1.1" in check["message"]
+    install = bridge.update_install()
+    assert install["status"] == "no_source"
+    monkeypatch.setattr(updater, "source_root", lambda: "/tmp/repo")
+    monkeypatch.setattr(updater, "pull_source", lambda root: (True, "Fast-forward"))
+    install = bridge.update_install()
+    assert install["ok"] is True and install["status"] == "pulled"
+    assert install["restart"] is True
+
+
 def test_settings_show(cfg_home, capsys):
     assert main(["settings"]) == 0
     assert "language" in capsys.readouterr().out

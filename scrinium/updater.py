@@ -20,6 +20,26 @@ TIMEOUT = 8
 UA = f"{APP_NAME}-updater"
 
 
+def source_root() -> str:
+    """The git checkout the running package lives in, empty when there is none."""
+    import scrinium
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(scrinium.__file__)))
+    return root if os.path.isdir(os.path.join(root, ".git")) else ""
+
+
+def pull_source(root: str) -> tuple[bool, str]:
+    import subprocess
+
+    try:
+        proc = subprocess.run(["git", "-C", root, "pull", "--ff-only"],
+                              capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, str(exc)
+    text = (proc.stdout or proc.stderr or "").strip().splitlines()
+    return proc.returncode == 0, text[-1] if text else f"git exited {proc.returncode}"
+
+
 def parse_version(text: str) -> tuple:
     raw = str(text or "").strip().lstrip("vV")
     m = re.match(r"^(\d+(?:\.\d+)*)", raw)

@@ -8,7 +8,7 @@ import sys
 
 from . import core, i18n, texts
 from . import tool_ui as ui_contract
-from .settings import Settings, tools_dir
+from .settings import Settings, config_dir, tools_dir
 
 STATE = {'tools': [], 'settings': {}, 'running': None, 'result': None}
 _WINDOW = None
@@ -216,6 +216,46 @@ def settings_set_gui(gui: str) -> dict:
     cfg.gui = value if value in GUI_MODES else 'modern'
     cfg.save()
     return _read_state()
+
+
+def update_check(force: bool = True) -> dict:
+    from . import updater
+
+    cfg = Settings.load()
+    info = dict(updater.check_for_update(config_dir(), force=bool(force)))
+    info['ok'] = not bool(info.get('error'))
+    info['message'] = updater.describe(info, cfg.language)
+    return info
+
+
+def update_install() -> dict:
+    from . import updater
+
+    cfg = Settings.load()
+    info = dict(updater.check_for_update(config_dir(), force=True))
+    lang = cfg.language
+    result = {'ok': False, 'status': 'error', 'restart': False,
+              'message': updater.describe(info, lang), 'info': info}
+    if info.get('error'):
+        return result
+    if not info.get('available'):
+        result.update(ok=True, status='current')
+        return result
+    root = updater.source_root()
+    if root:
+        ok, line = updater.pull_source(root)
+        result.update(ok=ok, status='pulled' if ok else 'pull_failed',
+                      restart=ok, message=line)
+        return result
+    if os.name == 'nt':
+        applied = updater.apply_update(info, config_dir())
+        ok = bool(applied.get('ok'))
+        result.update(ok=ok, status='installed' if ok else 'install_failed',
+                      restart=ok, path=applied.get('path', ''),
+                      message=applied.get('error') or applied.get('path') or '')
+        return result
+    result.update(status='no_source', message=texts.say('update.no_source'), info=info)
+    return result
 
 
 def settings_set_theme(theme: str) -> dict:

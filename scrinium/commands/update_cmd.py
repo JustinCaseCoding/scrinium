@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 
 from .. import i18n, updater
 from .. import settings as settings_mod
@@ -13,11 +12,7 @@ from .output import err_out, out
 
 
 def _source_root() -> str:
-    """the git checkout the running package lives in, empty when there is none"""
-    import scrinium
-
-    root = os.path.dirname(os.path.dirname(os.path.abspath(scrinium.__file__)))
-    return root if os.path.isdir(os.path.join(root, ".git")) else ""
+    return updater.source_root()
 
 
 def _show(info: dict, as_json: bool) -> None:
@@ -32,13 +27,7 @@ def _show(info: dict, as_json: bool) -> None:
 
 
 def _pull(root: str) -> tuple[bool, str]:
-    try:
-        proc = subprocess.run(["git", "-C", root, "pull", "--ff-only"],
-                              capture_output=True, text=True, timeout=120)
-    except (OSError, subprocess.SubprocessError) as exc:
-        return False, str(exc)
-    text = (proc.stdout or proc.stderr or "").strip().splitlines()
-    return proc.returncode == 0, text[-1] if text else f"git exited {proc.returncode}"
+    return updater.pull_source(root)
 
 
 def update_main(argv: list[str]) -> int:
