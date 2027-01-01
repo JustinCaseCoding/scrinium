@@ -118,7 +118,13 @@ const TEXTS = {
   'picker.title': 'T', 'picker.hint': 'H', 'picker.up': 'U', 'picker.home': 'HM',
   'picker.cancel': 'C', 'picker.install': 'I', 'picker.empty': 'E', 'picker.open_hint': 'O',
   'picker.installing': 'W', 'picker.pick_first': 'P', 'settings.add_tool': 'A',
-  'settings.catalog_installed': 'D'
+  'settings.catalog_installed': 'D',
+  'confirm.install_title': 'Q', 'confirm.install_text': 'X',
+  'confirm.install_warning': 'WARN', 'confirm.name': 'N', 'confirm.version': 'V',
+  'confirm.author': 'AU', 'confirm.id': 'ID', 'confirm.source': 'S',
+  'confirm.checksum': 'CS', 'confirm.pinned': 'P', 'confirm.unknown': '?',
+  'confirm.install': 'GO', 'confirm.replace_title': 'RQ', 'confirm.replace_text': 'R',
+  'confirm.replace': 'RG', 'confirm.cancel': 'CN'
 };
 
 function settle(ms) { return new Promise(function (r) { setTimeout(r, ms || 30); }); }
@@ -157,6 +163,37 @@ function menuFlow(doc, root, win, out) {
   return out;
 }
 
+function catalogFlow(picker, doc, root, win, calls, out) {
+  // The catalogue path: ScriniumPicker.configure() supplies api/txt, then
+  // catalog(entry) shows the confirm dialog and sends only after the click.
+  const api = {
+    settings_catalog_install: function (id, confirm) {
+      calls.push('catalog:' + id + (confirm ? ':confirmed' : ''));
+      return Promise.resolve({ ok: true });
+    }
+  };
+  picker.configure({ api: api, txt: function (k) { return TEXTS[k] || k; } });
+  const entry = { id: 'demo', name: 'Demo', version: '1.0.0',
+                  author: 'Someone', repo: 'owner/toolrepo', update: true,
+                  sha256: '0'.repeat(64), tag: 'v1.2.0' };
+  picker.catalog(entry);
+  const confirm = doc.getElementById('confirmOverlay');
+  out.catalogConfirmShown = !!(confirm && confirm.classList.contains('open'));
+  out.catalogTitle = doc.getElementById('confirmTitle').textContent;
+  out.catalogWarning = confirm ? confirm.querySelector('.confirm-warning').textContent : '';
+  out.catalogRows = confirm
+    ? confirm.querySelectorAll('dt').map(function (dt) { return dt.textContent; }).join(',')
+    : '';
+  out.catalogInstallBeforeConfirm = calls.indexOf('catalog:demo') >= 0;
+  const goBtn = doc.getElementById('confirmGoBtn');
+  goBtn.click();
+  return settle().then(function () {
+    out.catalogClosed = !confirm.classList.contains('open');
+    out.catalogCalls = calls.join(',');
+    return menuFlow(doc, root, win, out);
+  });
+}
+
 function run() {
   const { doc, root } = createDocument();
   const code = fs.readFileSync(path.resolve(__dirname, '..', 'scrinium', 'picker.js'), 'utf8');
@@ -178,7 +215,22 @@ function run() {
         { name: 'sub', dir: true, path: 'root/dir', size: 0 }
       ] });
     },
-    install_package: function (p) { calls.push('install'); return Promise.resolve({ ok: true }); }
+    package_details: function (what) {
+      calls.push('details');
+      return Promise.resolve({
+        ok: true, message: 'ok', name: 'Demo', version: '1.0.0',
+        author: 'Someone', id: 'demo', source: what && what.file ? what.file : 'owner/toolrepo',
+        warn: true, replace: false, checksum: '', tag: ''
+      });
+    },
+    install_package: function (p, confirm) {
+      calls.push(confirm ? 'install:confirmed' : 'install');
+      return Promise.resolve({ ok: true });
+    },
+    settings_catalog_install: function (id, confirm) {
+      calls.push('catalog:' + id + (confirm ? ':confirmed' : ''));
+      return Promise.resolve({ ok: true });
+    }
   };
   const opener = doc.createElement('button');
   root.appendChild(opener);
@@ -208,11 +260,30 @@ function run() {
       out.installEnabled = !root.querySelector('button.picker-go').disabled;
       root.querySelector('button.picker-go').click();
       return settle().then(function () {
-        out.closed = !dialog.open;
-        out.focusBack = doc.activeElement === opener;
-        out.done = done;
-        out.calls = calls.join(',');
-        return menuFlow(doc, root, win, out);
+        const confirm = doc.getElementById('confirmOverlay');
+        out.confirmTag = confirm && confirm.tagName;
+        out.confirmModal = !!(confirm && confirm.open);
+        out.confirmRole = confirm && confirm.getAttribute('role');
+        out.confirmTitle = doc.getElementById('confirmTitle').textContent;
+        out.confirmWarning = confirm ? confirm.querySelector('.confirm-warning').textContent : '';
+        out.confirmRows = confirm
+          ? confirm.querySelectorAll('dt').map(function (dt) { return dt.textContent; }).join(',')
+          : '';
+        out.confirmValue = confirm
+          ? confirm.querySelectorAll('dd')[0].textContent
+          : '';
+        out.installBeforeConfirm = calls.indexOf('install') >= 0;
+        const goBtn = doc.getElementById('confirmGoBtn');
+        out.cancelFocused = doc.activeElement === doc.getElementById('confirmCancelBtn');
+        goBtn.click();
+        return settle().then(function () {
+          out.closed = !dialog.open;
+          out.confirmClosed = !confirm.classList.contains('open');
+          out.focusBack = doc.activeElement === opener;
+          out.done = done;
+          out.calls = calls.join(',');
+          return catalogFlow(picker, doc, root, win, calls, out);
+        });
       });
     });
   });

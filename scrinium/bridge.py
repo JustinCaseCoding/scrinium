@@ -549,8 +549,41 @@ def _details(ok: bool, message: str, name: str = '', version: str = '',
     return out
 
 
-def package_details(path: str) -> dict:
-    """Name, version, author, id and source of a .tool file, read but not unpacked."""
+def catalog_details(entry: dict) -> dict:
+    """Name, version, author, id and repo of a catalogue row, before downloading."""
+    from . import catalog
+
+    ident = str(entry.get('id') or '')
+    row = entry if entry.get('repo') else None
+    if row is None:
+        ok, _message, rows = catalog.load()
+        if ok:
+            row = catalog.find(rows, ident)
+    if row is None:
+        return _details(False, 'unknown_tool', ident=ident)
+    return _details(True, 'ok',
+                    name=str(row.get('name') or ident),
+                    version=str(row.get('version') or ''),
+                    author=str(row.get('author') or ''),
+                    ident=ident, source=str(row.get('repo') or ''),
+                    warn=True,
+                    checksum=str(row.get('sha256') or ''),
+                    tag=str(row.get('tag') or ''),
+                    replace=package_installed(ident))
+
+
+def package_details(what) -> dict:
+    """Details for a .tool file, or for a catalogue entry by id."""
+    if isinstance(what, dict):
+        path = str(what.get('file') or '')
+        if path:
+            return file_details(path)
+        return catalog_details(what)
+    return file_details(str(what or ''))
+
+
+def file_details(path: str) -> dict:
+    """Name, version, author, id and source of a .tool file, not unpacked."""
     from . import package
 
     ok, message, manifest = package.check(path)
@@ -564,20 +597,6 @@ def package_details(path: str) -> dict:
                     ident=ident, source=os.path.abspath(path),
                     warn=True,
                     replace=package.installed(tools_dir(), ident))
-
-
-def catalog_details(entry: dict) -> dict:
-    """Name, version, author, id and repo of a catalogue row, before downloading."""
-    ident = str(entry.get('id') or '')
-    return _details(True, 'ok',
-                    name=str(entry.get('name') or ident),
-                    version=str(entry.get('version') or ''),
-                    author=str(entry.get('author') or ''),
-                    ident=ident, source=str(entry.get('repo') or ''),
-                    warn=True,
-                    checksum=str(entry.get('sha256') or ''),
-                    tag=str(entry.get('tag') or ''),
-                    replace=package_installed(ident))
 
 
 def package_installed(ident: str) -> bool:

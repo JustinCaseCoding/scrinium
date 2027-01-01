@@ -549,10 +549,21 @@ def test_the_picker_global_is_the_one_the_pages_call():
             assert name in exported, f"{page} calls {name}, picker.js exports {exported}"
 
 
+def test_the_picker_catalog_confirm_is_used_by_every_page():
+    """The catalog button must ask for the install, never install silently."""
+    for page in ("window.html", "settings.html", "modern_ui/window.html"):
+        script = js_part(page)
+        assert "ScriniumPicker.catalog(" in script, f"{page} installs from the catalogue without asking"
+        assert "ScriniumPicker.configure(" in script, f"{page} never tells the picker which api to use"
+        assert "settings_catalog_install(entry.id)" not in script, (
+            f"{page} calls the install api directly instead of the confirm dialog")
+
+
 def test_the_picker_asks_for_texts_that_exist():
     import ast
     js = open(os.path.join(ROOT, "scrinium", "picker.js"), encoding="utf-8").read()
     used = set(re.findall(r"txt\(['\"]([\w.]+)['\"]\)", js))
+    used |= set(re.findall(r"txt\((?:replace \? )?['\"]([\w.]+)['\"]", js))
     assert used
     for code in ("en", "de"):
         path = os.path.join(ROOT, "scrinium", "language", code + ".py")

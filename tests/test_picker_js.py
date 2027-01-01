@@ -48,11 +48,35 @@ def test_entries_use_svg_glyphs_and_mark_the_selected_file(picker):
     assert picker["installEnabled"] is True
 
 
+def test_installing_asks_before_any_code_is_unpacked(picker):
+    """The confirm dialog comes first; install only runs after it."""
+    assert picker["confirmTag"] == "DIALOG"
+    assert picker["confirmModal"] is True
+    assert picker["confirmRole"] == "dialog"
+    assert picker["confirmTitle"] == "Q"
+    assert "WARN" in picker["confirmWarning"]
+    assert picker["confirmRows"] == "N,V,AU,ID,S"
+    assert picker["confirmValue"] == "Demo"
+    assert picker["installBeforeConfirm"] is False
+    assert picker["cancelFocused"] is True
+
+
 def test_installing_closes_the_dialog_and_returns_focus(picker):
     assert picker["closed"] is True
+    assert picker["confirmClosed"] is True
     assert picker["focusBack"] is True
     assert picker["done"] == 1
-    assert picker["calls"] == "browse,browse,install"
+    assert picker["calls"] == "browse,browse,details,install:confirmed"
+
+
+def test_a_catalogue_row_shows_details_before_it_installs(picker):
+    assert picker["catalogConfirmShown"] is True
+    assert picker["catalogTitle"] == "Q"
+    assert "WARN" in picker["catalogWarning"]
+    assert picker["catalogRows"] == "N,V,AU,ID,S,CS,P"
+    assert picker["catalogInstallBeforeConfirm"] is False
+    assert picker["catalogClosed"] is True
+    assert picker["catalogCalls"].endswith("catalog:demo:confirmed")
 
 
 def test_the_menu_has_roles_and_marks_the_current_choice(picker):

@@ -266,17 +266,15 @@
       btn.className = 'shrink-0 rounded-full px-gutter-md py-gutter-xs border font-label text-label-lg ' + (entry.installed
         ? 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
         : 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary cursor-pointer');
-      btn.textContent = entry.installed ? txt('settings.catalog_installed') : txt('settings.catalog_install');
-      btn.disabled = !!entry.installed;
+      btn.textContent = entry.installed
+        ? (entry.update ? txt('settings.catalog_update')
+                        : txt('settings.catalog_installed'))
+        : txt('settings.catalog_install');
+      btn.disabled = !!entry.installed && !entry.update;
       btn.onclick = function () {
         if (!API || btn.disabled) return;
-        btn.disabled = true;
-        btn.textContent = txt('settings.catalog_running');
-        API.settings_catalog_install(entry.id).then(function (res) {
-          if (res && res.message && !res.ok) window.alert(pkgMessage(res.message));
-          renderCatalog(res);
-          load();
-        });
+        ScriniumPicker.catalog(entry);
+        return API.settings_catalog_read().then(renderCatalog);
       };
       row.appendChild(btn);
       list.appendChild(row);
@@ -362,6 +360,12 @@
       if (catBtn) catBtn.onclick = function () {
         var note = document.getElementById('settingsCatalogNote');
         if (note) note.textContent = txt('settings.catalog_running');
+        ScriniumPicker.configure({
+          api: api,
+          txt: txt,
+          pkgText: pkgMessage,
+          done: function () { load(); }
+        });
         api.settings_catalog_read().then(renderCatalog);
       };
       load();

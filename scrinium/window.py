@@ -392,11 +392,10 @@ def bridge_api():
         def settings_catalog_install(self, ident, confirm=False):
             return bridge.catalog_install(str(ident), bool(confirm))
 
-        def package_details(self, path=None):
-            """What a package or a catalogue entry will install, for the warning."""
-            if isinstance(path, dict):
-                return bridge.catalog_details(path)
-            return bridge.package_details(str(path or ''))
+        def package_details(self, what=None):
+            """What a package file or a catalogue entry will install."""
+            return bridge.package_details(what if isinstance(what, dict)
+                                          else str(what or ''))
 
         def close_settings(self):
             return bridge.close_settings_window()
