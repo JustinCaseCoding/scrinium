@@ -178,3 +178,71 @@ def test_install_accepts_the_tool_suffix(tmp_path):
     result = package.install(source, str(target))
     assert result["ok"] is True, result["message"]
     assert result["id"] == "beispiel"
+
+
+PLAIN_TOOL = '''
+def start():
+    return {"text": "hallo", "actions": [], "data": {}}
+'''
+
+INDIRECT_TOOL = '''
+def run_me():
+    return {"text": "hallo", "actions": [], "data": {}}
+
+start = run_me
+'''
+
+
+def test_package_without_name_is_installed(tmp_path, monkeypatch):
+    """The manifest carries the name; __init__.py does not need NAME."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    from scrinium import settings as settings_mod
+
+    source = build(tmp_path, {
+        "tool.json": json.dumps(MANIFEST),
+        "__init__.py": PLAIN_TOOL,
+    }, name="no_name.tool")
+    result = package.install(source, settings_mod.tools_dir())
+    assert result["ok"] is True, result["message"]
+    assert result["id"] == "beispiel"
+
+    message = settings_mod.Settings().tool_add(result["path"])
+    assert message == "ok"
+
+
+def test_start_assigned_to_another_function_is_accepted(tmp_path, monkeypatch):
+    """`start = other_function` is a start too (review 2.3)."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    from scrinium import settings as settings_mod
+
+    source = build(tmp_path, {
+        "tool.json": json.dumps(MANIFEST),
+        "__init__.py": INDIRECT_TOOL,
+    }, name="indirect.tool")
+    result = package.install(source, settings_mod.tools_dir())
+    assert result["ok"] is True, result["message"]
+
+    message = settings_mod.Settings().tool_add(result["path"])
+    assert message == "ok"
+
+
+def test_failed_registration_removes_the_unpacked_folder(tmp_path, monkeypatch):
+    """A package the host refuses leaves nothing behind to be loaded."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    from scrinium import bridge, settings as settings_mod
+
+    broken = build(tmp_path, {
+        "tool.json": json.dumps(MANIFEST),
+        "__init__.py": "print('no start')\n",
+    }, name="broken.tool")
+    result = bridge.install_tool_package(broken)
+    assert result["ok"] is False
+    assert result["message"] == "no_tool"
+
+    folder = os.path.join(settings_mod.tools_dir(), "beispiel")
+    assert not os.path.isdir(folder)
+    assert settings_mod.Settings.load().own_tools == []
+
+    from scrinium import core
+    assert [tool.id for tool in core.find_tools()] == []
+

@@ -1,9 +1,9 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import os
-import re
 import tempfile
 from dataclasses import asdict, dataclass, field
 
@@ -37,6 +37,24 @@ def tools_dir() -> str:
     folder = os.path.join(config_dir(), "tools")
     os.makedirs(folder, exist_ok=True)
     return folder
+
+
+def _starts_a_tool(source: str) -> bool:
+    """True when ``source`` binds a callable to ``start``, by def or alias."""
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError):
+        return False
+
+    def _bound(node: ast.AST) -> bool:
+        if isinstance(node, ast.FunctionDef) and node.name == "start":
+            return True
+        if isinstance(node, ast.Assign):
+            return any(isinstance(t, ast.Name) and t.id == "start"
+                       for t in node.targets)
+        return False
+
+    return any(_bound(node) for node in tree.body)
 
 
 @dataclass
@@ -81,9 +99,7 @@ class Settings:
         except OSError:
             return "unreadable"
 
-        if not re.search(r"^\s*def\s+start\s*\(", source, re.M):
-            return "no_tool"
-        if not re.search(r"^\s*NAME\s*=", source, re.M):
+        if not _starts_a_tool(source):
             return "no_tool"
 
         for entry in self.own_tools:

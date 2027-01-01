@@ -279,6 +279,10 @@ def _install_file(cfg, path: str, as_json: bool, origin: str) -> int:
     cfg = settings_mod.Settings.load()
     listed = cfg.tool_add(result.get("path") or "")
     if listed not in ("ok", "already_installed"):
+        folder = result.get("path") or ""
+        if folder and os.path.dirname(os.path.abspath(folder)) == \
+                os.path.abspath(_tools_base()):
+            shutil.rmtree(folder, ignore_errors=True)
         err_out(listed)
         return 1
     if listed == "ok":

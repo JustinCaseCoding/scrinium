@@ -503,7 +503,10 @@ def install_tool_package(path: str) -> dict:
     cfg = Settings.load()
     where = result.get('path') or ''
     message = cfg.tool_add(where)
+    base = os.path.abspath(tools_dir())
     if message not in ('ok', 'already_installed'):
+        if where and os.path.dirname(os.path.abspath(where)) == base:
+            shutil.rmtree(where, ignore_errors=True)
         return {'ok': False, 'message': message, 'path': where}
     cfg.save()
     core.reload_tools()
