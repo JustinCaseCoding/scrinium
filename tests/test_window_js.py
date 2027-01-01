@@ -49,8 +49,16 @@ def test_busy_state_survives_a_rerender(script):
     assert out["during"]["ariaBusy"] == "true"
     assert out["during"]["title"] == "Running …"
     assert out["sidebarDisabled"] is True
-    assert out["sidebarBusy"] == "true"
     assert out["after"]["disabled"] is False
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_the_sidebar_has_no_play_shortcut(script):
+    """Issue #65: a tool card only selects; the right pane starts the run."""
+    out = run_case("sidebar_card_only_selects", script)
+    assert out["starts"] == []
+    assert out["selected"] == "Beta"
+    assert out["cardButtons"] == 4
 
 
 @pytest.mark.parametrize("script", SCRIPTS)

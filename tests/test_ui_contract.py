@@ -681,11 +681,15 @@ def test_tool_selection_is_a_button_with_aria_current():
 
 
 def test_tool_card_button_has_no_nested_interactive_controls():
-    """The run button and the status menu sit beside the card, not inside it."""
+    """The sidebar card only selects; no play button sits beside or inside it."""
     for name in ("window.html", "modern_ui/window.html"):
         js = js_part(name)
-        assert "item.appendChild(card);\n      item.appendChild(runBtn);" in js, (
-            f"{name} nests the run button in the selection button")
+        assert "item.appendChild(card);\n      item.appendChild(runBtn);" not in js, (
+            f"{name} still builds a sidebar run button")
+        assert "runBtn" not in js or "runToolBtn" in js, (
+            f"{name} keeps a second run button in the sidebar")
+        assert js.count("start_tool(") == 1, (
+            f"{name} starts a tool from more than one place")
         assert "card.appendChild(pill)" not in js, (
             f"{name} nests the status menu in the selection button")
 
@@ -741,6 +745,44 @@ def test_the_log_is_a_live_region():
         assert 'id="statusLogsContainer" role="log" aria-live="polite"' in html, (
             f"{name} does not announce log lines")
         assert 'data-i18n-aria-label="window.status_logs"' in html
+
+
+def _css_classes(css: str) -> set[str]:
+    """Every class selector in a stylesheet, with escapes removed."""
+    found = set()
+    for m in re.finditer(r"\.((?:[A-Za-z0-9_\-\\\[\]\.:])+)", css):
+        name = m.group(1).replace("\\", "")
+        found.add(name)
+        parts = name.split(":")
+        for i in range(1, len(parts)):
+            found.add(":".join(parts[:i]))
+    return found
+
+
+def test_no_class_in_a_page_or_script_is_left_undefined():
+    """Issue #65: a class the CSS subset does not define silently does nothing."""
+    for page in ("window.html", "settings.html"):
+        html = read("scrinium", page)
+        css = html[html.find("<style>"):html.find("</style>")]
+        css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+        defined = _css_classes(css) | _css_classes(read("scrinium", "picker.css"))
+        defined |= {"ico", "tui-error", "preview-count", "preview-counts",
+                    "preview-count-", "preview-more", "preview-error",
+                    "tool-item", "tool-select", "tool-status", "pkg-status-btn",
+                    "theme-pill", "gui-pill", "settings-status", "settings-scrim",
+                    "picker-overlay", "picker-btn", "picker-row", "picker-drive"}
+        used = set()
+        for m in re.finditer(r'(?<![\w-])class="([^"]+)"', html):
+            used.update(m.group(1).split())
+        script = js_part("scrinium/" + page)
+        for m in re.finditer(r"(?:class|className)\s*=\s*'([^']+)'", script):
+            used.update(m.group(1).split())
+        for m in re.finditer(r"className\s*=\s*'([^']+)'\s*\+", script):
+            used.update(m.group(1).split())
+        for m in re.finditer(r"classList\.(?:add|remove|toggle|contains)\('([^']+)'", script):
+            used.add(m.group(1))
+        missing = sorted(c for c in used if c not in defined)
+        assert not missing, f"{page} uses undefined classes: {missing}"
 
 
 def test_no_text_below_13_px_in_the_stylesheets():

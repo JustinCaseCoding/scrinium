@@ -334,6 +334,22 @@ html.dark select option {
 .pkg-uninstall-btn:hover::after { opacity: 0.08; }
 
 
+/* utilities the precompiled sheet never defined */
+.whitespace-nowrap { white-space: nowrap; }
+.text-label-sm { font-size: 13px; line-height: 18px; letter-spacing: 0.4px; font-weight: 500; }
+.selection\:bg-light-primary-container::selection { background-color: #D5E3FF; }
+html.dark .dark\:selection\:bg-dark-primary-container::selection { background-color: #2A4870; }
+.focus-visible\:outline:focus-visible { outline-style: solid; }
+.focus-visible\:outline-2:focus-visible { outline-width: 2px; }
+.focus-visible\:outline-light-primary:focus-visible { outline-color: #44608A; }
+.focus-visible\:outline-offset-2:focus-visible { outline-offset: 2px; }
+html.dark .dark\:focus-visible\:outline-dark-primary:focus-visible { outline-color: #A8C7FA; }
+.disabled\:opacity-40:disabled { opacity: 0.4; }
+.disabled\:cursor-not-allowed:disabled { cursor: not-allowed; }
+.hover\:opacity-90:hover { opacity: 0.9; }
+.hover\:bg-light-surface-container-highest:hover { background-color: #E5E1EB; }
+html.dark .dark\:hover\:bg-dark-surface-container-highest:hover { background-color: #36343B; }
+
 /* extra utilities the stylesheet lacks - the menu was invisible */
 .fixed { position: fixed; }
 .relative { position: relative; }
