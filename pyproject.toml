@@ -21,4 +21,5 @@ packages = ["scrinium", "scrinium.commands"]
 version = { attr = "scrinium.VERSION" }
 
 [tool.setuptools.package-data]
-scrinium = ["*.html", "*.js", "*.css", "*.png", "language/*.py"]
+scrinium = ["*.html", "*.js", "*.css", "*.png", "language/*.py",
+            "modern_ui/*.html", "modern_ui/*.js", "modern_ui/*.css", "modern_ui/*.png"]

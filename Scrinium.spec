@@ -48,6 +48,14 @@ html_datas = [
     if os.path.isfile(os.path.join(PROJECT, "scrinium", name))
 ]
 
+modern_ui_files = ("window.html", "theme.js", "scrinium.png", "tool_ui.css",
+                   "picker.css", "picker.js", "tool_ui.js")
+modern_datas = [
+    (os.path.join(PROJECT, "scrinium", "modern_ui", name), "scrinium/modern_ui")
+    for name in modern_ui_files
+    if os.path.isfile(os.path.join(PROJECT, "scrinium", "modern_ui", name))
+]
+
 def _sources_only(folder: str, base: str) -> list:
     data = []
     if not os.path.isdir(folder):
@@ -92,7 +100,7 @@ a = Analysis(
     [os.path.join(PROJECT, "main.pyw")],
     pathex=[PROJECT],
     binaries=webview_binaries + clr_binaries + pythonnet_binaries,
-    datas=asset_datas + html_datas + language_datas + webview_datas,
+    datas=asset_datas + html_datas + modern_datas + language_datas + webview_datas,
     hiddenimports=[
         "webview", "webview.platforms.winforms",
         "clr", "pythonnet", "clr_loader", "bottle",

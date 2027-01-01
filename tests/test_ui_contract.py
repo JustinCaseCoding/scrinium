@@ -72,7 +72,7 @@ def test_every_data_i18n_key_is_a_language_key():
     from scrinium import texts
 
     keys = set(texts.all_keys())
-    for name in ("window.html", "settings.html"):
+    for name in ("window.html", "settings.html", "modern_ui/window.html"):
         used = set(re.findall(r'data-i18n(?:-aria-label)?="([^"]+)"',
                               read("scrinium", name)))
         assert used, f"{name} carries no data-i18n at all"
@@ -86,7 +86,7 @@ def test_no_label_keeps_a_second_copy_of_its_text():
     Text next to the key is a second source of truth: it wins until the
     script runs and hides a missing key.
     """
-    for name in ("window.html", "settings.html"):
+    for name in ("window.html", "settings.html", "modern_ui/window.html"):
         html = read("scrinium", name)
         for m in re.finditer(r'<[^>]*data-i18n="[^"]+"[^>]*>(.*?)</',
                              html, re.S):
@@ -123,7 +123,7 @@ def test_every_api_call_exists_in_python():
     assert i > 0 and j > i
     methods = set(re.findall(r"def (\w+)\(", win[i:j]))
 
-    for name in ("window.html", "settings.html"):
+    for name in ("window.html", "settings.html", "modern_ui/window.html"):
         called = set(re.findall(r"\b(?:API|api)\[?\.?(\w+)\(",
                                 js_part(name)))
         called -= {"function", "then", "catch", "console", "txt", "el",
@@ -154,7 +154,7 @@ def test_choose_folder_matches_the_pywebview_signature():
 
 def test_html_reacts_to_rejected_promises():
     """No more silent errors: both sides have a handler."""
-    for name in ("window.html", "settings.html"):
+    for name in ("window.html", "settings.html", "modern_ui/window.html"):
         assert "unhandledrejection" in js_part(name), (
             f"{name} has no unhandledrejection handler - a rejected "
             f"promise stays invisible there")
@@ -181,7 +181,7 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
     exec(compile(head, "Scrinium.spec", "exec"), ns)  # noqa: S102
 
     data = (ns["asset_datas"] + ns["html_datas"] + ns["language_datas"]
-            + ns["webview_datas"])
+            + ns["webview_datas"] + ns.get("modern_datas", []))
     assert data, "the spec collects nothing"
 
     sources = {os.path.normcase(str(q)) for q, _ in data}
@@ -194,6 +194,12 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
         assert os.path.normcase(os.path.join(SCRINIUM, name)) in sources, (
             f"{name} is linked by both pages but not bundled - "
             "add tool dies with ScriniumPicker undefined in the exe")
+
+    modern = os.path.join(SCRINIUM, "modern_ui")
+    for name in ("window.html", "theme.js", "scrinium.png", "tool_ui.css",
+                 "picker.css", "picker.js", "tool_ui.js"):
+        assert os.path.normcase(os.path.join(modern, name)) in sources, (
+            f"modern_ui/{name} is not bundled - the material gui breaks in the exe")
 
     datas_lines = [z.strip() for z in spec.splitlines()
                    if z.strip().startswith("datas=")]
