@@ -24,13 +24,17 @@ Windows: `v0.3.1-alpha.7` carries `scrinium_x86_64_portable.exe` (single window
 app) and `scrinium_x86_64_installer.exe` (carries the portable exe and copies it
 to `%LOCALAPPDATA%\Programs\Scrinium`). Both are built on `windows-latest` by
 the `ci` workflow and carry a version resource. The setup prints a summary when
-done, adds a Start menu entry and an uninstall entry under HKCU, and
-`scrinium_x86_64_portable.exe --uninstall` removes them again and deletes the
-folder after the exe has exited. Neither exe is signed yet, so Windows warns
-about an unknown publisher; the build signs both when a certificate is
-configured in the repository secrets. The older `v0.1.0-alpha.2` carried the
-previous `Scrinium.exe` name, and `v0.0.3-beta.1` still carries the September
-sorter exe; its release notes say what that file is.
+done, adds a Start menu entry and an uninstall entry under HKCU, and does not
+start Scrinium at logon unless asked: `scrinium_x86_64_installer.exe --autostart`
+writes the Run key (off by default; it can also be switched in the tray menu).
+Other flags: `--dir` picks the install folder, `--no-launch` skips the start,
+`--silent` prints nothing, `--check` only looks for a newer release, `--version`
+prints the installer version. `scrinium_x86_64_portable.exe --uninstall` removes
+the entries again and deletes the folder after the exe has exited. Neither exe
+is signed yet, so Windows warns about an unknown publisher; the build signs both
+when a certificate is configured in the repository secrets. The older
+`v0.1.0-alpha.2` carried the previous `Scrinium.exe` name, and `v0.0.3-beta.1`
+still carries the September sorter exe; its release notes say what that file is.
 
 ---
 
