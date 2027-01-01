@@ -196,8 +196,9 @@ scrinium settings gui modern     # Material 3 window
 
 Both settings pages carry the same switch and the same updater card; switching
 reloads the window. The updater card checks GitHub for a newer release and
-installs it where possible (Windows setup, Git checkout); a Linux wheel shows
-the reinstall hint instead of replacing itself.
+installs it: a Windows setup, a Git checkout, or the current venv's wheel on
+Linux and macOS (`scrinium update` uses the same path). After installing it asks
+for a restart instead of pretending the running window already changed.
 
 ![Modern UI main window](docs/screenshots/modern-ui-window.png)
 
