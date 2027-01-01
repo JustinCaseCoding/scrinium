@@ -227,6 +227,15 @@ def _removed_now(ident: str) -> None:
         pass
 
 
+def _keep_hidden(ident: str, target: str) -> bool:
+    """True when the folder stays on disk and must not show up as a tool."""
+    if not ident or not os.path.isdir(target):
+        return False
+    from . import util
+
+    return util.is_inside(target, tools_dir())
+
+
 def uninstall_tool(path: str, tool_id: str, purge: bool) -> dict:
     """Take a tool out of the settings; :func:`apply_delete` removes files.
 
@@ -244,7 +253,7 @@ def uninstall_tool(path: str, tool_id: str, purge: bool) -> dict:
             enabled = True
     cfg.save()
     ident = tool_id or folder_name
-    if target and os.path.isdir(target):
+    if target and os.path.isdir(target) and _keep_hidden(ident, target):
         _removed_now(ident)
     return {
         "id": ident,

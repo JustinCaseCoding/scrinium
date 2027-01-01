@@ -418,6 +418,7 @@ def test_uninstall_keeps_a_folder_outside_the_tools_dir(capsys, sandbox,
     assert settings_mod.apply_delete(plan, True) is False
     assert outside.is_dir(), "a folder the user picked is never deleted"
     assert settings_mod.Settings.load().own_tools == []
+    assert "scr_outside" not in settings_mod.removed_tools()
 
 
 def test_window_uninstall_purges_and_reports_what_stayed(capsys, sandbox,
@@ -456,6 +457,7 @@ def test_settings_remove_reports_kept_files(capsys, sandbox, tmp_path):
     assert result["deleted"] is False
     assert outside.is_dir()
     assert result["own_tools"] == []
+    assert "scr_keep" not in settings_mod.removed_tools()
 
 
 
