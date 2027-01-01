@@ -9,11 +9,14 @@ tool carries its own translation and the host stays free of tool text.
 from __future__ import annotations
 
 import importlib.util
+import logging
 import os
 
 FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "language")
 LANGUAGES = ("de", "en")
 FALLBACK = "en"
+
+LOG = logging.getLogger(__name__)
 
 
 def _read(path: str, module_name: str) -> dict[str, str]:
@@ -26,6 +29,7 @@ def _read(path: str, module_name: str) -> dict[str, str]:
         table = getattr(module, "TEXTS", None)
         return dict(table) if isinstance(table, dict) else {}
     except Exception:
+        LOG.exception("language table %s not loaded", path)
         return {}
 
 

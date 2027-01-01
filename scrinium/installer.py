@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import argparse
 import glob
+import logging
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+
+LOG = logging.getLogger(__name__)
 
 MESSAGE_TITLE = "Scrinium"
 _MESSAGES: list[str] = []
@@ -38,7 +41,7 @@ def log(msg: str) -> None:
         sys.stdout.write(msg + "\n")
         sys.stdout.flush()
     except Exception:
-        pass
+        LOG.exception("installer message not printed")
 
 
 def _message_box(text: str, error: bool = False, confirm: bool = False) -> bool:
@@ -158,7 +161,7 @@ def running_exes() -> list[str]:
             if len(parts) > 1 and parts[1].isdigit():
                 found.append(parts[1])
     except Exception:
-        pass
+        LOG.exception("running processes not listed")
     return found
 
 

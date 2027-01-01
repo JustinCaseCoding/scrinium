@@ -1,11 +1,14 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import sys
 import threading
 
 from . import i18n
+
+LOG = logging.getLogger(__name__)
 
 IS_WINDOWS = os.name == "nt"
 
@@ -18,7 +21,7 @@ if IS_WINDOWS:
             "Scrinium.DownloadSorter.2"
         )
     except Exception:
-        pass
+        LOG.exception("app id not set")
 
 
 class SingleInstance:
@@ -167,7 +170,7 @@ def _setup_prototypes() -> None:
         ctypes.windll.shell32.Shell_NotifyIconW.restype = wintypes.BOOL
         ctypes.windll.shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.c_void_p]
     except Exception:
-        pass
+        LOG.exception("win32 prototypes not set")
 
 
 _setup_prototypes()

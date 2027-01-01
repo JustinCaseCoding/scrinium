@@ -28,14 +28,23 @@ def open_window() -> int:
     return start()
 
 
+_BASE_LOG = None
+
+
 def _setup_logging() -> None:
+    global _BASE_LOG
     import logging
     import os
 
-    try:
-        from scrinium.settings import config_dir
+    from scrinium.settings import config_dir
 
+    try:
         cfg_path = config_dir()
+        if _BASE_LOG is not None:
+            # a second window keeps the handler the first one opened
+            logging.basicConfig(handlers=_BASE_LOG.handlers, level=logging.INFO,
+                                force=True)
+            return
         logging.basicConfig(
             filename=os.path.join(cfg_path, "scrinium.log"),
             level=logging.INFO,
@@ -43,8 +52,9 @@ def _setup_logging() -> None:
             encoding="utf-8",
             force=True,
         )
-    except Exception:
-        pass
+        _BASE_LOG = logging.getLogger()
+    except Exception as exc:
+        print(f"scrinium: no log file ({exc}).", file=sys.stderr)
 
 
 if __name__ == "__main__":

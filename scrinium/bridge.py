@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ctypes
 import json
+import logging
 import os
 import re
 import shutil
@@ -13,6 +14,8 @@ from . import core, i18n, runner, texts
 from . import tool_ui as ui_contract
 from .settings import (Settings, apply_delete, config_dir, tools_dir,
                        uninstall_tool)
+
+LOG = logging.getLogger(__name__)
 
 STATE = {'tools': [], 'settings': {}, 'running': None, 'result': None}
 _WINDOW = None
@@ -49,7 +52,10 @@ def _manifest(folder) -> dict:
     try:
         with open(os.path.join(folder, 'tool.json'), encoding='utf-8') as f:
             data = json.load(f)
+    except FileNotFoundError:
+        return {}
     except Exception:
+        LOG.exception('manifest of %s unreadable', folder)
         return {}
     if not isinstance(data, dict):
         return {}
@@ -211,6 +217,7 @@ def _pick_folder(win) -> str:
     try:
         chosen = win.create_file_dialog(webview.FileDialog.FOLDER)
     except Exception:
+        LOG.exception('dialog: folder choice failed')
         return ''
     return (chosen[0] if chosen else '') or ''
 
@@ -402,7 +409,7 @@ def refresh() -> None:
         win.evaluate_js('scrinium.state(' +
                         json.dumps(_read_state()).replace('</', '<\\/') + ')')
     except Exception:
-        pass
+        LOG.exception('refresh: the window did not take the state')
 
 
 def _count(value, default: int = 0) -> int:
@@ -435,6 +442,7 @@ def preview(wid: str) -> dict:
         try:
             raw = preview_fn()
         except Exception as exc:
+            LOG.exception('tool %s crashed in preview()', w.id)
             return _preview_out([], 0, 0, 0, str(exc))
         if not isinstance(raw, dict):
             return _preview_out([], 0, 0, 0)
@@ -528,6 +536,7 @@ def _windows_drives() -> list:
     try:
         mask = ctypes.windll.kernel32.GetLogicalDrives()
     except Exception:
+        LOG.exception('drive list: GetLogicalDrives failed')
         mask = 0
     drives = []
     for bit in range(26):
@@ -538,6 +547,7 @@ def _windows_drives() -> list:
         try:
             ready = bool(ctypes.windll.kernel32.GetDriveTypeW(root))
         except Exception:
+            LOG.exception('drive list: type of %s unknown, keeping it', root)
             ready = True
         if ready:
             drives.append(root)
@@ -584,14 +594,12 @@ def browse(path: str = '') -> dict:
 
 def choose_tool_package() -> str:
     """Opens the file dialog and returns the chosen path."""
-    import logging
-
     import webview
 
     wins = list(webview.windows)
     win = wins[-1] if wins else _window()
-    logging.info('dialog: %s windows open, using %r', len(wins),
-                 getattr(win, 'title', None))
+    LOG.info('dialog: %s windows open, using %r', len(wins),
+             getattr(win, 'title', None))
     if win is None:
         return ''
 
@@ -601,9 +609,9 @@ def choose_tool_package() -> str:
             file_types=(texts.say('dialog.tool_packages'),
                         texts.say('dialog.all_files')))
     except Exception:
-        logging.exception('dialog: the choice failed')
+        LOG.exception('dialog: the choice failed')
         return ''
-    logging.info('dialog: choice %r', chosen)
+    LOG.info('dialog: choice %r', chosen)
 
     if not chosen:
         return ''
@@ -802,6 +810,7 @@ def close_settings_window() -> str:
     try:
         import webview
     except Exception:
+        LOG.exception('close window: webview is not available')
         return ''
     win = _WINDOW
     others = [w for w in getattr(webview, 'windows', []) if w is not win]
@@ -810,5 +819,6 @@ def close_settings_window() -> str:
     try:
         others[-1].destroy()
     except Exception:
+        LOG.exception('close window: destroy failed')
         return ''
     return 'closed'

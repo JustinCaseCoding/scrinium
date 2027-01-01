@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import logging
 import os
 import sys
 
@@ -55,17 +56,23 @@ def _ascii_safe(text: str, stream=None) -> str:
     return text.encode("ascii", "replace").decode("ascii")
 
 
+def _last_resort(stream, text: str) -> None:
+    """Best effort when the stream refused the text; the log keeps it."""
+    try:
+        stream.write(text.encode("ascii", "replace").decode("ascii"))
+        stream.flush()
+    except Exception:
+        LOG.exception("console fallback write failed")
+
+
 def out(text: str = "") -> None:
     line = _ascii_safe(str(text), sys.stdout) + "\n"
     try:
         sys.stdout.write(line)
         sys.stdout.flush()
-    except (UnicodeEncodeError, ValueError, OSError):
-        try:
-            sys.stdout.write(line.encode("ascii", "replace").decode("ascii"))
-            sys.stdout.flush()
-        except Exception:
-            pass
+    except Exception:
+        LOG.exception("console output failed")
+        _last_resort(sys.stdout, line)
 
 
 def err_out(text: str = "") -> None:
@@ -73,8 +80,10 @@ def err_out(text: str = "") -> None:
         sys.stderr.write(_ascii_safe(str(text), sys.stderr) + "\n")
         sys.stderr.flush()
     except Exception:
-        pass
+        LOG.exception("console error output failed")
 
+
+LOG = logging.getLogger(__name__)
 
 _force_utf8_stdio()
 

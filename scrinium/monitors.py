@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import ctypes
+import logging
 from ctypes import wintypes
 
 from . import i18n
+
+LOG = logging.getLogger(__name__)
 
 
 class _MonitorInfo(ctypes.Structure):
@@ -36,6 +39,7 @@ def monitor_count() -> int:
     try:
         return int(_metrics(SM_CMONITORS))
     except Exception:
+        LOG.exception("monitor count unavailable")
         return 1
 
 
@@ -49,17 +53,20 @@ def all_monitors() -> list[dict]:
         user32.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.c_void_p]
         user32.GetMonitorInfoW.restype = wintypes.BOOL
     except Exception:
+        LOG.exception("monitor prototypes not set")
         return []
 
     try:
         vx, vy = _metrics(SM_XVIRTUALSCREEN), _metrics(SM_YVIRTUALSCREEN)
         vb, vh = _metrics(SM_CXVIRTUALSCREEN), _metrics(SM_CYVIRTUALSCREEN)
     except Exception:
+        LOG.exception("virtual screen size unavailable")
         return []
     if vb <= 0 or vh <= 0:
         return []
 
     found: dict[int, dict] = {}
+    failed = False
     step = 40
     y = vy
     while y < vy + vh:
@@ -69,6 +76,10 @@ def all_monitors() -> list[dict]:
                 hmon = user32.MonitorFromPoint(
                     wintypes.POINT(x, y), MONITOR_DEFAULTTONEAREST)
             except Exception:
+                # log once: a broken monitor probe repeats on every point
+                if not failed:
+                    LOG.exception("monitor probe failed, keeping what was found")
+                    failed = True
                 x += step
                 continue
             if hmon:

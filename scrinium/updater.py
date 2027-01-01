@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import shutil
@@ -21,6 +22,8 @@ CACHE_TTL = 3 * 3600
 TIMEOUT = 8
 
 UA = f"{APP_NAME}-updater"
+
+LOG = logging.getLogger(__name__)
 
 
 def source_root() -> str:
@@ -98,7 +101,7 @@ def write_cache(cfg_dir: str, data: dict) -> None:
     try:
         atomic_write_json(cache_path(cfg_dir), data)
     except OSError:
-        pass
+        LOG.exception("update cache not written")
 
 
 def clear_cache(cfg_dir: str) -> None:
@@ -378,7 +381,7 @@ def apply_update(info: dict, install_dir: str, launch: bool = True) -> dict:
 
         register_uninstall(install_dir)
     except Exception:
-        pass
+        LOG.exception("update: uninstall entry not registered")
     if launch:
         _launch(dest)
     return {"ok": True, "path": dest, "error": ""}

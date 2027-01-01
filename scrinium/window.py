@@ -223,7 +223,7 @@ def _bg_color() -> str:
         if "prefer-dark" not in res.stdout:
             return "#FDF8FD"
     except Exception:
-        pass
+        logging.exception("theme: gsettings did not answer")
     return "#141218"
 
 
