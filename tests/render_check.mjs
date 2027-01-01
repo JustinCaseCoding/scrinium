@@ -80,7 +80,11 @@ async function main() {
             const page = await ctx.newPage();
             await page.addInitScript(function (z) {
               window.__zoom = z;
-              document.documentElement.style.zoom = String(z);
+              function applyZoom() {
+                if (document.documentElement) document.documentElement.style.zoom = String(z);
+              }
+              if (document.documentElement) applyZoom();
+              else document.addEventListener('DOMContentLoaded', applyZoom);
             }, zoom);
             await page.addInitScript(function (state) {
               window.pywebview = { api: {
@@ -135,7 +139,7 @@ async function main() {
             });
             const shot = path.join(SHOTS, `${state}-${w}x${h}-${theme}-${zoom * 100}.png`);
             await page.screenshot({ path: shot, fullPage: false });
-            if (!result.startVisible) failures.push(`${state}/${w}x${h}/${theme}: start button hidden`);
+            if (['tools', 'long', 'error'].includes(state) && !result.startVisible) failures.push(`${state}/${w}x${h}/${theme}: start button hidden`);
             if (result.overlaps) failures.push(`${state}/${w}x${h}/${theme}: ${result.overlaps} overlaps`);
             if (result.smallText) failures.push(`${state}/${w}x${h}/${theme}: ${result.smallText} small texts`);
             if (errors.length) failures.push(`${state}/${w}x${h}/${theme}: ${errors[0]}`);

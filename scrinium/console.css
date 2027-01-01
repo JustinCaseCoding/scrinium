@@ -7,7 +7,7 @@
 .console-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--md-outline-variant); border-radius: 999px; background: var(--md-surface-container-high); color: var(--md-on-surface); font-size: 13px; line-height: 18px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .console-chip:hover { border-color: var(--md-primary); transform: none; }
 .console-chip[aria-pressed="true"], .console-chip.is-on { background: var(--md-primary-container); color: var(--md-on-primary-container); border-color: var(--md-primary); }
-.count-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--md-error); color: var(--md-on-error); font: 600 12px/1 var(--md-font); }
+.count-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--md-error); color: var(--md-on-error); font-size: 13px; line-height: 18px; font-weight: 600; }
 .is-danger { color: var(--md-error); }
 .console-chip.is-danger { color: var(--md-error); border-color: var(--md-error); }
 .console-toggle { padding: 6px; }
