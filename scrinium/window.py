@@ -451,6 +451,12 @@ def bridge_api():
         def simple_view(self, on=None):
             return bridge.simple_view(None if on is None else bool(on))
 
+        def export_toolcfg(self, path=''):
+            return bridge.export_toolcfg(str(path or ''))
+
+        def import_toolcfg(self, path=''):
+            return bridge.import_toolcfg(str(path or ''))
+
         def watch_tool(self, wid):
             return bridge.watch_tool(str(wid))
 

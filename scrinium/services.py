@@ -367,6 +367,18 @@ def set_simple_view(on: bool | None = None) -> dict:
     return read_state()
 
 
+def export_toolcfg(path: str) -> dict:
+    from . import toolcfg
+
+    return toolcfg.export_to(path)
+
+
+def import_toolcfg(path: str) -> dict:
+    from . import toolcfg
+
+    return toolcfg.import_from(path)
+
+
 def watch_stamp(folder: str) -> tuple:
     """The newest change under a tool folder, so an edit can be noticed."""
     from .core import _stamp

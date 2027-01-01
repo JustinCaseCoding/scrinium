@@ -195,6 +195,54 @@ def simple_view(on: bool | None = None) -> dict:
     return {'ok': True, 'simple_view': bool(settings.get('simple_view'))}
 
 
+def export_toolcfg(path: str = '') -> dict:
+    """Write settings and rules to a .toolcfg file; empty path picks a name."""
+    from . import toolcfg
+
+    target = str(path or '').strip() or toolcfg.default_path()
+    result = services.export_toolcfg(target)
+    refresh()
+    return result
+
+
+def import_toolcfg(path: str = '') -> dict:
+    """Merge a .toolcfg file into the settings; empty path asks the dialog."""
+    from . import toolcfg
+    from .settings import TOOLCFG_SUFFIX
+
+    target = str(path or '').strip()
+    if not target:
+        target = _choose_toolcfg()
+    if not target:
+        return {'ok': False, 'message': 'cancelled', 'applied': []}
+    if not target.lower().endswith(TOOLCFG_SUFFIX) \
+            and not target.lower().endswith('.json'):
+        target = os.path.splitext(target)[0] + TOOLCFG_SUFFIX
+    result = services.import_toolcfg(target)
+    if result.get('ok'):
+        refresh()
+    return result
+
+
+def _choose_toolcfg() -> str:
+    """The file dialog for a .toolcfg, the same for import and export."""
+    import webview
+
+    win = get_window()
+    if win is None:
+        return ''
+    try:
+        chosen = win.create_file_dialog(
+            webview.FileDialog.OPEN, allow_multiple=False,
+            file_types=('Scrinium settings (*.toolcfg)', 'All files (*.*)'))
+    except Exception:
+        LOG.exception('dialog: the toolcfg choice failed')
+        return ''
+    if isinstance(chosen, (list, tuple)):
+        return chosen[0] if chosen else ''
+    return str(chosen or '')
+
+
 def watch_tool(wid: str) -> dict:
     """True when a tool's files changed since the window last asked."""
     return services.tool_changed(wid)
