@@ -14,12 +14,14 @@ NAME = "Demo Tool"
 SETTINGS = {
     "file": (str, ".zip", "extension to collect"),
     "limit": (int, 3, "how many at most"),
+    "ratio": (float, 1.5, "scale factor"),
+    "enabled": (bool, True, "switch the tool on"),
 }
 
 
-def start(file=".zip", limit=3, dry=False):
+def start(file=".zip", limit=3, ratio=1.5, enabled=True, dry=False):
     with open(os.path.join(SANDBOX, "ran.txt"), "a") as fh:
-        fh.write(f"{file} {limit} {dry}\\n")
+        fh.write(f"{file} {limit} {ratio} {enabled} {dry}\\n")
     return {"text": f"{'dry' if dry else 'moved'}: {limit} {file}",
             "actions": [("Undo", "u1")]}
 
@@ -133,7 +135,7 @@ def test_run_writes_and_reports(capsys, sandbox):
     assert code == 0
     assert "scr_demo" in text and "moved: 3 .zip" in text
     assert "[u1] Undo" in text
-    assert (sandbox["tmp"] / "ran.txt").read_text().strip() == ".zip 3 False"
+    assert (sandbox["tmp"] / "ran.txt").read_text().strip() == ".zip 3 1.5 True False"
 
 
 def test_run_json(capsys, sandbox):
@@ -166,7 +168,11 @@ def test_run_uses_saved_settings(capsys, sandbox):
     call(capsys, ["catalog", "install", sandbox["packed"]])
     assert call(capsys, ["tool", "scr_demo", "file='.pdf'", "limit=7"])[0] == 0
     call(capsys, ["run", "scr_demo"])
-    assert (sandbox["tmp"] / "ran.txt").read_text().strip() == ".pdf 7 False"
+    assert (sandbox["tmp"] / "ran.txt").read_text().strip() == "'.pdf' 7 1.5 True False"
+
+    assert call(capsys, ["tool", "scr_demo", "file=.pdf", "limit=7"])[0] == 0
+    call(capsys, ["run", "scr_demo"])
+    assert (sandbox["tmp"] / "ran.txt").read_text().splitlines()[-1] == ".pdf 7 1.5 True False"
 
 
 def test_tool_show_lists_settings_and_commands(capsys, sandbox):
@@ -183,6 +189,8 @@ def test_tool_command_and_unknown(capsys, sandbox):
     assert code == 0 and "cache dropped" in text
     code, text = call(capsys, ["tool", "scr_demo", "nope"])
     assert code == 2 and "no command nope" in text
+    assert "commands: broken, clean" in text
+    assert "scrinium run scr_demo" in text
 
 
 def test_catalog_works_offline_from_cache(capsys, sandbox, monkeypatch):
@@ -518,3 +526,145 @@ def test_run_dry_refuses_actions(capsys, sandbox, tmp_path):
     assert code == 2, text
     assert "dry mode does not execute actions" in text
     assert not marker.exists()
+
+
+def test_literal_keeps_text_as_text():
+    from scrinium import runner
+
+    assert runner.literal("007") == "007"
+    assert runner.literal("3") == "3"
+    assert runner.literal("true") == "true"
+
+
+def test_parse_words_casts_by_declared_type():
+    from scrinium import runner
+
+    schema = {
+        "file": (str, ".zip", ""),
+        "limit": (int, 3, ""),
+        "ratio": (float, 1.5, ""),
+        "enabled": (bool, True, ""),
+    }
+    pairs, rest, bad = runner.parse_words(
+        ["file=007.docx", "limit=10", "ratio=2.5", "enabled=off", "clean"],
+        schema)
+    assert pairs == {"file": "007.docx", "limit": 10, "ratio": 2.5,
+                     "enabled": False}
+    assert rest == ["clean"] and bad == {}
+
+
+def test_parse_words_reports_values_that_do_not_fit():
+    from scrinium import runner
+
+    schema = {"limit": (int, 3, ""), "ratio": (float, 1.5, ""),
+              "enabled": (bool, True, "")}
+    pairs, rest, bad = runner.parse_words(
+        ["limit=abc", "ratio=nan", "enabled=maybe"], schema)
+    assert pairs == {} and rest == []
+    assert set(bad) == {"limit", "ratio", "enabled"}
+    assert bad["limit"] == {"value": "abc", "kind": "int"}
+    assert bad["enabled"] == {"value": "maybe", "kind": "bool"}
+
+
+@pytest.mark.parametrize("word,expected", [
+    ("1", True), ("true", True), ("TRUE", True), ("on", True), ("yes", True),
+    ("y", True), ("t", True),
+    ("0", False), ("false", False), ("OFF", False), ("no", False),
+    ("n", False), ("f", False),
+])
+def test_write_settings_accepts_true_and_false_words(capsys, sandbox, word,
+                                                     expected):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["tool", "scr_demo", "enabled=" + word])
+    assert code == 0, text
+    from scrinium import runner
+    saved = json.loads(open(runner.settings_path("scr_demo"),
+                            encoding="utf-8").read())
+    assert saved["enabled"] is expected
+
+
+@pytest.mark.parametrize("word", ["maybe", "2", "", "nope"])
+def test_write_settings_refuses_unknown_words(capsys, sandbox, word):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["tool", "scr_demo", "enabled=" + word])
+    assert code == 2, text
+    assert "expects a bool" in text
+    from scrinium import runner
+    assert not os.path.exists(runner.settings_path("scr_demo"))
+
+
+def test_write_settings_keeps_text_uncast(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    assert call(capsys, ["tool", "scr_demo", "file=007"])[0] == 0
+    assert call(capsys, ["run", "scr_demo"])[0] == 0
+    assert (sandbox["tmp"] / "ran.txt").read_text().strip() == \
+        "007 3 1.5 True False"
+
+
+def test_write_settings_refuses_a_bad_number(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["tool", "scr_demo", "limit=lots"])
+    assert code == 2, text
+    assert "expects a int" in text
+    assert "limit" in text
+    assert not (sandbox["tmp"] / "ran.txt").exists()
+
+
+def test_tool_command_uses_typed_settings(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["tool", "scr_demo", "clean"])
+    assert code == 0, text
+    assert "cache dropped" in text
+    code, text = call(capsys, ["tool", "scr_demo", "clean", "limit=99"])
+    assert code == 1, text
+    assert "has no setting limit" in text
+
+
+def test_run_casts_values_to_the_declared_type(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["run", "scr_demo", "limit=10", "enabled=no"])
+    assert code == 0, text
+    assert (sandbox["tmp"] / "ran.txt").read_text().strip() == \
+        ".zip 10 1.5 False False"
+
+
+def test_run_reports_a_bad_value_before_running(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["run", "scr_demo", "limit=ten"])
+    assert code == 2, text
+    assert "expects a int" in text
+    assert not (sandbox["tmp"] / "ran.txt").exists()
+
+
+def test_run_json_reports_a_bad_value(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["run", "scr_demo", "limit=ten", "--json"])
+    assert code == 2, text
+    data = json.loads(text)
+    assert data["error"] == "bad_request"
+    assert "limit" in data["problems"][0]["error"]
+
+
+def test_write_settings_is_atomic(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    from scrinium import runner, util
+
+    calls = []
+    real = util.atomic_write_json
+
+    def spy(path, obj):
+        calls.append(path)
+        return real(path, obj)
+
+    original = util.atomic_write_json
+    util.atomic_write_json = spy
+    try:
+        assert call(capsys, ["tool", "scr_demo", "limit=4"])[0] == 0
+    finally:
+        util.atomic_write_json = original
+    assert calls == [runner.settings_path("scr_demo")]
+    folder = os.path.dirname(runner.settings_path("scr_demo"))
+    assert not [name for name in os.listdir(folder)
+                if name.startswith(".tmp_")]
+    written = runner.read_settings(runner.load("scr_demo"), "scr_demo")
+    assert written["limit"] == 4

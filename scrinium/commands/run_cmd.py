@@ -9,7 +9,7 @@ from .. import runner
 from .. import settings as settings_mod
 
 from ..i18n import t
-from .output import err_out, out
+from .output import _plural, err_out, out
 from .shared import _one_line, _resolve_installed, _tool_id
 
 
@@ -104,6 +104,15 @@ def run_main(argv: list[str]) -> int:
             problems.append({"id": name, "error": f"tool has no {action}()"})
             continue
         schema = runner.declared_settings(tool)
+        typed, _words, bad = runner.parse_words(
+            [f"{k}={v}" for k, v in pending.items()], schema)
+        if bad:
+            key, item = sorted(bad.items())[0]
+            problems.append({"id": name,
+                             "error": t("console.value_kind", key=key,
+                                        kind=item["kind"], value=item["value"])})
+            continue
+        pending = typed
         kwargs = {}
         if runner.takes_kwargs(tool, action):
             kwargs = {k: v for k, v in runner.read_settings(tool, name).items()
@@ -130,8 +139,8 @@ def run_main(argv: list[str]) -> int:
     results = []
     code = 0
     if not args.as_json:
-        head = "Dry run - nothing is changed" if dry else "Run"
-        out(f"{head}: {len(plan)} tool" + ("" if len(plan) == 1 else "s"))
+        head = t("console.run_dry_head" if dry else "console.run_head")
+        out(t("console.run_count", head=head, count=_plural(len(plan))))
         out()
 
     for name, tool, action, call_args, kwargs in plan:

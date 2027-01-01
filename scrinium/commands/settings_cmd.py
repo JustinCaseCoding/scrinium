@@ -53,7 +53,7 @@ def settings_main(argv: list[str]) -> int:
             key = _FIELD_ALIAS.get(word, word)
             if key not in EDITABLE:
                 err_out(t("console.unknown_setting", key=word))
-                err_out("settings: " + ", ".join(EDITABLE))
+                err_out(t("console.setting_ids", names=", ".join(EDITABLE)))
                 return 2
             if i + 1 >= len(words):
                 err_out(t("console.setting_needs_value", key=word))
@@ -73,7 +73,7 @@ def settings_main(argv: list[str]) -> int:
             kind = EDITABLE.get(key)
             if kind is None:
                 err_out(t("console.unknown_setting", key=key))
-                err_out("settings: " + ", ".join(EDITABLE))
+                err_out(t("console.setting_ids", names=", ".join(EDITABLE)))
                 return 2
             if key == "theme" and value.strip().lower() not in THEMES:
                 err_out(t("console.theme_choices", choices=" or ".join(THEMES),

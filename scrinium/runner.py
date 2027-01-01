@@ -5,9 +5,13 @@ from __future__ import annotations
 import ast
 import inspect
 import json
+import math
 import os
 
 from . import core
+
+TRUE_WORDS = ("1", "true", "on", "yes", "y", "t")
+FALSE_WORDS = ("0", "false", "off", "no", "n", "f")
 
 
 def load(tool_id: str):
@@ -85,24 +89,113 @@ def takes_kwargs(tool, action: str) -> bool:
 
 
 def literal(text: str):
-    """Turn what the shell handed over into the closest python value."""
+    """Keep what the shell handed over as a string, without guessing numbers."""
+    return str(text)
+
+
+def _literal_value(raw):
+    """The value a word carries; only non-text literals are evaluated."""
+    if not isinstance(raw, str):
+        return raw
+    if raw.strip()[:1] in ("[", "{"):
+        try:
+            return ast.literal_eval(raw)
+        except (ValueError, SyntaxError, TypeError, MemoryError):
+            return raw
+    return raw
+
+
+def _bool_word(raw):
+    """The word as a bool, or None when it is not a true/false word."""
+    if isinstance(raw, bool):
+        return raw
+    word = str(raw).strip().lower()
+    if word in TRUE_WORDS:
+        return True
+    if word in FALSE_WORDS:
+        return False
+    return None
+
+
+def _coerce(kind, raw):
+    """Cast a word according to the declared setting type."""
+    if kind is bool:
+        value = _bool_word(raw)
+        if value is None:
+            raise ValueError(raw)
+        return value
+    if kind is int:
+        if isinstance(raw, bool):
+            raise ValueError(raw)
+        if isinstance(raw, int):
+            return raw
+        if isinstance(raw, float):
+            if not math.isfinite(raw) or not raw.is_integer():
+                raise ValueError(raw)
+            return int(raw)
+        text = str(raw).strip()
+        try:
+            return int(text)
+        except ValueError:
+            number = float(text)
+            if not math.isfinite(number) or not number.is_integer():
+                raise ValueError(raw) from None
+            return int(number)
+    if kind is float:
+        if isinstance(raw, bool):
+            raise ValueError(raw)
+        try:
+            number = float(raw.strip() if isinstance(raw, str) else raw)
+        except (TypeError, ValueError):
+            raise ValueError(raw) from None
+        if not math.isfinite(number):
+            raise ValueError(raw)
+        return number
+    if kind is str:
+        return "" if raw is None else str(raw)
+    if raw is None:
+        return None
+    return kind(raw)
+
+
+def _typed(kind, raw):
     try:
-        return ast.literal_eval(str(text))
-    except (ValueError, SyntaxError):
-        return str(text)
+        return _coerce(kind, raw), None
+    except (TypeError, ValueError):
+        return raw, kind.__name__
 
 
-def parse_words(words: list[str]) -> tuple[dict, list[str]]:
-    """Split words into key=value settings and plain words."""
+def _schema_type(schema: dict, key: str):
+    return schema[key][0] if key in schema else None
+
+
+def parse_words(words: list[str], schema: dict | None = None
+                ) -> tuple[dict, list[str], dict]:
+    """Split words into key=value settings, plain words and bad values.
+
+    With a schema the values are cast to the declared type; a word that
+    does not fit is reported in the third dict instead of crashing.
+    """
     pairs: dict = {}
     rest: list[str] = []
+    bad: dict = {}
     for word in words:
         key, sep, raw = str(word).partition("=")
-        if sep and key.strip():
-            pairs[key.strip()] = literal(raw)
+        name = key.strip()
+        if sep and name:
+            value = _literal_value(raw)
+            kind = _schema_type(schema or {}, name)
+            if kind is None:
+                pairs[name] = value
+                continue
+            cast, error = _typed(kind, value)
+            if error is None:
+                pairs[name] = cast
+            else:
+                bad[name] = {"value": raw, "kind": error}
         else:
             rest.append(str(word))
-    return pairs, rest
+    return pairs, rest, bad
 
 
 def call(tool, action: str, args: list[str] | None = None,
@@ -268,22 +361,13 @@ def write_settings(tool, tool_id: str, values: dict) -> dict:
                     "known": sorted(schema)}
         kind = schema[key][0]
         try:
-            if kind is bool:
-                word = str(raw).strip().lower()
-                clean[key] = word in ("1", "true", "on", "yes")
-            elif kind is int:
-                clean[key] = int(raw)
-            elif kind is float:
-                clean[key] = float(raw)
-            else:
-                clean[key] = str(raw)
+            clean[key] = _coerce(kind, raw)
         except (TypeError, ValueError):
             return {"ok": False,
                     "error": f"{key} expects {kind.__name__}: {raw}"}
 
     path = settings_path(tool_id)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    text = json.dumps(clean, indent=2, ensure_ascii=False) + "\n"
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(text)
+    from . import util
+
+    util.atomic_write_json(path, clean)
     return {"ok": True, "path": path, "values": clean}

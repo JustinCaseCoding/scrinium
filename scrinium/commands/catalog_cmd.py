@@ -154,7 +154,7 @@ def catalog_main(argv: list[str]) -> int:
         entry = _resolve_installed(cfg, target)
         if entry is None:
             err_out(t("console.not_installed", id=target))
-            err_out("install it first: scrinium catalog install " + target)
+            err_out(t("console.install_first", id=target))
             return 2
         tool_id = _tool_id(entry)
         cfg.toggle_tool(tool_id, args.action == "enable")
@@ -235,7 +235,7 @@ def _install(cfg, target: str, as_json: bool, confirm: bool = False) -> int:
         else:
             err_out(t("console.no_such_file", target=local))
         return 2
-    err_out(f"no such entry: {target}")
+    err_out(t("console.no_such_entry", target=target))
     known = ", ".join(str(r.get("id")) for r in rows[:12])
     if known:
         err_out(t("console.known_ids", ids=known))

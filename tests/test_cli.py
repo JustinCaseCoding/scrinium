@@ -15,6 +15,19 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SANDBOX = None
 
 
+def test_cli_texts_come_from_the_language_tables():
+    en, de = i18n.STRINGS["en"], i18n.STRINGS["de"]
+    assert en["console.run_dry_head"] == "Dry run - nothing is changed"
+    assert en["console.run_head"] == "Run"
+    assert en["console.install_first"] == \
+        "install it first: scrinium catalog install {id}"
+    assert en["console.tool_commands"] == "commands: {names}"
+    assert de["console.run_dry_head"] != en["console.run_dry_head"]
+    assert de["console.run_head"] != en["console.run_head"]
+    assert de["console.install_first"] != en["console.install_first"]
+    assert de["console.tool_commands"] != en["console.tool_commands"]
+
+
 @pytest.fixture(autouse=True)
 def isolated_config(tmp_path_factory):
     """Point the config dir at a throwaway folder.

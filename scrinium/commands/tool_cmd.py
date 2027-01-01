@@ -35,11 +35,13 @@ def tool_main(argv: list[str]) -> int:
     tool_id = _tool_id(entry)
     tool = runner.load(tool_id)
     if tool is None:
-        err_out(t("console.tool_did_not_load", id=tool_id,
-                     error=getattr(tool, "error", "")))
+        err_out(t("console.tool_did_not_load", id=tool_id))
         return 1
 
-    pairs, words = runner.parse_words(args.words)
+    schema = runner.declared_settings(tool)
+    pairs, words, bad = runner.parse_words(args.words, schema)
+    if bad:
+        return _bad_values(bad, schema)
 
     if not pairs and not words:
         return _show_tool(tool_id, tool, args.as_json)
@@ -50,8 +52,8 @@ def tool_main(argv: list[str]) -> int:
         if name not in own:
             err_out(t("console.tool_has_no_command", id=tool_id, name=name))
             if own:
-                err_out("commands: " + ", ".join(sorted(own)))
-            err_out("to run the tool: scrinium run " + tool_id)
+                err_out(t("console.tool_commands", names=", ".join(sorted(own))))
+            err_out(t("console.tool_run_hint", id=tool_id))
             return 2
         fn, helper = own[name]
         result = runner.call(tool, name, words[1:], pairs)
@@ -66,12 +68,22 @@ def tool_main(argv: list[str]) -> int:
     if not written.get("ok"):
         err_out(str(written.get("error")))
         if written.get("known"):
-            err_out("settings: " + ", ".join(written["known"]))
+            err_out(t("console.setting_ids", names=", ".join(written["known"])))
         return 2
     for key in sorted(pairs):
         out(t("console.setting_value", key=key,
                   value=written["values"].get(key)))
     return 0
+
+
+def _bad_values(bad: dict, schema: dict) -> int:
+    for key, item in sorted(bad.items()):
+        default = schema[key][1] if key in schema else ""
+        err_out(t("console.value_kind", key=key, kind=item["kind"],
+                  value=item["value"]))
+        err_out(t("console.setting_help", key=key, kind=item["kind"],
+                  value=default))
+    return 2
 
 
 def _show_tool(tool_id: str, tool, as_json: bool) -> int:
