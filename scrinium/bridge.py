@@ -117,6 +117,11 @@ def start_tool(wid: str) -> dict:
     return result
 
 
+def cancel_tool() -> dict:
+    """Asks the running tool to stop at its next step; it decides."""
+    return {"cancelling": services.request_cancel()}
+
+
 def toggle_tool(wid: str, on: bool) -> dict:
     return services.toggle(wid, on)
 

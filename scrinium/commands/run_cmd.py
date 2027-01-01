@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import sys
 from . import parsers
 from .. import runner
@@ -11,6 +12,17 @@ from .. import settings as settings_mod
 from ..i18n import t
 from .output import _plural, err_out, out
 from .shared import _one_line, _resolve_installed, _tool_id, own_entries
+
+LOG = logging.getLogger(__name__)
+
+
+def _progress_line(tool_id: str, done, total) -> None:
+    """One step on stderr, so --json on stdout stays machine readable."""
+    try:
+        sys.stderr.write(f"  {tool_id} {done}/{total}\n")
+        sys.stderr.flush()
+    except Exception:
+        LOG.exception("console progress output failed")
 
 
 def _ask_disabled(tool_id: str) -> bool:
@@ -147,7 +159,14 @@ def run_main(argv: list[str]) -> int:
         out()
 
     for name, tool, action, call_args, kwargs in plan:
-        result = runner.call(tool, action, call_args, kwargs, dry=dry)
+        if args.as_json:
+            result = runner.call(tool, action, call_args, kwargs, dry=dry)
+        else:
+            def progress(done, total, _name=name):
+                _progress_line(_name, done, total)
+
+            result = runner.call(tool, action, call_args, kwargs, dry=dry,
+                                 progress=progress)
         good = bool(result.get("ok"))
         text = _one_line(runner.describe(result))
         pairs_out = [{"label": label, "key": key}

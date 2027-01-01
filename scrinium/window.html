@@ -579,10 +579,13 @@ body > div:first-child { border-radius: 16px; }
                   <svg class="ico text-[18px]" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                   <span id="runHintText" data-design-text-token="body-md" class="font-body text-body-md"></span>
                 </div>
-                <button id="runToolBtn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary disabled:opacity-40 disabled:cursor-not-allowed shrink-0">
-                  <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                  <span data-design-text-token="label-lg" data-i18n="window.run_tool"></span>
-                </button>
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" id="cancelRunBtn" data-design-text-token="label-lg" class="hidden items-center justify-center min-h-[48px] px-gutter-lg rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" data-i18n="window.cancel"></button>
+                  <button id="runToolBtn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary disabled:opacity-40 disabled:cursor-not-allowed shrink-0">
+                    <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    <span data-design-text-token="label-lg" data-i18n="window.run_tool"></span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>

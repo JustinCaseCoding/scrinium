@@ -27,8 +27,10 @@ from .settings import Settings, tools_dir
 
 LOG = logging.getLogger(__name__)
 
-STATE = {"tools": [], "settings": {}, "running": None, "result": None}
+STATE = {"tools": [], "settings": {}, "running": None, "result": None,
+         "progress": None}
 _RUN_LOCK = threading.Lock()
+_CANCEL_RUN: list = [None]
 
 
 @contextmanager
@@ -46,6 +48,62 @@ def busy_guard():
 def busy() -> dict:
     return {"text": texts.say("error.tool_busy"), "actions": [], "data": {},
             "error": True}
+
+
+def request_cancel() -> bool:
+    """Asks the tool that is running right now to stop at its next step.
+
+    The tool decides: its ``cancelled()`` callback is asked between items.
+    Returns True when a cancel request reached a running tool.
+    """
+    flag = _CANCEL_RUN[0]
+    if flag is None:
+        return False
+    flag.set()
+    return True
+
+
+def _progress_payload(done: int, total: int) -> dict:
+    return {"running": STATE.get("running"),
+            "progress": {"done": done, "total": total}}
+
+
+def _publish_progress(wid: str, raw: dict) -> None:
+    """Pushes one progress step to the window, when there is one."""
+    from . import bridge
+
+    payload = dict(raw)
+    payload["id"] = wid
+    STATE["progress"] = payload
+    win = bridge.get_window()
+    if win is None:
+        return
+    try:
+        win.evaluate_js("window.scriniumProgress && window.scriniumProgress("
+                        + json.dumps(payload).replace("</", "<\\/") + ")")
+    except Exception:
+        LOG.exception("progress: the window did not take the step")
+
+
+def _progress_callbacks(wid: str):
+    """The progress(done, total) and cancelled() callbacks handed to start()."""
+    def progress(done, total):
+        step = {"done": _step_value(done), "total": _step_value(total)}
+        _publish_progress(wid, step)
+
+    def cancelled() -> bool:
+        flag = _CANCEL_RUN[0]
+        return bool(flag is not None and flag.is_set())
+
+    return progress, cancelled
+
+
+def _step_value(value) -> int:
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return 0
+
 
 
 def _refused(message: str) -> dict:
@@ -276,7 +334,12 @@ def set_gui(gui: str) -> dict:
 # -- start, action, preview -------------------------------------------------
 
 def start(wid: str, progress=None, cancel=None) -> dict:
-    """Starts one enabled tool with its saved settings."""
+    """Starts one enabled tool with its saved settings.
+
+    The tool is handed ``progress(done, total)`` and ``cancelled()`` when
+    its ``start()`` accepts them: the console shows the steps, the window
+    too and offers a Cancel button that asks :func:`request_cancel`.
+    """
     with busy_guard() as held:
         if not held:
             return busy()
@@ -288,16 +351,21 @@ def start(wid: str, progress=None, cancel=None) -> dict:
         ok, reason = tool.check()
         if not ok:
             return _refused(reason)
+        progress_cb, cancel_cb = _progress_callbacks(tool.id)
         STATE["running"] = tool.id
+        STATE["progress"] = None
+        _CANCEL_RUN[0] = threading.Event()
         try:
-            out = runner.start_tool(tool, tool.id, progress=progress,
-                                    cancel=cancel)
+            out = runner.start_tool(tool, tool.id,
+                                    progress=progress or progress_cb,
+                                    cancel=cancel or cancel_cb)
             if out.get("ok"):
                 result = pack(out.get("result"))
             else:
                 result = pack({"text": runner.describe(out), "error": True})
         finally:
             STATE["running"] = None
+            _CANCEL_RUN[0] = None
         STATE["result"] = result
         return result
 

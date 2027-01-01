@@ -42,7 +42,7 @@ NAME = "My Tool"           # optional, shown in the window
 BETA = False               # optional, marks the tool as beta
 
 def check() -> tuple[bool, str]: ...
-def start() -> dict: ...
+def start(progress=None, cancelled=None) -> dict: ...  # both optional
 def preview() -> dict: ...        # optional
 def ui() -> dict | list: ...      # optional, native tool window
 def ui_event(key: str, values: dict) -> dict: ...  # optional, ui events
@@ -93,6 +93,46 @@ Rules the host enforces:
 When the user presses an action button the host calls
 `run_action(key)` with the key from that pair and replaces the result
 with whatever comes back. The same dict rules apply.
+
+## Progress and cancellation
+
+Optional, for tools that take a while. `start()` may declare either or
+both callbacks by name:
+
+```python
+def start(progress=None, cancelled=None) -> dict:
+    files = list_files()
+    for i, item in enumerate(files, 1):
+        if cancelled and cancelled():
+            return {"text": f"Cancelled after {i - 1} of {len(files)}.",
+                    "data": {"cancelled": True}}
+        handle(item)
+        if progress:
+            progress(i, len(files))
+    return {"text": f"Finished {len(files)} items."}
+```
+
+The contract:
+
+- `progress(done, total)` - one call per step, `done` counting up to
+  `total`. Both are non-negative whole numbers. The console prints
+  `  <id> <done>/<total>` on stderr (never stdout, so `--json` stays
+  readable); the window shows `<done> of <total>` as the run button
+  tooltip, and both get every step live.
+- `cancelled()` - returns `True` once the user pressed Cancel, `False`
+  before. The host never interrupts code: the tool asks between items
+  and returns a normal result dict. The window Cancel button calls
+  `cancel_tool()`, which only asks; a tool that ignores the callback
+  simply runs to the end. There is no Cancel in the console.
+- A tool that declares neither is started exactly as before. The host
+  passes the callbacks only when the signature names them, so `start()`
+  with or without a `**kwargs` catch-all behaves the same way.
+- `progress` is called at most once per item; throttling is not needed
+  for the window because each step is a single cheap `evaluate_js` call.
+- The calls happen on the same thread as `start()`; `cancelled()` may be
+  called from there any number of times.
+- Do not raise from inside `progress()` - the host treats an exception
+  there as a crash of the run, same as anywhere else in `start()`.
 
 ## preview()
 

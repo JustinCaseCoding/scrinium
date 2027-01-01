@@ -350,6 +350,9 @@ def bridge_api():
         def start_tool(self, wid):
             return bridge.start_tool(wid)
 
+        def cancel_tool(self):
+            return bridge.cancel_tool()
+
         def tool_ui(self, wid):
             return bridge.tool_ui(str(wid))
 
