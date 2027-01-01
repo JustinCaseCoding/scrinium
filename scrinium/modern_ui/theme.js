@@ -7,8 +7,8 @@
   var mode = 'system';
   var accent = '';
   var ROLES = ['primary', 'on-primary', 'primary-container', 'on-primary-container',
-    'secondary', 'secondary-container', 'on-secondary-container',
-    'tertiary', 'tertiary-container', 'on-tertiary-container'];
+    'secondary', 'on-secondary', 'secondary-container', 'on-secondary-container',
+    'tertiary', 'on-tertiary', 'tertiary-container', 'on-tertiary-container'];
 
   function toHsl(hex) {
     var c = [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16) / 255; });
@@ -55,10 +55,10 @@
     var out = {};
     family.forEach(function (f) {
       out[f[0]] = tone(f[1], f[2], dark ? 0.52 : 0.11);
+      out['on-' + f[0]] = dark ? tone(f[1], f[2], 0.02) : '#ffffff';
       out[f[0] + '-container'] = tone(f[1], f[2], dark ? 0.07 : 0.77);
       out['on-' + f[0] + '-container'] = tone(f[1], f[2], dark ? 0.77 : 0.015);
     });
-    out['on-primary'] = dark ? tone(h, s, 0.02) : '#ffffff';
     return out;
   }
 

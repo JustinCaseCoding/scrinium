@@ -94,6 +94,50 @@ def test_no_text_claims_a_local_sandbox(tables):
             "benutzerrechte" in table["settings.trust"].lower()
 
 
+def test_placeholders_match_in_every_pair(tables):
+    """A text with a placeholder must carry the same placeholders in both
+    languages, otherwise the value disappears in one of them (issue #89)."""
+    pattern = re.compile(r"\{[a-z_]+\}")
+    for key in sorted(tables["en"]):
+        en = set(pattern.findall(tables["en"][key]))
+        de = set(pattern.findall(tables["de"][key]))
+        assert en == de, f"{key}: placeholders {sorted(en)} vs {sorted(de)}"
+
+
+def test_material_component_keys_are_translated_in_german():
+    """Every Material component label, tooltip, aria label, progress status
+    and snackbar action exists in both tables and differs where a translation
+    is expected (issue #89)."""
+    table_en, table_de = table("en"), table("de")
+    required = (
+        "window.running", "window.running_name", "window.retry",
+        "window.retry_catalogue", "window.retry_update", "window.beta",
+        "settings.catalog_running", "settings.catalog_running_name",
+        "settings.catalog_error", "settings.catalog_installed",
+        "window.preview.error", "window.preview.rows",
+        "window.installed_tools", "window.status_logs", "window.tool_details",
+        "settings.appearance", "settings.color_title", "settings.color_area",
+        "settings.color_hue", "settings.accent_palette", "settings.accent_hex",
+        "ui.choose_folder", "ui.reload", "ui.error",
+        "picker.title", "picker.hint", "picker.install", "picker.cancel",
+        "confirm.install_title", "confirm.install_text", "confirm.cancel",
+    )
+    for key in required:
+        assert key in table_en, f"en.py misses {key}"
+        assert key in table_de, f"de.py misses {key}"
+        assert table_en[key].strip() and table_de[key].strip(), key
+    for key in ("window.retry", "window.running_name", "window.beta",
+                "settings.catalog_running_name", "ui.choose_folder",
+                "picker.title", "confirm.install_title"):
+        assert table_en[key] != table_de[key], f"{key} is not translated"
+    # real umlauts in the German display tables (no ae/oe/ue transliterations)
+    assert "Erneut" in table_de["window.retry"]
+    assert "läuft" in table_de["window.running_name"]
+    assert "Katalog" in table_de["settings.catalog_running_name"]
+    assert "Ungültige" in table_de["ui.invalid"]
+    assert table_de["settings.catalog_error"] == "Katalog nicht erreichbar: {reason}"
+
+
 def test_a_tool_merges_its_own_tables(tmp_path):
     """A .tool package carries language/<code>.py; the host merges them."""
     from scrinium import i18n

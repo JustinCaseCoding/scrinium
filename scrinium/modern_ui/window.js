@@ -22,7 +22,135 @@
   };
   function iconSvg(name, cls) {
     var p = SVG_MAP[name] || SVG_MAP.extension;
-    return '<svg class="ico ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
+    return '<svg class="ico ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + p + '</svg>';
+  }
+
+  function icon(name, size, filled) {
+    if (window.ScriniumIcons && window.ScriniumIcons.svg) return window.ScriniumIcons.svg(name, size, filled);
+    return iconSvg(name, '');
+  }
+
+  /* Material ripple: a circle that grows from the pointer and fades out */
+  function rippleAt(el, ev) {
+    if (!el || !ev || typeof el.getBoundingClientRect !== 'function') return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var x = (ev.clientX !== undefined) ? ev.clientX - r.left : r.width / 2;
+    var y = (ev.clientY !== undefined) ? ev.clientY - r.top : r.height / 2;
+    var size = Math.max(r.width, r.height) * 2;
+    var dot = document.createElement('span');
+    dot.className = 'm3-ripple';
+    dot.style.width = dot.style.height = size + 'px';
+    dot.style.left = (x - size / 2) + 'px';
+    dot.style.top = (y - size / 2) + 'px';
+    el.appendChild(dot);
+    setTimeout(function () { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 420);
+  }
+
+  function bindRipple(el) {
+    if (!el || el._ripple) return;
+    el._ripple = true;
+    el.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      rippleAt(el, ev);
+    });
+  }
+
+  var SNACK = null;
+  var SNACK_TIMER = 0;
+
+  /* Material snackbar: transient message with an optional action; failures
+     that must stay visible go into the inline banner instead */
+  function snackbar(msg, actionLabel, onAction) {
+    var host = document.getElementById('snackbarHost');
+    if (!host) return;
+    if (SNACK_TIMER) clearTimeout(SNACK_TIMER);
+    host.innerHTML = '';
+    var bar = document.createElement('div');
+    bar.className = 'm3-snackbar';
+    bar.setAttribute('role', 'status');
+    bar.setAttribute('aria-live', 'polite');
+    var text = document.createElement('span');
+    text.className = 'm3-snackbar-text';
+    text.textContent = msg || '';
+    bar.appendChild(text);
+    if (actionLabel) {
+      var act = document.createElement('button');
+      act.type = 'button';
+      act.className = 'm3-snackbar-action';
+      act.textContent = actionLabel;
+      act.onclick = function () {
+        host.innerHTML = '';
+        if (onAction) onAction();
+      };
+      bar.appendChild(act);
+    }
+    host.appendChild(bar);
+    SNACK = bar;
+    SNACK_TIMER = setTimeout(function () {
+      if (SNACK && SNACK.parentNode) SNACK.parentNode.removeChild(SNACK);
+      SNACK = null;
+    }, 6000);
+  }
+
+  /* linear progress: determinate when a total is known, indeterminate otherwise */
+  function progressSet(id, value, total, label) {
+    var p = document.getElementById(id);
+    if (!p) return;
+    p.classList.remove('hidden');
+    var bar = p.querySelector('.m3-progress-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'm3-progress-bar';
+      p.appendChild(bar);
+    }
+    var known = typeof total === 'number' && total > 0 && typeof value === 'number';
+    p.classList.toggle('is-indeterminate', !known);
+    if (known) {
+      var pct = Math.max(0, Math.min(100, Math.round(value / total * 100)));
+      p.setAttribute('aria-valuenow', String(pct));
+      p.setAttribute('aria-valuetext', pct + '%');
+      p.style.setProperty('--md-progress-value', pct + '%');
+    } else {
+      p.removeAttribute('aria-valuenow');
+      p.removeAttribute('aria-valuetext');
+    }
+    if (label) p.setAttribute('aria-label', label);
+  }
+
+  function progressDone(id) {
+    var p = document.getElementById(id);
+    if (!p) return;
+    p.classList.add('hidden');
+    p.classList.remove('is-indeterminate');
+    p.removeAttribute('aria-valuenow');
+    p.removeAttribute('aria-valuetext');
+  }
+
+  /* inline banner: a failure that stays until it is fixed, with an optional retry */
+  function bannerShow(id, msg, retryLabel, onRetry) {
+    var b = document.getElementById(id);
+    if (!b) return;
+    b.innerHTML = '';
+    b.classList.remove('hidden');
+    var text = document.createElement('span');
+    text.className = 'm3-banner-text';
+    text.textContent = msg || '';
+    b.appendChild(text);
+    if (retryLabel) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-text';
+      btn.textContent = retryLabel;
+      btn.onclick = function () { if (onRetry) onRetry(); };
+      b.appendChild(btn);
+    }
+  }
+
+  function bannerHide(id) {
+    var b = document.getElementById(id);
+    if (b) b.classList.add('hidden');
   }
 
   function applyTheme(mode) {
@@ -70,7 +198,7 @@
   };
 
   var API = null;
-  var STATE = { tools: [], settings: {}, preview: null, result: null, toolUi: null, toolUiError: null, version: '' };
+  var STATE = { tools: [], settings: {}, preview: null, result: null, toolUi: null, toolUiError: null, version: '', texts: null };
   var UPDATE_INFO = null;
   var UPDATE_BUSY = '';
   var UPDATE_MESSAGE = '';
@@ -125,8 +253,8 @@
     if (!box) return;
     var row = document.createElement('div');
     row.className = 'shrink-0 break-words whitespace-pre-wrap ' + (level === 'error'
-      ? 'text-light-error dark:text-dark-error'
-      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant');
+      ? 'text-error'
+      : 'text-on-surface-variant');
     row.textContent = msg;
     box.prepend(row);
     while (box.childNodes.length > 120) {
@@ -154,7 +282,7 @@
     });
     document.querySelectorAll('[data-i18n-aria-label]').forEach(function (el) {
       var k = el.getAttribute('data-i18n-aria-label');
-      if (k) el.setAttribute('aria-label', txt(k));
+      if (k && txt(k)) el.setAttribute('aria-label', txt(k));
     });
     var lbl = document.getElementById('languageLabel');
     if (lbl) lbl.textContent = lang() === 'en' ? 'English' : 'Deutsch';
@@ -172,6 +300,9 @@
     renderSidebar();
     renderSelectedTool();
     renderLog('info', (t.name || t.id) + ': ' + txt('running'));
+    progressDone('runProgress');
+    bannerHide('runProgressBanner');
+    progressSet('runProgress', null, 0, fillText('window.running_name', { name: t.name || t.id }));
     API.start_tool(t.id).then(function (res) {
       RUNNING = false;
       PROGRESS = null;
@@ -180,6 +311,12 @@
       renderSidebar();
       renderSelectedTool();
       renderLog(res && res.error ? 'error' : 'info', (res && res.text) || '');
+      progressDone('runProgress');
+      if (res && res.error) {
+        bannerShow('runErrorBanner', (res && res.text) || fillText('error.crashed', { name: t.name || t.id, msg: txt('error.no_text') }), txt('window.retry'), function () { runTool(t); });
+      } else if (res && res.text) {
+        snackbar(res.text);
+      }
       loadPreview();
       loadToolUi();
     }).catch(function (err) {
@@ -188,7 +325,9 @@
       CANCEL_SENT = false;
       renderSidebar();
       renderSelectedTool();
+      progressDone('runProgress');
       renderLog('error', String((err && err.message) || err));
+      bannerShow('runErrorBanner', String((err && err.message) || err), txt('window.retry'), function () { runTool(t); });
     });
   }
 
@@ -250,13 +389,16 @@
     list.innerHTML = '';
     STATE.tools.forEach(function (t) {
       var active = t.id === SELECTED;
+      var missing = !t.on || !t.ready;
       var item = document.createElement('div');
-      item.className = 'tool-item' + (active ? ' is-active' : '');
+      item.className = 'tool-item' + (active ? ' is-active' : '') + (missing ? ' m3-list-missing' : '');
       item.setAttribute('role', 'listitem');
 
       var card = document.createElement('button');
       card.type = 'button';
-      card.className = 'tool-select' + (active ? ' is-active' : '');
+      card.className = 'tool-select';
+      card.classList.add('m3-list-item');
+      if (active) card.classList.add('is-selected');
       if (active) card.setAttribute('aria-current', 'true');
       card.onclick = function () {
         SELECTED = t.id;
@@ -270,32 +412,43 @@
         loadPreview();
         loadToolUi();
       };
+      bindRipple(card);
 
-      var top = document.createElement('span');
-      top.className = 'flex items-center justify-between gap-gutter-sm';
-      var left = document.createElement('span');
-      left.className = 'flex items-center gap-gutter-sm min-w-0';
-      left.innerHTML = iconSvg('extension', 'text-[20px] text-light-primary dark:text-dark-primary');
-      var title = document.createElement('span');
-      title.className = 'text-title-md truncate text-light-on-surface dark:text-dark-on-surface';
-      title.textContent = t.name || t.id;
-      left.appendChild(title);
-      top.appendChild(left);
+      var leading = document.createElement('span');
+      leading.className = 'm3-list-leading';
+      leading.setAttribute('aria-hidden', 'true');
+      leading.innerHTML = icon(t.on ? 'extension' : 'extension_off', 24, active);
+      card.appendChild(leading);
+
+      var text = document.createElement('span');
+      text.className = 'm3-list-text';
+      var headline = document.createElement('span');
+      headline.className = 'm3-list-headline';
+      headline.textContent = t.name || t.id;
+      text.appendChild(headline);
+
+      var supporting = document.createElement('span');
+      supporting.className = 'm3-list-supporting';
+      if (!t.on) supporting.textContent = txt('settings.off');
+      else if (t.reason) supporting.textContent = t.reason;
+      else if (!t.ready) supporting.textContent = txt('error.not_ready');
+      if (supporting.textContent) text.appendChild(supporting);
+      card.appendChild(text);
 
       var pill = document.createElement('button');
       pill.type = 'button';
       var status = t.on ? txt('active') : txt('disabled');
-      pill.className = 'tool-status inline-flex items-center gap-1 shrink-0 font-label text-label-md rounded-full px-gutter-sm py-0.5 border cursor-pointer ' + (t.on
-        ? 'border-light-success dark:border-dark-success text-light-success dark:text-dark-success bg-light-success-container dark:bg-dark-success-container'
-        : 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant bg-light-surface-container dark:bg-dark-surface-container');
+      pill.className = 'tool-status m3-list-trailing' + (t.on ? ' is-on' : '');
       pill.setAttribute('aria-haspopup', 'menu');
       pill.setAttribute('aria-expanded', 'false');
       pill.setAttribute('aria-label', (t.name || t.id) + ': ' + status);
       var dot = document.createElement('span');
-      dot.className = 'w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline');
-      var statusLabel = document.createElement('span');
-      statusLabel.textContent = status;
+      dot.className = 'm3-state-dot';
+      dot.setAttribute('aria-hidden', 'true');
       pill.appendChild(dot);
+      var statusLabel = document.createElement('span');
+      statusLabel.className = 'm3-list-trailing-text';
+      statusLabel.textContent = status;
       pill.appendChild(statusLabel);
       pill.onclick = function (e) {
         e.stopPropagation();
@@ -310,16 +463,8 @@
           API.toggle_tool(t.id, v === 'on').then(reload);
         });
       };
-      top.appendChild(pill);
-      card.appendChild(top);
-
-      if (t.reason) {
-        var sub = document.createElement('span');
-        sub.className = 'text-label-md mt-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
-        sub.textContent = t.reason;
-        card.appendChild(sub);
-      }
       item.appendChild(card);
+      item.appendChild(pill);
       list.appendChild(item);
     });
   }
@@ -357,7 +502,7 @@
     var runBtn = document.getElementById('runToolBtn');
     if (nameEl) nameEl.textContent = tool.name || tool.id;
     if (descEl) descEl.textContent = tool.reason || tool.description || '';
-    if (verEl) verEl.textContent = tool.version || (tool.beta ? 'beta' : '—');
+    if (verEl) verEl.textContent = tool.version || (tool.beta ? txt('window.beta') : '—');
     var statusTxt = document.getElementById('selectedToolStatusText');
     if (statusTxt) statusTxt.textContent = tool.on ? txt('active') : txt('disabled');
     if (runBtn) {
@@ -365,7 +510,7 @@
       runBtn.disabled = blocked || RUNNING;
       if (RUNNING) {
         runBtn.setAttribute('aria-busy', 'true');
-        runBtn.title = progressLabel();
+        runBtn.title = PROGRESS ? progressLabel() : fillText('window.running_name', { name: tool.name || tool.id });
       } else {
         runBtn.removeAttribute('aria-busy');
         runBtn.title = !tool.on ? txt('error.tool_off')
@@ -445,17 +590,17 @@
 
     if (STATE.result) {
       var resCard = document.createElement('div');
-      resCard.className = 'p-gutter-md rounded-md border ' + (STATE.result.error
-        ? 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container border-light-outline-variant dark:border-dark-outline-variant'
-        : 'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container border-light-outline-variant dark:border-dark-outline-variant');
+      resCard.className = 'p-gutter-md rounded-xl border result-card ' + (STATE.result.error
+        ? 'bg-error-container text-on-error-container border-outline-variant'
+        : 'bg-success-container text-on-success-container border-outline-variant');
       var resText = document.createElement('div');
       resText.className = 'text-title-md';
       resText.textContent = STATE.result.text || '';
       resCard.appendChild(resText);
       (STATE.result.actions || []).forEach(function (a) {
         var btn = document.createElement('button');
-        btn.className = 'mt-2 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface cursor-pointer inline-flex items-center gap-1';
-        btn.innerHTML = iconSvg('undo', '');
+        btn.className = 'mt-2 px-gutter-md py-gutter-xs rounded-full border border-outline-variant bg-surface-container text-on-surface cursor-pointer inline-flex items-center gap-1';
+        btn.innerHTML = icon('undo', 20);
         var btnLabel = document.createElement('span');
         btnLabel.textContent = a[0] || txt('undo');
         btn.appendChild(btnLabel);
@@ -498,12 +643,12 @@
       return;
     }
     var pTitle = document.createElement('div');
-    pTitle.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface';
+    pTitle.className = 'text-title-md text-on-surface';
     pTitle.textContent = txt('previewTitle');
     area.appendChild(pTitle);
 
     var counts = document.createElement('div');
-    counts.className = 'preview-counts text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+    counts.className = 'preview-counts text-label-md text-on-surface-variant';
     [['checked', p.checked], ['moved', p.moved], ['skipped', p.skipped]].forEach(function (pair) {
       if (typeof pair[1] !== 'number' || pair[1] < 0) return;
       var chip = document.createElement('span');
@@ -517,21 +662,21 @@
     var shown = Math.min(files.length, 50);
     if (total > shown) {
       var more = document.createElement('div');
-      more.className = 'preview-more text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+      more.className = 'preview-more text-label-md text-on-surface-variant';
       more.textContent = previewFill('window.preview.rows', { shown: shown, total: total });
       area.appendChild(more);
     }
 
     var list = document.createElement('div');
-    list.className = 'divide-y divide-light-outline-variant dark:divide-dark-outline-variant rounded-md border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden';
+    list.className = 'divide-y divide-outline-variant rounded-lg border border-outline-variant overflow-hidden';
     files.slice(0, 50).forEach(function (d) {
       var row = document.createElement('div');
-      row.className = 'flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-xs bg-light-surface-container-low dark:bg-dark-surface-container-low';
+      row.className = 'flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-xs bg-surface-container-low';
       var left = document.createElement('span');
-      left.className = 'text-body-md truncate text-light-on-surface dark:text-dark-on-surface';
+      left.className = 'text-body-md truncate text-on-surface';
       left.textContent = d.name || '';
       var right = document.createElement('span');
-      right.className = 'text-label-md shrink-0 text-light-primary dark:text-dark-primary';
+      right.className = 'text-label-md shrink-0 text-primary';
       right.textContent = d.target || d.reason || '';
       row.appendChild(left);
       row.appendChild(right);
@@ -621,7 +766,7 @@
     if (!z) return;
     STATE.tools = z.tools || [];
     STATE.settings = z.settings || {};
-    STATE.texts = (z.settings && z.settings.texts) || z.texts || STATE.texts || {};
+    STATE.texts = (z.settings && z.settings.texts) || z.texts || STATE.texts || null;
     document.title = txt('window.title');
     if (!SELECTED && STATE.tools.length) {
       SELECTED = STATE.tools[0].id;
@@ -650,9 +795,12 @@
     list.innerHTML = '';
     list.classList.add('hidden');
     if (!data || !data.ok) {
-      if (note) note.textContent = txt('settings.catalog_error').replace('{reason}', pkgText((data && data.message) || ''));
+      var reason = pkgText((data && data.message) || '');
+      if (note) note.textContent = txt('settings.catalog_error').replace('{reason}', reason);
+      bannerShow('catalogueError', txt('settings.catalog_error').replace('{reason}', reason), txt('window.retry_catalogue'), showCatalogue);
       return;
     }
+    bannerHide('catalogueError');
     var rows = data.entries || [];
     if (!rows.length) {
       if (note) note.textContent = txt('settings.catalog_empty');
@@ -666,17 +814,17 @@
       var left = document.createElement('div');
       left.className = 'min-w-0';
       var title = document.createElement('div');
-      title.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface truncate';
+      title.className = 'text-title-md text-on-surface truncate';
       title.textContent = entry.name + (entry.version ? ' ' + entry.version : '');
       left.appendChild(title);
       if (entry.description) {
         var desc = document.createElement('div');
-        desc.className = 'text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+        desc.className = 'text-body-md text-on-surface-variant';
         desc.textContent = entry.description;
         left.appendChild(desc);
       }
       var source = document.createElement('div');
-      source.className = 'text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
+      source.className = 'text-label-sm text-on-surface-variant truncate';
       source.textContent = txt('settings.catalog_source').replace('{repo}', entry.repo);
       left.appendChild(source);
       row.appendChild(left);
@@ -684,8 +832,8 @@
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'shrink-0 rounded-full px-gutter-md py-gutter-xs border font-label text-label-lg cursor-pointer ' + (entry.installed && !entry.update
-        ? 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
-        : 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary');
+        ? 'border-outline-variant text-on-surface-variant'
+        : 'border-primary text-primary');
       btn.textContent = entry.installed
         ? txt('settings.catalog_update')
         : txt('settings.catalog_install');
@@ -715,6 +863,7 @@
     renderSelectedTool();
     var note = document.getElementById('catalogueNote');
     if (note) note.textContent = txt('settings.catalog_running');
+    progressSet('catalogueProgress', null, 0, txt('settings.catalog_running'));
     if (!API) return;
     ScriniumPicker.configure({
       api: API,
@@ -723,8 +872,13 @@
       note: function (text) { renderLog('info', text); },
       done: function () { settingsChanged(); }
     });
-    API.settings_catalog_read().then(renderCatalogue).catch(function (e) {
-      renderCatalogue({ ok: false, message: String(e) });
+    API.settings_catalog_read().then(function (data) {
+      progressDone('catalogueProgress');
+      renderCatalogue(data);
+      if (data && data.ok && !(data.entries || []).length) bannerHide('catalogueError');
+    }).catch(function (e) {
+      progressDone('catalogueProgress');
+      renderCatalogue({ ok: false, message: String((e && e.message) || e) });
     });
   }
 
@@ -1042,15 +1196,26 @@
     UPDATE_MESSAGE = '';
     UPDATE_SHOW_INSTALL = false;
     renderUpdate();
+    progressSet('updateProgress', null, 0, txt('settings.update_checking'));
     API.update_check().then(function (res) {
+      progressDone('updateProgress');
       UPDATE_BUSY = '';
       UPDATE_INFO = res || {};
       UPDATE_SHOW_INSTALL = !!(res && res.ok && res.available);
       if (res && !res.ok) {
         UPDATE_MESSAGE = fillText('settings.update_failed', {reason: res.error || res.message || ''});
+        bannerShow('updateErrorBanner', UPDATE_MESSAGE, txt('window.retry_update'), checkForUpdate);
       } else {
         UPDATE_MESSAGE = '';
+        bannerHide('updateErrorBanner');
+        if (res && res.ok) snackbar(res.message || txt('update.current', { current: STATE.version }));
       }
+      renderUpdate();
+    }).catch(function (err) {
+      progressDone('updateProgress');
+      UPDATE_BUSY = '';
+      UPDATE_MESSAGE = fillText('settings.update_failed', {reason: String((err && err.message) || err)});
+      bannerShow('updateErrorBanner', UPDATE_MESSAGE, txt('window.retry_update'), checkForUpdate);
       renderUpdate();
     });
   }
@@ -1060,19 +1225,31 @@
     UPDATE_BUSY = 'settings.update_installing';
     UPDATE_SHOW_INSTALL = false;
     renderUpdate();
+    progressSet('updateProgress', null, 0, txt('settings.update_installing'));
     API.update_install().then(function (res) {
+      progressDone('updateProgress');
       UPDATE_BUSY = '';
       if (res && res.info) UPDATE_INFO = res.info;
       UPDATE_SHOW_INSTALL = false;
       if (res && res.status === 'no_source') {
         UPDATE_MESSAGE = res.message || txt('update.no_source');
+        bannerShow('updateErrorBanner', UPDATE_MESSAGE, txt('window.retry_update'), installUpdate);
       } else if (res && res.ok) {
         UPDATE_MESSAGE = res.restart ? txt('settings.update_restart') : (res.message || '');
+        bannerHide('updateErrorBanner');
+        snackbar(UPDATE_MESSAGE);
       } else {
         UPDATE_MESSAGE = fillText('settings.update_failed', {
           reason: (res && (res.message || res.status)) || ''
         });
+        bannerShow('updateErrorBanner', UPDATE_MESSAGE, txt('window.retry_update'), installUpdate);
       }
+      renderUpdate();
+    }).catch(function (err) {
+      progressDone('updateProgress');
+      UPDATE_BUSY = '';
+      UPDATE_MESSAGE = fillText('settings.update_failed', {reason: String((err && err.message) || err)});
+      bannerShow('updateErrorBanner', UPDATE_MESSAGE, txt('window.retry_update'), installUpdate);
       renderUpdate();
     });
   }
@@ -1130,18 +1307,28 @@
       });
     };
     document.getElementById('settingsAddToolBtn').onclick = installTool;
-    document.getElementById('settingsCatalogBtn').onclick = function () {
-      if (!API) return renderLog('error', txt('notConnected'));
-      document.getElementById('settingsCatalogNote').textContent = txt('settings.catalog_running');
-      ScriniumPicker.configure({
-        api: API,
-        txt: txt,
-        pkgText: pkgText,
-        note: function (text) { renderLog('info', text); },
-        done: function () { settingsChanged(); }
-      });
-      API.settings_catalog_read().then(renderCatalog);
-    };
+    document.getElementById('settingsCatalogBtn').onclick = loadCatalog;
+  }
+
+  function loadCatalog() {
+    if (!API) return renderLog('error', txt('notConnected'));
+    var note = document.getElementById('settingsCatalogNote');
+    if (note) note.textContent = txt('settings.catalog_running');
+    progressSet('settingsCatalogueProgress', null, 0, txt('settings.catalog_running'));
+    ScriniumPicker.configure({
+      api: API,
+      txt: txt,
+      pkgText: pkgText,
+      note: function (text) { renderLog('info', text); },
+      done: function () { settingsChanged(); }
+    });
+    return API.settings_catalog_read().then(function (data) {
+      progressDone('settingsCatalogueProgress');
+      renderCatalog(data);
+    }).catch(function (e) {
+      progressDone('settingsCatalogueProgress');
+      renderCatalog({ ok: false, message: String((e && e.message) || e) });
+    });
   }
 
   function renderSettings(dat) {
@@ -1163,7 +1350,7 @@
       var left = document.createElement('div');
       left.className = 'min-w-0';
       var title = document.createElement('div');
-      title.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface truncate';
+      title.className = 'text-title-md text-on-surface truncate';
       title.textContent = (typeof t === 'string') ? t : (t.name || t.id || t.path || 'Tool');
       left.appendChild(title);
       row.appendChild(left);
@@ -1173,23 +1360,39 @@
         var sel = document.createElement('button');
         sel.type = 'button';
         sel.className = 'pkg-status-btn rounded-full px-gutter-md py-gutter-xs border cursor-pointer font-label text-label-lg ' + (on
-          ? 'bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container border-light-outline-variant dark:border-dark-outline-variant'
-          : 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant');
+          ? 'bg-success-container text-on-success-container border-outline-variant'
+          : 'bg-surface-container-high text-on-surface-variant border-outline-variant');
         sel.setAttribute('role', 'switch');
         sel.setAttribute('aria-checked', on ? 'true' : 'false');
+        sel.setAttribute('aria-label', (t.name || t.id) + ': ' + (on ? txt('settings.active') : txt('settings.off')));
+        sel.setAttribute('title', on ? txt('settings.active') : txt('settings.off'));
         sel.textContent = on ? txt('settings.active') : txt('settings.off');
         sel.onclick = function () {
           if (!API) return;
-          API.toggle_tool(t.id, !on).then(settingsChanged);
+          sel.disabled = true;
+          API.toggle_tool(t.id, !on).then(function () {
+            snackbar((t.name || t.id) + ': ' + (!on ? txt('settings.active') : txt('settings.off')));
+            settingsChanged();
+          }).catch(function (e) {
+            sel.disabled = false;
+            bannerShow('settingsToolsError', String((e && e.message) || e), txt('window.retry'), settingsChanged);
+          });
         };
         row.appendChild(sel);
       } else if (t && t.path) {
         var rm = document.createElement('button');
-        rm.className = 'pkg-uninstall-btn rounded-full px-gutter-md py-gutter-xs border border-light-outline-variant dark:border-dark-outline-variant text-light-error dark:text-dark-error cursor-pointer';
+        rm.className = 'pkg-uninstall-btn rounded-full px-gutter-md py-gutter-xs border border-outline-variant text-error cursor-pointer';
         rm.textContent = txt('settings.remove');
         rm.onclick = function () {
           if (!API) return;
-          API.settings_remove_tool(t.path).then(settingsChanged);
+          rm.disabled = true;
+          API.settings_remove_tool(t.path).then(function () {
+            snackbar(txt('settings.remove') + ': ' + (t.name || t.path));
+            settingsChanged();
+          }).catch(function (e) {
+            rm.disabled = false;
+            bannerShow('settingsToolsError', String((e && e.message) || e), txt('window.retry'), settingsChanged);
+          });
         };
         row.appendChild(rm);
       }
@@ -1206,9 +1409,12 @@
     list.innerHTML = '';
     list.classList.add('hidden');
     if (!data || !data.ok) {
-      if (note) note.textContent = txt('settings.catalog_error').replace('{reason}', pkgText((data && data.message) || ''));
+      var reason = pkgText((data && data.message) || '');
+      if (note) note.textContent = txt('settings.catalog_error').replace('{reason}', reason);
+      bannerShow('settingsCatalogueError', txt('settings.catalog_error').replace('{reason}', reason), txt('window.retry_catalogue'), function () { loadCatalog(); });
       return;
     }
+    bannerHide('settingsCatalogueError');
     var rows = data.entries || [];
     if (!rows.length) {
       if (note) note.textContent = txt('settings.catalog_empty');
@@ -1222,19 +1428,19 @@
       var left = document.createElement('div');
       left.className = 'min-w-0';
       var title = document.createElement('div');
-      title.className = 'text-title-md text-light-on-surface dark:text-dark-on-surface truncate';
+      title.className = 'text-title-md text-on-surface truncate';
       title.textContent = entry.name + (entry.version ? ' ' + entry.version : '');
       left.appendChild(title);
 
       if (entry.description) {
         var desc = document.createElement('div');
-        desc.className = 'text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+        desc.className = 'text-body-md text-on-surface-variant';
         desc.textContent = entry.description;
         left.appendChild(desc);
       }
 
       var source = document.createElement('div');
-      source.className = 'text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate';
+      source.className = 'text-label-sm text-on-surface-variant truncate';
       source.textContent = txt('settings.catalog_source').replace('{repo}', entry.repo);
       left.appendChild(source);
       row.appendChild(left);
@@ -1242,15 +1448,32 @@
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'shrink-0 rounded-full px-gutter-md py-gutter-xs border font-label text-label-lg ' + (entry.installed
-        ? 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
-        : 'border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary cursor-pointer');
+        ? 'border-outline-variant text-on-surface-variant'
+        : 'border-primary text-primary cursor-pointer');
       btn.textContent = entry.installed
         ? (entry.update ? txt('settings.catalog_update')
                         : txt('settings.catalog_installed'))
         : txt('settings.catalog_install');
       btn.disabled = !!entry.installed && !entry.update;
+      btn.setAttribute('data-updating', '0');
       btn.onclick = function () {
         if (!API || btn.disabled) return;
+        if (entry.installed && entry.update) {
+          btn.disabled = true;
+          btn.setAttribute('data-updating', '1');
+          progressSet('settingsCatalogueProgress', null, 0, fillText('settings.catalog_running_name', { name: entry.name }));
+          return API.settings_catalog_update(entry.id).then(function (res) {
+            progressDone('settingsCatalogueProgress');
+            var msg = (res && res.text) || (txt('settings.catalog_updated').replace('{id}', entry.id)
+              .replace('{old}', entry.version || '').replace('{new}', entry.version || ''));
+            if (res && res.error) bannerShow('settingsCatalogueError', msg, txt('window.retry_catalogue'), loadCatalog);
+            else snackbar(msg);
+            return API.settings_catalog_read().then(renderCatalog);
+          }).catch(function (e) {
+            progressDone('settingsCatalogueProgress');
+            bannerShow('settingsCatalogueError', String((e && e.message) || e), txt('window.retry_catalogue'), loadCatalog);
+          });
+        }
         ScriniumPicker.catalog(entry);
         return API.settings_catalog_read().then(renderCatalog);
       };
@@ -1262,6 +1485,7 @@
 
 
   function bindUi() {
+    document.querySelectorAll('button').forEach(bindRipple);
     bindSettings();
     bindColorDialog();
     var langBtn = document.getElementById('languageBtn');
