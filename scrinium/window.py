@@ -1,6 +1,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 import sys
@@ -14,15 +15,31 @@ from . import i18n
 
 
 
-def _html_path() -> str:
+def _html_path(gui: str | None = None) -> str:
+    if gui is None:
+        from .settings import Settings
+
+        gui = Settings.load().gui
+    here = os.path.dirname(os.path.abspath(__file__))
+    parent = os.path.dirname(here)
+    if gui == "modern":
+        candidates = [
+            os.path.join(here, "modern_ui", "window.html"),
+            os.path.join(parent, "scrinium", "modern_ui", "window.html"),
+        ]
+        if getattr(sys, "frozen", False):
+            candidates.insert(0, os.path.join(
+                os.path.dirname(sys.executable), "scrinium", "modern_ui", "window.html"))
+        for path in candidates:
+            if os.path.isfile(path):
+                return path
     candidates = [
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "window.html"),
-        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                     "scrinium", "window.html"),
+        os.path.join(here, "window.html"),
+        os.path.join(parent, "scrinium", "window.html"),
     ]
     if getattr(sys, "frozen", False):
-        candidates.insert(0, os.path.join(os.path.dirname(sys.executable),
-                                          "scrinium", "window.html"))
+        candidates.insert(0, os.path.join(
+            os.path.dirname(sys.executable), "scrinium", "window.html"))
     for path in candidates:
         if os.path.isfile(path):
             return path
@@ -318,6 +335,19 @@ def bridge_api():
 
         def settings_set_language(self, lang):
             return bridge.settings_set_language(lang)
+
+        def settings_set_gui(self, gui):
+            state = bridge.settings_set_gui(str(gui or ''))
+            win = bridge._window()
+            path = _html_path(state.get('settings', {}).get('gui'))
+            if win is not None and os.path.isfile(path):
+                def load():
+                    try:
+                        win.load_url(path)
+                    except Exception:
+                        logging.exception('reload gui failed')
+                threading.Timer(0.15, load).start()
+            return state
 
         def settings_set_theme(self, theme):
             return bridge.settings_set_theme(str(theme))

@@ -70,6 +70,7 @@ def _read_state() -> dict:
                          'tools_enabled': cfg.tools_enabled,
                          'theme': cfg.theme,
                          'accent': cfg.accent,
+                         'gui': cfg.gui,
                          'texts': ui_texts(cfg.language)}
     return STATE
 
@@ -191,6 +192,7 @@ def settings_read() -> dict:
         'language': cfg.language,
         'theme': cfg.theme,
         'accent': cfg.accent,
+        'gui': cfg.gui,
         'tools': found,
         'own_tools': [dict(w) for w in cfg.own_tools
                       if isinstance(w, dict)],
@@ -203,6 +205,16 @@ def settings_set_language(lang: str) -> dict:
     cfg.language = lang if lang in ('de', 'en') else 'en'
     cfg.save()
     texts.set_language(cfg.language)
+    return _read_state()
+
+
+def settings_set_gui(gui: str) -> dict:
+    from .settings import GUI_MODES
+
+    cfg = Settings.load()
+    value = str(gui or '').strip().lower()
+    cfg.gui = value if value in GUI_MODES else 'modern'
+    cfg.save()
     return _read_state()
 
 

@@ -58,6 +58,18 @@ def test_bridge_rejects_bad_theme_and_accent(cfg_home):
     assert state["settings"]["accent"] == ""
 
 
+def test_bridge_gui_roundtrip_and_window_paths(cfg_home):
+    from scrinium import bridge, window
+
+    state = bridge.settings_set_gui("legacy")
+    assert state["settings"]["gui"] == "legacy"
+    assert read_settings(cfg_home)["gui"] == "legacy"
+    assert window._html_path("modern").replace("\\", "/").endswith("modern_ui/window.html")
+    assert window._html_path("legacy").replace("\\", "/").endswith("/window.html")
+    state = bridge.settings_set_gui("bogus")
+    assert state["settings"]["gui"] == "modern"
+
+
 def test_settings_show(cfg_home, capsys):
     assert main(["settings"]) == 0
     assert "language" in capsys.readouterr().out
