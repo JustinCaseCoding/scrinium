@@ -207,6 +207,10 @@ scrinium run dry           # show the plan, change nothing
 scrinium settings          # every setting and its value
 scrinium settings lang german
 scrinium settings gui legacy
+scrinium settings console_on_start off   # on, off or last state
+scrinium settings simple_view on         # hide sidebar and console
+scrinium settings export backup.toolcfg  # settings and rules as JSON
+scrinium settings import backup.toolcfg  # merge them back
 scrinium tool <id>         # one tool: settings and commands
 scrinium update check      # GitHub for a newer release
 scrinium update            # pull from git, run the setup or install the wheel
