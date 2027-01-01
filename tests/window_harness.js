@@ -166,6 +166,7 @@ function buildDom(doc) {
   const ids = ['emptyStateView', 'toolSelectedView', 'catalogueView', 'settingsView',
     'selectedToolName', 'selectedToolDesc', 'selectedToolVersion', 'selectedToolStatusText',
     'runToolBtn', 'dynamicToolArea', 'infoAuthor', 'infoPermissions', 'infoChecksum',
+    'toolDetails',
     'toolList', 'toolCountBadge', 'languageLabel', 'statusLogsContainer',
     'languageBtn', 'settingsBtn', 'sidebarAddToolBtn', 'emptyAddToolBtn',
     'sidebarCatalogueBtn', 'emptyCatalogueBtn', 'catalogueReloadBtn',
@@ -288,7 +289,8 @@ const cases = {
   async header_shows_the_manifest_description() {
     const tools = [
       { id: 'alpha', name: 'Alpha', version: '1.0.0', on: true, ready: true, own: true,
-        author: 'A', description: 'Sorts example files.', reason: '' },
+        author: 'A', description: 'Sorts example files.', reason: '',
+        sha256: 'a'.repeat(64) },
       { id: 'beta', name: 'Beta', version: '2.0.0', on: true, ready: true, own: true,
         author: 'B', description: 'ignored', reason: 'Broken check' }
     ];
@@ -296,12 +298,14 @@ const cases = {
     await settle(30);
     const first = {
       desc: h.doc.getElementById('selectedToolDesc').textContent,
-      author: h.doc.getElementById('infoAuthor').textContent
+      author: h.doc.getElementById('infoAuthor').textContent,
+      checksum: h.doc.getElementById('infoChecksum').textContent,
+      detailsHidden: h.doc.getElementById('toolDetails').classList.contains('hidden')
     };
     sidebarTool(h, 'beta').click();
     await settle(30);
-    const second = h.doc.getElementById('selectedToolDesc').textContent;
-    return { first: first, second: second };
+    return { first: first, second: h.doc.getElementById('selectedToolDesc').textContent,
+      betaDetailsHidden: h.doc.getElementById('toolDetails').classList.contains('hidden') };
   },
 
   async catalogue_installed_rows_keep_an_update_action() {

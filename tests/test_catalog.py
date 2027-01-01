@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 
 import pytest
@@ -288,6 +289,23 @@ def test_state_carries_the_manifest_description(monkeypatch, tmp_path):
     tool = bridge.state()["tools"][0]
 
     assert tool["description"] == "Sorts example files."
+
+
+def test_state_checksum_is_computed_not_taken_from_the_manifest(monkeypatch, tmp_path):
+    """Issue #60: the shown checksum must come from the file, never from tool.json."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    source = tmp_path / "config" / "scrinium" / "tools" / "demo"
+    source.mkdir(parents=True)
+    (source / "__init__.py").write_text(TOOL_SOURCE, encoding="utf-8")
+    manifest = source / "tool.json"
+    manifest.write_text(json.dumps(
+        {"id": "demo", "name": "Demo", "version": "1.0.0",
+         "sha256": "fabricated-value-that-nobody-computed"}), encoding="utf-8")
+
+    tool = bridge.state()["tools"][0]
+
+    assert tool["sha256"] == hashlib.sha256(manifest.read_bytes()).hexdigest()
+    assert tool["sha256"] != "fabricated-value-that-nobody-computed"
 
 
 def test_catalog_install_puts_the_tool_in_place(monkeypatch, tmp_path):

@@ -137,6 +137,14 @@ def test_the_tool_header_shows_the_manifest_description(script):
 
 
 @pytest.mark.parametrize("script", SCRIPTS)
+def test_the_checksum_is_the_full_computed_value_inside_the_details(script):
+    out = run_case("header_shows_the_manifest_description", script)
+    assert out["first"]["checksum"] == "a" * 64
+    assert out["first"]["detailsHidden"] is False
+    assert out["betaDetailsHidden"] is True
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
 def test_installed_catalogue_rows_keep_an_enabled_update_action(script):
     out = run_case("catalogue_installed_rows_keep_an_update_action", script)
     assert [row["text"] for row in out["before"]] == ["Update", "Update", "Install"]

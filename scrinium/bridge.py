@@ -10,7 +10,7 @@ import sys
 import threading
 from contextlib import contextmanager
 
-from . import core, i18n, runner, texts
+from . import core, i18n, package, runner, texts
 from . import tool_ui as ui_contract
 from .settings import (Settings, apply_delete, config_dir, tools_dir,
                        uninstall_tool)
@@ -88,6 +88,8 @@ def _read_state() -> dict:
         return path in own or os.path.dirname(path) == root
 
     STATE['tools'] = [dict(_manifest(w.folder),
+                           sha256=package.file_checksum(
+                               os.path.join(w.folder, 'tool.json')),
                            id=w.id, name=_tool_name(w), beta=w.beta,
                            error=w.error,
                            on=cfg.tool_is_enabled(w.id),

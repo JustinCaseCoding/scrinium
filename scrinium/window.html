@@ -591,7 +591,7 @@ body > div:first-child { border-radius: 16px; }
           <aside class="flex flex-col gap-gutter-md min-h-0 overflow-hidden">
             <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flex-1 min-h-0 overflow-hidden rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
               <header class="flex items-center gap-gutter-sm">
-                <svg class="ico text-[20px] text-light-primary dark:text-dark-primary" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                <svg class="ico text-[20px] text-light-primary dark:text-dark-primary" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
                 <h2 data-design-text-token="title-lg" data-i18n="window.tool_details" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface"></h2>
               </header>
 
@@ -600,14 +600,19 @@ body > div:first-child { border-radius: 16px; }
                 <dd id="infoAuthor" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right">—</dd>
 
                 <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-i18n="tool.runtime"></dt>
-                <dd data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right" data-i18n="tool.sandbox_local"></dd>
+                <dd data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right" data-i18n="tool.runs_with_user_rights"></dd>
 
                 <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-i18n="tool.status"></dt>
                 <dd id="infoPermissions" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface text-right">—</dd>
-
-                <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-i18n="tool.checksum"></dt>
-                <dd id="infoChecksum" data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant text-right">—</dd>
               </dl>
+
+              <details id="toolDetails" class="flex flex-col gap-gutter-sm">
+                <summary data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary dark:text-dark-primary cursor-pointer" data-i18n="window.tool_details_more"></summary>
+                <dl class="grid grid-cols-[auto_1fr] gap-x-gutter-md gap-y-gutter-sm py-gutter-sm border-y border-light-outline-variant dark:border-dark-outline-variant">
+                  <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-i18n="tool.checksum"></dt>
+                  <dd id="infoChecksum" data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant text-right break-all">—</dd>
+                </dl>
+              </details>
 
               <div class="flex flex-col gap-gutter-sm flex-1 min-h-0">
                 <div class="flex items-center justify-between">
