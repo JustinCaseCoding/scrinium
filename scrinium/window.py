@@ -451,6 +451,10 @@ def bridge_api():
                                           args if isinstance(args, list) else [],
                                           values if isinstance(values, dict) else {})
 
+        def console_macro(self, wid, steps=None):
+            return bridge.console_macro(str(wid or ''),
+                                        steps if isinstance(steps, list) else [])
+
         def package_details(self, what=None):
             """What a package file or a catalogue entry will install."""
             return bridge.package_details(what if isinstance(what, dict)

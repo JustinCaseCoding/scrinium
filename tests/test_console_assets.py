@@ -73,6 +73,19 @@ def test_both_windows_mount_the_console():
         assert "function syncDry()" in js
 
 
+def test_both_windows_bind_their_buttons_to_the_shared_commands():
+    for name in ("window.js", "modern_ui/window.js"):
+        js = read("scrinium", *name.split("/"))
+        assert "window.ScriniumConsole.runCommand(t.id, 'run', []" in js, (
+            f"{name} starts a tool without the command registry")
+        assert "window.ScriniumConsole.runCommand(SELECTED, String(a[1]), [])" in js, (
+            f"{name} runs a result action without the command registry")
+        assert "window.ScriniumConsole.confirm(uiWid, key)" in js, (
+            f"{name} never confirms a dangerous tool-ui event")
+        assert "API.start_tool(t.id).then" in js, (
+            f"{name} drops the legacy start path")
+
+
 def test_the_spec_bundles_the_console_assets():
     spec = read("Scrinium.spec")
     assert '"console.js"' in spec and '"console.css"' in spec

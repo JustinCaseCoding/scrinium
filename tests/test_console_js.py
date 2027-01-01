@@ -112,3 +112,17 @@ def test_help_lists_the_commands_of_the_active_tool():
 
 def test_ctrl_b_toggles_the_console():
     assert run_case("ctrl_b_toggles_collapse") == {"collapsed": True}
+
+
+def test_macro_runs_every_step_through_the_bridge():
+    out = run_case("macro_runs_all_steps_through_the_bridge")
+    assert out["res"]["ok"] is True
+    assert out["calls"] == [["macro", "alpha", [
+        {"name": "preview", "label": "Preview first"}, "run"]]]
+
+
+def test_macro_falls_back_to_running_each_step_without_the_bridge():
+    out = run_case("macro_falls_back_to_steps_without_the_bridge")
+    assert out["ok"] is True
+    assert out["commands"] == [["command", "alpha", "preview", []],
+                               ["command", "alpha", "run", []]]

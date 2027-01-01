@@ -380,6 +380,41 @@ def _preview_pack(raw: dict) -> dict:
             'skipped': _count(raw.get('skipped'))}
 
 
+def console_macro(wid: str, steps=None) -> dict:
+    """Run several commands in order, each step visible in the console.
+
+    A step is a name or a dict with name, args and only_on_success. The macro
+    stops at the first failing step unless only_on_success is false.
+    """
+    from . import tool_commands
+
+    rows = []
+    for step in list(steps or [])[:24]:
+        if isinstance(step, dict):
+            rows.append({'name': str(step.get('name') or ''),
+                         'args': [str(a) for a in (step.get('args') or [])][:24],
+                         'only_on_success': step.get('only_on_success', True) is not False})
+        else:
+            rows.append({'name': str(step or ''), 'args': [], 'only_on_success': True})
+    results = []
+    for index, step in enumerate(rows, 1):
+        name = tool_commands.clean_name(step['name'])
+        if not name:
+            results.append({'step': index, 'ok': False, 'text': '',
+                            'error': texts.say('console.unknown_command', name=step['name'])})
+            break
+        _console_append(wid, 'info', texts.say('console.macro_step', n=index, label=name))
+        out = console_command(wid, name, step['args'], {})
+        results.append({'step': index, 'ok': bool(out.get('ok')),
+                        'text': out.get('text') or '', 'error': out.get('error') or ''})
+        if not out.get('ok') and step['only_on_success']:
+            break
+    ok = all(row.get('ok') for row in results)
+    text = texts.say('console.macro_done', count=len(results))
+    line = _console_append(wid, 'ok' if ok else 'error', text)
+    return {'ok': ok, 'text': text, 'steps': results, 'line': line}
+
+
 def start_tool(wid: str) -> dict:
     with _busy_guard() as held:
         if not held:

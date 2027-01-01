@@ -191,6 +191,24 @@
     renderSidebar();
     renderSelectedTool();
     renderLog('info', (t.name || t.id) + ': ' + txt('running'));
+    if (window.ScriniumConsole && API.console_command) {
+      return window.ScriniumConsole.runCommand(t.id, 'run', []).then(function (res) {
+        RUNNING = false;
+        if (res && res.text !== undefined) {
+          STATE.result = { text: res.text, actions: res.actions || [],
+                           data: res.data || {}, error: !res.ok };
+        }
+        if (res && res.preview) STATE.preview = res.preview;
+        renderSidebar();
+        renderSelectedTool();
+        loadPreview();
+        loadToolUi();
+      }).catch(function () {
+        RUNNING = false;
+        renderSidebar();
+        renderSelectedTool();
+      });
+    }
     API.start_tool(t.id).then(function (res) {
       RUNNING = false;
       STATE.result = res || null;
@@ -405,6 +423,12 @@
         txt: txt,
         onEvent: function (key, values) {
           if (!API || !API.tool_ui_event) return Promise.resolve({ ok: false, error: txt('notConnected') });
+          if (window.ScriniumConsole && window.ScriniumConsole.confirm) {
+            return window.ScriniumConsole.confirm(uiWid, key).then(function (ok) {
+              if (!ok) return { ok: false, text: '' };
+              return API.tool_ui_event(uiWid, key, values);
+            });
+          }
           return API.tool_ui_event(uiWid, key, values);
         },
         onPickFolder: function () {
@@ -439,6 +463,17 @@
         btnLabel.textContent = a[0] || txt('undo');
         btn.appendChild(btnLabel);
         btn.onclick = function () {
+          if (window.ScriniumConsole && API && API.console_command
+              && /^[A-Za-z0-9_-]{1,64}$/.test(String(a[1]))) {
+            window.ScriniumConsole.runCommand(SELECTED, String(a[1]), [])
+              .then(function (res) { if (res && res.text !== undefined) {
+                STATE.result = { text: res.text, actions: res.actions || [],
+                                 data: res.data || {}, error: !res.ok };
+                renderSelectedTool();
+                loadPreview();
+              } });
+            return;
+          }
           if (!API || !API.action) return;
           API.action(SELECTED, a[1]).then(function (r) {
             STATE.result = r;

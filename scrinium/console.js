@@ -345,6 +345,49 @@
     }).catch(function () { return false; });
   }
 
+  function runMacro(wid, steps) {
+    var list = Array.isArray(steps) ? steps.slice(0, 24) : [];
+    if (!list.length) return Promise.resolve({ ok: true, steps: 0 });
+    if (STATE.api && STATE.api.console_macro) {
+      return Promise.resolve(STATE.api.console_macro(wid || activeTool(), list))
+        .then(function (res) {
+          if (res && res.line) append(res.line);
+          if (typeof STATE.onEvent === 'function') STATE.onEvent(res, wid || activeTool(), 'macro');
+          refresh();
+          return res;
+        });
+    }
+    var index = 0;
+    function next(last) {
+      if (index >= list.length) return Promise.resolve(last || { ok: true });
+      var step = list[index] || {};
+      var name = typeof step === 'string' ? step : step.name;
+      var args = typeof step === 'object' && Array.isArray(step.args) ? step.args : [];
+      var label = typeof step === 'object' && step.label ? step.label : name;
+      index += 1;
+      log('info', t('console.macro_step', { n: index, label: label }), wid || activeTool());
+      return runCommand(wid, name, args).then(function (res) {
+        if (res && res.ok === false) {
+          log('error', t('console.macro_failed', { n: index,
+            error: res.error || res.text || name }), wid || activeTool());
+          return res;
+        }
+        var continue_on_fail = typeof step === 'object' && step.only_on_success === false;
+        return continue_on_fail ? next(res) : (res && res.ok === false ? res : next(res));
+      });
+    }
+    return next(null).then(function (res) {
+      log('ok', t('console.macro_done', { count: list.length }), wid || activeTool());
+      return res;
+    });
+  }
+
+  function confirmDanger(wid, name) {
+    return isDangerous(wid, name).then(function (dangerous) {
+      return dangerous ? confirmInline(wid, name) : true;
+    });
+  }
+
   function runLine(text, forced) {
     var parsed = parseInput(text);
     if (!parsed) return Promise.resolve();
@@ -650,6 +693,8 @@
     dry: toggleDry,
     runLine: runLine,
     runCommand: runCommand,
+    runMacro: runMacro,
+    confirm: confirmDanger,
     palette: paletteOpen,
     paletteClose: paletteClose,
     paletteKey: paletteKey,

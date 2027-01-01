@@ -172,6 +172,10 @@ function boot(opts) {
       return Promise.resolve({ ok: true, text: name + ' done', line: {},
         actions: opts.actions || null });
     },
+    console_macro: function (wid, steps) {
+      calls.push(['macro', wid, steps]);
+      return Promise.resolve({ ok: true, text: 'macro done', line: {} });
+    },
     tool_commands: function (wid) {
       return Promise.resolve({ ok: true, id: wid, commands: commands });
     },
@@ -394,6 +398,22 @@ const cases = {
     await settle();
     h.doc.dispatch('keydown', { ctrlKey: true, key: 'b', preventDefault: function () {} });
     return { collapsed: h.win.ScriniumConsole.collapsed() };
+  },
+
+  async macro_runs_all_steps_through_the_bridge() {
+    const h = boot({});
+    await settle();
+    const res = await h.win.ScriniumConsole.runMacro('alpha',
+      [{ name: 'preview', label: 'Preview first' }, 'run']);
+    return { res: res, calls: h.calls.filter(function (c) { return c[0] === 'macro'; }) };
+  },
+
+  async macro_falls_back_to_steps_without_the_bridge() {
+    const h = boot({});
+    await settle();
+    h.api.console_macro = null;
+    const res = await h.win.ScriniumConsole.runMacro('alpha', ['preview', 'run']);
+    return { ok: res.ok, commands: h.calls.filter(function (c) { return c[0] === 'command'; }) };
   }
 };
 

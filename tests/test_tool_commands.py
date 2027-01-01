@@ -239,6 +239,60 @@ def test_console_command_runs_ui_events_through_tool_ui(monkeypatch, tmp_path):
         console_history.clear()
 
 
+def test_console_macro_runs_steps_and_stops_on_failure(monkeypatch, tmp_path):
+    mod = module_with()
+    calls = []
+
+    def first():
+        calls.append("first")
+        return {"text": "one"}
+
+    def second():
+        calls.append("second")
+        return {"text": "two"}
+
+    def boom():
+        raise ValueError("no")
+
+    mod.COMMANDS = {"first": (first, "step one"), "second": (second, "step two"),
+                    "boom": (boom, "always fails")}
+    _install(monkeypatch, tmp_path, mod)
+    try:
+        out = bridge.console_macro("demo", ["first", {"name": "second"},
+                                            {"name": "boom"}, "first"])
+        assert out["ok"] is False
+        assert calls == ["first", "second"]
+        assert [step["step"] for step in out["steps"]] == [1, 2, 3]
+        assert out["steps"][2]["ok"] is False
+        assert out["line"]["level"] == "error"
+        lines = [row["text"] for row in bridge.console_lines("demo")["lines"]]
+        assert any("one" == text for text in lines)
+        assert any("two" == text for text in lines)
+    finally:
+        console_history.clear()
+
+
+def test_console_macro_continues_when_step_allows_it(monkeypatch, tmp_path):
+    mod = module_with()
+
+    def boom():
+        raise ValueError("no")
+
+    def after():
+        return {"text": "after"}
+
+    mod.COMMANDS = {"boom": (boom, "always fails"), "after": (after, "runs anyway")}
+    _install(monkeypatch, tmp_path, mod)
+    try:
+        out = bridge.console_macro("demo", [
+            {"name": "boom", "only_on_success": False}, "after"])
+        assert [step["step"] for step in out["steps"]] == [1, 2]
+        assert out["steps"][1]["ok"] is True
+        assert out["ok"] is False
+    finally:
+        console_history.clear()
+
+
 def test_console_lines_and_clear_open_the_store(monkeypatch, tmp_path):
     _install(monkeypatch, tmp_path, module_with())
     console_history.append("demo", "warn", "watch out")
