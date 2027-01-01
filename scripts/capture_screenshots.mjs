@@ -21,8 +21,8 @@ const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'docs', 'screenshots
 const WIDTH = 1280;
 const HEIGHT = 820;
 const PYTHON = process.env.PYTHON || '/home/fzimmermann/Dokumente/GitHub/scrinium/.venv-linux/bin/python';
-const VERSION = '0.4.0-alpha.8';
-const NEW_VERSION = '0.4.0-alpha.9';
+const VERSION = '0.4.0-alpha.9';
+const NEW_VERSION = '0.4.0-alpha.10';
 
 const PAGE_MODERN = pathToFileURL(path.join(ROOT, 'scrinium', 'modern_ui', 'window.html')).href;
 const PAGE_LEGACY = pathToFileURL(path.join(ROOT, 'scrinium', 'window.html')).href;
