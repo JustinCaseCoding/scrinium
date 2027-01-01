@@ -181,6 +181,8 @@ def settings_texts(lang: str) -> dict:
 
 
 def settings_read() -> dict:
+    from . import VERSION
+
     cfg = Settings.load()
 
     found = []
@@ -193,6 +195,7 @@ def settings_read() -> dict:
         'theme': cfg.theme,
         'accent': cfg.accent,
         'gui': cfg.gui,
+        'version': VERSION,
         'tools': found,
         'own_tools': [dict(w) for w in cfg.own_tools
                       if isinstance(w, dict)],

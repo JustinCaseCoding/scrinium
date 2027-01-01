@@ -98,6 +98,14 @@ def test_path_prints_config_file(cfg_home, capsys):
     assert capsys.readouterr().out.strip().endswith("config.json")
 
 
+def test_settings_read_includes_gui_and_version(cfg_home):
+    from scrinium import VERSION, bridge
+
+    data = bridge.settings_read()
+    assert data["gui"] == "modern"
+    assert data["version"] == VERSION
+
+
 def make_package(tmp_path):
     from scrinium import package
 
