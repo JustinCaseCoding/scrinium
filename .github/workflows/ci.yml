@@ -24,7 +24,7 @@ jobs:
       - name: install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pytest
+          python -m pip install -r requirements.txt pytest pyyaml
 
       - name: test
         run: python -m pytest tests -q -rs
@@ -61,7 +61,7 @@ jobs:
       - name: install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pytest pyinstaller pyinstaller-hooks-contrib build
+          python -m pip install -r requirements.txt pytest pyyaml pyinstaller pyinstaller-hooks-contrib build
           # pyinstaller pulls setuptools, whose _distutils_hack makes
           # hook-distutils alias distutils onto an already excluded module and
           # aborts the analysis. it is a build tool, not a runtime dependency.
