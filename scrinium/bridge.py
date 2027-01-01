@@ -101,7 +101,15 @@ def tool_ui_event(wid: str, key: str, values=None) -> dict:
     if not _is_enabled(tool):
         return {'ok': False, 'text': '', 'ui': None, 'updates': {},
                 'error': texts.say('error.tool_off'), 'trace': ''}
-    result = ui_contract.event(tool, str(key or ''), values)
+    from . import tool_commands
+
+    macros = tool_commands.declared_macros(getattr(tool, 'module', None))
+    name = str(key or '')
+    if name in macros:
+        out = console_macro(wid, macros[name])
+        return {'ok': bool(out.get('ok')), 'text': out.get('text') or '',
+                'ui': None, 'updates': {}, 'steps': out.get('steps') or []}
+    result = ui_contract.event(tool, name, values)
     if result.get('reload'):
         tree = ui_contract.read(tool)
         if not tree.get('ok'):
@@ -352,6 +360,13 @@ def console_command(wid: str, name: str, args=None, values=None) -> dict:
         msg = texts.say('error.tool_off')
         line = _console_append(wid, 'error', msg)
         return {'ok': False, 'text': msg, 'error': msg, 'line': line}
+    macros = tool_commands.declared_macros(getattr(tool, 'module', None))
+    if key in macros:
+        if _MACRO_DEPTH[0] > 0:
+            msg = texts.say('console.unknown_command', name=name)
+            return {'ok': False, 'text': msg, 'error': msg,
+                    'line': _console_append(wid, 'error', msg)}
+        return console_macro(wid, macros[key])
     dry = bool(Settings.load().dry_run)
     out = _command_call(tool, key, words, data, dry)
     if out.get('ui'):
@@ -407,6 +422,9 @@ def _preview_pack(raw: dict) -> dict:
             'skipped': _count(raw.get('skipped'))}
 
 
+_MACRO_DEPTH = [0]
+
+
 def console_macro(wid: str, steps=None) -> dict:
     """Run several commands in order, each step visible in the console.
 
@@ -424,6 +442,14 @@ def console_macro(wid: str, steps=None) -> dict:
         else:
             rows.append({'name': str(step or ''), 'args': [], 'only_on_success': True})
     results = []
+    _MACRO_DEPTH[0] += 1
+    try:
+        return _run_macro(wid, rows, results, tool_commands)
+    finally:
+        _MACRO_DEPTH[0] -= 1
+
+
+def _run_macro(wid: str, rows: list, results: list, tool_commands) -> dict:
     for index, step in enumerate(rows, 1):
         name = tool_commands.clean_name(step['name'])
         if not name:
