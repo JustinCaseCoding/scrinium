@@ -697,6 +697,21 @@ def test_the_window_follows_the_system_theme_by_default():
         html = read("scrinium", name)
         assert not re.search(r'<html[^>]*class="[^"]*dark', html), (
             f"{name} hard-codes the dark class before the theme is known")
-    assert "storedTheme() || 'system'" in js_part("window.html")
-    assert "storedTheme() || 'dark'" in js_part("settings.html"), (
-        "settings.html no longer defaults to the system theme")
+    for name in ("window.js", "settings.js"):
+        script = js_part(name)
+        assert "storedTheme() || 'system'" in script or "applyTheme(storedTheme())" in script, (
+            f"{name} no longer defaults to the system theme")
+        assert "|| 'dark'" not in script, f"{name} defaults to dark"
+
+
+def test_the_theme_comes_from_the_settings_state():
+    """theme light saved by the console must reach the window; localStorage is
+    unavailable for file:// under WebKitGTK, so the state is the only carrier."""
+    for name in ("window.js", "modern_ui/window.js"):
+        script = js_part(name)
+        assert "STATE.settings.theme" in script, (
+            f"{name} reads the theme from somewhere else than the settings state")
+    settings_js = js_part("settings.js")
+    assert "DATA.theme" in settings_js, "settings.js ignores the theme of settings_read"
+    assert "settings_set_theme" in settings_js, (
+        "settings.js stores the chosen theme only in localStorage")

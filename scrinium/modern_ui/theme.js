@@ -73,8 +73,8 @@
   }
 
   if (query) {
-    if (query.addEventListener) query.addEventListener('change', paint);
-    else if (query.addListener) query.addListener(paint);
+    if (query.addEventListener) query.addEventListener('change', function () { paint(); });
+    else if (query.addListener) query.addListener(function () { paint(); });
   }
 
   window.ScriniumTheme = {

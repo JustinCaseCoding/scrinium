@@ -196,13 +196,20 @@ function boot(opts) {
   const win = { innerHeight: 800, innerWidth: 1200, addEventListener: function () {},
     matchMedia: function () { return { matches: false, addEventListener: function () {} }; },
     localStorage: { getItem: function () { return null; } } };
+  if (opts.systemDark) {
+    win.matchMedia = function () { return { matches: true, addEventListener: function () {} }; };
+  }
+  if (opts.storageBroken) {
+    win.localStorage = { getItem: function () { throw new Error('no localStorage for file://'); },
+      setItem: function () { throw new Error('no localStorage for file://'); } };
+  }
   const pending = { starts: [], previews: [], uis: [] };
   const calls = [];
   const api = {
     state: function () {
       return Promise.resolve({
         tools: JSON.parse(JSON.stringify(opts.tools || TOOLS)),
-        settings: { language: opts.lang || 'en', texts: texts, theme: 'system', accent: '', gui: opts.gui || 'legacy' }
+        settings: { language: opts.lang || 'en', texts: texts, theme: opts.theme || 'system', accent: '', gui: opts.gui || 'legacy' }
       });
     },
     preview: function (wid) {
@@ -414,6 +421,25 @@ const cases = {
     await settle(30);
     return { title: title, counts: counts,
       text: broken.doc.getElementById('dynamicToolArea').textContent };
+  },
+
+  async theme_from_state() {
+    // the system prefers dark; the configured theme decides, not localStorage
+    const h = boot({ theme: 'light', systemDark: true, storageBroken: true });
+    await settle(30);
+    return { dark: h.root.classList.contains('dark') };
+  },
+
+  async theme_dark_from_state() {
+    const h = boot({ theme: 'dark', systemDark: false });
+    await settle(30);
+    return { dark: h.root.classList.contains('dark') };
+  },
+
+  async theme_system_follows_the_os() {
+    const h = boot({ theme: 'system', systemDark: true });
+    await settle(30);
+    return { dark: h.root.classList.contains('dark') };
   }
 };
 

@@ -109,3 +109,20 @@ def test_preview_error_text_is_translated(script):
     assert out["text"] == "Vorschau fehlgeschlagen: kaputt"
     assert out["counts"] == ["Geprüft: 3", "Verschoben: 2", "Übersprungen: 1"]
     assert out["title"] == "Vorschau"
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_the_configured_theme_wins_over_the_system(script):
+    """A light theme from config.json must hold although the system is dark."""
+    out = run_case("theme_from_state", script)
+    assert out["dark"] is False
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_a_dark_theme_from_state_paints_dark(script):
+    assert run_case("theme_dark_from_state", script)["dark"] is True
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_system_theme_follows_the_operating_system(script):
+    assert run_case("theme_system_follows_the_os", script)["dark"] is True

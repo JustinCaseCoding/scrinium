@@ -30,18 +30,22 @@
   function storedTheme() {
     // webkitgtk has no localStorage for file:// pages, so never let it throw
     try {
-      return localStorage.getItem('scrinium_theme');
+      var saved = localStorage.getItem('scrinium_theme');
+      return (saved === 'dark' || saved === 'light' || saved === 'system') ? saved : null;
     } catch (e) {
       return null;
     }
   }
 
+  var themeMode = 'system';
+
   function applyTheme(mode) {
-    var m = mode || storedTheme() || 'system';
+    if (mode === 'dark' || mode === 'light' || mode === 'system') themeMode = mode;
+    var m = themeMode;
     var isDark = m === 'dark' || (m === 'system' && (!window.matchMedia || window.matchMedia('(prefers-color-scheme: dark)').matches));
     document.documentElement.classList.toggle('dark', isDark);
   }
-  applyTheme();
+  applyTheme(storedTheme());
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'scrinium_theme') applyTheme(ev.newValue);
   });
@@ -588,11 +592,13 @@
     STATE.tools = z.tools || [];
     STATE.settings = z.settings || {};
     STATE.texts = (z.settings && z.settings.texts) || z.texts || STATE.texts || {};
+    applyTheme(STATE.settings.theme || 'system');
     document.title = txt('window.title');
     if (!SELECTED && STATE.tools.length) {
       SELECTED = STATE.tools[0].id;
     }
     applyStaticLabels();
+    applyTheme(STATE.settings.theme || 'system');
     renderSidebar();
     loadPreview();
     loadToolUi();

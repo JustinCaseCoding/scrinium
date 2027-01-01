@@ -4,7 +4,8 @@
   function storedTheme() {
     // webkitgtk has no localStorage for file urls, so never let it throw
     try {
-      return localStorage.getItem('scrinium_theme');
+      var saved = localStorage.getItem('scrinium_theme');
+      return (saved === 'dark' || saved === 'light' || saved === 'system') ? saved : null;
     } catch (e) {
       return null;
     }
@@ -18,8 +19,11 @@
     }
   }
 
+  var themeMode = 'system';
+
   function applyTheme(mode) {
-    var m = mode || storedTheme() || 'dark';
+    if (mode === 'dark' || mode === 'light' || mode === 'system') themeMode = mode;
+    var m = themeMode;
     saveTheme(m);
     var isDark = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.classList.toggle('dark', isDark);
@@ -33,7 +37,7 @@
       btn.style.color = on ? '#103158' : '';
     });
   }
-  applyTheme();
+  applyTheme(storedTheme());
 
   function syncGui(gui) {
     var current = gui === 'legacy' ? 'legacy' : 'modern';
@@ -297,6 +301,8 @@
   function load() {
     if (!API) return;
     API.settings_read().then(function (dat) {
+      DATA = dat || {};
+      applyTheme(DATA.theme || 'system');
       renderTools(dat);
       applyI18n();
       document.title = txt('settings.title');
@@ -311,7 +317,9 @@
   function start() {
     document.querySelectorAll('.theme-pill').forEach(function (btn) {
       btn.onclick = function () {
-        applyTheme(btn.getAttribute('data-theme-choice'));
+        var value = btn.getAttribute('data-theme-choice');
+        applyTheme(value);
+        if (API) API.settings_set_theme(value).then(load);
       };
     });
     document.querySelectorAll('[data-component-id="button-icon"], [data-component-id="button-secondary"]').forEach(function (b) { b.onclick = function () { if (API) API.close_settings(); }; });

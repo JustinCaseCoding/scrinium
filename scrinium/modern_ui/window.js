@@ -28,6 +28,12 @@
     return '<svg class="ico ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
   }
 
+  function applyTheme(mode) {
+    var m = mode === 'dark' || mode === 'light' ? mode : 'system';
+    var isDark = m === 'dark' || (m === 'system' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', isDark);
+  }
+
   window.addEventListener('unhandledrejection', function (ev) {
     var msg = (ev && ev.reason) ? String(ev.reason) : 'Unknown error';
     renderLog('error', msg);
@@ -899,7 +905,8 @@
   function syncAppearance() {
     var mode = STATE.settings.theme || 'system';
     var accent = STATE.settings.accent || '';
-    window.ScriniumTheme.apply(mode, accent);
+    if (window.ScriniumTheme && window.ScriniumTheme.apply) window.ScriniumTheme.apply(mode, accent);
+    else applyTheme(mode);
     document.querySelectorAll('.theme-pill').forEach(function (b) {
       var on = b.getAttribute('data-theme-choice') === mode;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');

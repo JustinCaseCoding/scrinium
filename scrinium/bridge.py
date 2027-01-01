@@ -330,8 +330,11 @@ def update_install() -> dict:
 
 
 def settings_set_theme(theme: str) -> dict:
+    from .settings import THEMES
+
     cfg = Settings.load()
-    cfg.theme = theme if theme in ('system', 'light', 'dark') else 'system'
+    value = str(theme or '').strip().lower()
+    cfg.theme = value if value in THEMES else 'system'
     cfg.save()
     return _read_state()
 
@@ -357,7 +360,7 @@ def settings_tool_add(path: str) -> dict:
 
 
 def settings_tool_remove(path: str) -> dict:
-    target = os.path.abspath(path)
+    target = os.path.abspath(str(path or "").strip())
     install_root = os.path.abspath(tools_dir())
     inside = os.path.dirname(target) == install_root
     plan = uninstall_tool(target, "", purge=inside)
