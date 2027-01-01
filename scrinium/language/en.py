@@ -287,7 +287,6 @@ TEXTS = {
     "window.cancel": "Cancel",
     "window.cancelling": "Cancelling …",
     "window.progress": "{done} of {total}",
-    "window.cancelled": "Cancelled at {done} of {total}.",
     "window.settings_failed": "Settings could not be opened.",
     "window.status_logs": "Activity log",
     "window.title": "Scrinium",

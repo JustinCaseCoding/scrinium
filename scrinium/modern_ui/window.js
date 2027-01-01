@@ -403,6 +403,7 @@
 
     var cancelBtn = document.getElementById('cancelRunBtn');
     if (cancelBtn) {
+      cancelBtn.classList.toggle('hidden', !RUNNING);
       cancelBtn.disabled = !RUNNING || CANCEL_SENT;
       cancelBtn.textContent = CANCEL_SENT ? txt('window.cancelling') : txt('window.cancel');
       cancelBtn.onclick = cancelRun;

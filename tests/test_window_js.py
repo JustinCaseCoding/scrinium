@@ -140,8 +140,11 @@ def test_installed_catalogue_rows_keep_an_enabled_update_action(script):
 def test_progress_steps_show_and_cancel_reaches_the_tool(script):
     out = run_case("progress_shows_and_cancel_reaches_the_tool", script)
     assert out["before"]["title"] == "Running …"
+    assert out["before"]["cancelShown"] is True
+    assert out["before"]["cancelDisabled"] is False
     assert out["during"]["title"] == "2 of 5"
     assert out["afterCancel"]["calls"] == ["cancel"]
     assert out["afterCancel"]["cancelText"] == "Cancelling …"
     assert out["afterCancel"]["cancelDisabled"] is True
     assert out["after"]["title"] == "Start"
+    assert out["after"]["cancelHidden"] is True

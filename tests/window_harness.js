@@ -474,7 +474,7 @@ const cases = {
     btn.click();
     await settle(0);
     const cancelBtn = h.doc.getElementById('cancelRunBtn');
-    const before = { title: btn.title, cancelHidden: cancelBtn.classList.contains('hidden'), cancelDisabled: !!cancelBtn.disabled };
+    const before = { title: btn.title, cancelHidden: cancelBtn.classList.contains('hidden'), cancelDisabled: !!cancelBtn.disabled, cancelShown: cancelBtn.classList.contains('hidden') === false };
     h.win.scriniumProgress({ id: 'alpha', done: 2, total: 5 });
     await settle(0);
     const during = { title: h.doc.getElementById('runToolBtn').title };
@@ -485,7 +485,8 @@ const cases = {
       cancelDisabled: !!h.doc.getElementById('cancelRunBtn').disabled };
     h.pending.starts[0].d.resolve({ text: 'done', actions: [], data: {}, error: false });
     await settle(20);
-    const after = { title: h.doc.getElementById('runToolBtn').title };
+    const after = { title: h.doc.getElementById('runToolBtn').title,
+      cancelHidden: h.doc.getElementById('cancelRunBtn').classList.contains('hidden') };
     return { before: before, during: during, afterCancel: afterCancel, after: after };
   },
 
