@@ -299,7 +299,14 @@ def _command_call(tool, name: str, args: list[str], values: dict,
                                            'actions': [], 'data': {}, 'error': False},
                     'dry': True, 'preview_missing': True}
     if name == 'run' and callable(getattr(module, 'start', None)):
-        kwargs = runner.start_kwargs(tool, tool.id, values) if values else {}
+        if not values:
+            # go through the shared start so progress and cancel reach the tool
+            result = services.start(tool.id)
+            if result.get('error') is False or not result.get('error'):
+                return {'ok': True, 'result': result}
+            return {'ok': False, 'result': result,
+                    'error': result.get('text') or ''}
+        kwargs = runner.start_kwargs(tool, tool.id, values)
         return runner.call(tool, 'start', [], kwargs, dry=False)
     if name == 'preview':
         if not callable(getattr(module, 'preview', None)):
