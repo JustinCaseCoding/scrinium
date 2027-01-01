@@ -248,6 +248,8 @@ TEXTS = {
     "update.available": "Scrinium {version} is available (installed: {current}).",
     "update.check_failed": "update check failed: {msg}",
     "update.current": "Scrinium {current} is up to date.",
+    "update.installed": "installed {version}. restart Scrinium to use it.",
+    "update.install_failed": "update failed: {msg}",
     "update.description": "Look for a newer Scrinium release, or pull it.",
     "update.no_source": "no installer for this system: the package is not a git checkout.",
     "ui.action_failed": "Tool UI action failed: {msg}",
