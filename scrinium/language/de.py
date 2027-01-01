@@ -229,6 +229,7 @@ TEXTS = {
     "settings.catalog_source": "Quelle: {repo}",
     "settings.catalog_update": "Aktualisieren",
     "settings.catalog_updated": "{id} aktualisiert: {old} -> {new}",
+    "settings.catalog_retry": "Erneut versuchen",
     "settings.dark": "Dunkel",
     "settings.general": "Allgemein",
     "settings.language": "Sprache",
