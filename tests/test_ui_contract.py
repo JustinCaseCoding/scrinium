@@ -128,6 +128,23 @@ def test_material_typescale_roles_use_the_system_font():
     assert "system-ui" in css
 
 
+def test_headings_keep_real_levels_and_the_system_font_stack():
+    """Issue #78: headings map to real heading elements, never styled divs."""
+    html = read("scrinium", "modern_ui", "window.html")
+    for cls in ("display", "page-title", "hero-title", "block-title"):
+        tags = re.findall(r"<(h[1-4])\b[^>]*class=\"[^\"]*\b" + cls + r"\b", html)
+        assert tags, f"no heading element carries {cls}"
+        assert all(t in ("h1", "h2", "h3", "h4") for t in tags), tags
+    assert "Google Fonts" not in html and "fonts.googleapis" not in html
+    css = read("scrinium", "modern_ui", "tool_ui.css")
+    assert "--md-font: system-ui" in css, "the font stack is not the system stack"
+    for cls in (".display", ".hero-title", ".page-title", ".block-title", ".wordmark"):
+        seg = html[html.find(cls):]
+        assert "font-family: var(--md-font)" in seg[:seg.find("}")], cls
+    # the smallest label is 13 px, never Material's 11 px label-small
+    assert ".text-label-sm { font-family: var(--md-font); font-size: 13px" in css
+
+
 def test_shape_and_elevation_tokens_are_shared():
     css = read("scrinium", "modern_ui", "tool_ui.css")
     tokens = _tokens(css[:css.index("html.dark {")])
