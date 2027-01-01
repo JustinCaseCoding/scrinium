@@ -55,10 +55,11 @@ def js_part(name: str) -> str:
 # --------------------------------------------------------------------------
 def test_window_reads_the_keys_python_sends():
     """window.html must not invent keys (sprache vs language)."""
-    bridge = read("scrinium", "bridge.py")
-    m = re.search(r"STATE\[.settings.\] = \{(.*?)\}", bridge, re.S)
-    assert m, "settings structure not found"
-    sent = set(re.findall(r"['\"](\w+)['\"]:", m.group(1)))
+    services = read("scrinium", "services.py")
+    m = re.search(r"def settings_state\(.*?\) -> dict:\n    .*?\n    return \{(.*?)\}",
+                  services, re.S)
+    assert m, "settings state structure not found"
+    sent = set(re.findall(r'"(\w+)":', m.group(1)))
 
     used = set(re.findall(r"settings\.(\w+)", js_part("window.html")))
     from scrinium import texts
@@ -108,8 +109,8 @@ def test_window_does_not_read_the_old_key():
 
 def test_settings_window_reads_the_keys_python_sends():
     """The same for settings.html against settings_read()."""
-    bridge = read("scrinium", "bridge.py")
-    block = bridge[bridge.find("def settings_read"):]
+    services = read("scrinium", "services.py")
+    block = services[services.find("def settings_read"):]
     block = block[:block.find("\ndef ")]
     sent = set(re.findall(r"['\"](\w+)['\"]:", block))
 
@@ -308,7 +309,7 @@ def test_open_settings_opens_a_window(monkeypatch):
     fake.start = lambda *a, **k: None
     fake.FileDialog = type("FileDialog", (), {"FOLDER": 20, "OPEN": 10})
     monkeypatch.setitem(_sys.modules, "webview", fake)
-    monkeypatch.setattr(bridge, "_window", lambda: object())
+    monkeypatch.setattr(bridge, "get_window", lambda: object())
     monkeypatch.setattr(bridge, "_settings_html", lambda: os.path.join(
         SCRINIUM, "settings.html"))
 
@@ -332,7 +333,7 @@ def test_open_settings_says_so_when_the_file_is_missing(monkeypatch, capsys):
     fake = types.ModuleType("webview")
     fake.create_window = lambda *a, **k: None
     monkeypatch.setitem(_sys.modules, "webview", fake)
-    monkeypatch.setattr(bridge, "_window", lambda: object())
+    monkeypatch.setattr(bridge, "get_window", lambda: object())
     monkeypatch.setattr(bridge, "_settings_html", lambda: "")
 
     assert bridge.open_settings() == ""
@@ -393,13 +394,13 @@ def test_language_field_has_a_visible_arrow():
 def test_every_settings_label_exists_and_is_delivered():
     """Regression: raw keys appeared in the settings window.
 
-    `settings_texts()` delivered only a hardcoded list of 20 keys;
+    `ui_texts()` once delivered only a hardcoded list of 20 keys;
     `settings.html` asked for more. `say()` then returns the key itself -
     the window showed "settings.rules_hint" instead of the
     translated label.
 
     Both are checked: the key exists in the language files AND
-    `settings_texts()` also delivers it.
+    `ui_texts()` also delivers it.
     """
     from scrinium import bridge, texts
 
@@ -418,10 +419,10 @@ def test_every_settings_label_exists_and_is_delivered():
         f"text in the window: {missing}")
 
     for lang in ("de", "en"):
-        sent = bridge.settings_texts(lang)
+        sent = bridge.ui_texts(lang)
         unsent = [k for k in wanted if k not in sent]
         assert not unsent, (
-            f"{lang}: settings_texts does not deliver these keys: {unsent}")
+            f"{lang}: ui_texts does not deliver these keys: {unsent}")
 
 
 def test_language_files_have_the_same_keys():

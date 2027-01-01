@@ -328,7 +328,8 @@ def test_offline_install_uses_cached_package(capsys, sandbox, monkeypatch):
     code, text = call(capsys, ["catalog", "install", "scr_demo"])
     assert code == 0
     assert "cache" in text
-    assert settings_mod.Settings.load().own_tools
+    assert (sandbox["cfg"] / "scrinium" / "tools" / "scr_demo").is_dir()
+    assert settings_mod.Settings.load().own_tools == []
 
 
 def test_pack_accepts_underscored_ids(tmp_path):
@@ -1048,3 +1049,177 @@ def test_reinstall_says_replaced_not_already_installed(capsys, sandbox,
     assert code == 0, text
     assert "replaced demo: 1.0.0 -> 1.0.0" in text
     assert "already installed" not in text
+
+
+def test_run_sees_a_hand_copied_tool(capsys, sandbox):
+    from scrinium import bridge, core, services
+
+    hand = sandbox["cfg"] / "scrinium" / "tools" / "_hand"
+    hand.mkdir(parents=True)
+    (hand / "tool.json").write_text(
+        json.dumps({"id": "hand", "name": "Hand", "version": "1.0.0"}),
+        encoding="utf-8")
+    (hand / "__init__.py").write_text(
+        "NAME = 'Hand'\n\ndef start():\n    return {'text': 'copied'}\n",
+        encoding="utf-8")
+
+    assert [t.id for t in core.find_tools()] == ["hand"]
+    code, text = call(capsys, ["run", "hand"])
+    assert code == 0, text
+    assert "copied" in text
+    assert settings_mod.Settings.load().own_tools == []
+    assert [row["id"] for row in services.own_entries()] == ["hand"]
+    assert [row["id"] for row in bridge.settings_read()["tools"]] == ["hand"]
+
+
+def test_catalog_install_does_not_store_the_tool_in_own_tools(
+        capsys, sandbox, monkeypatch):
+    _fake_catalog(monkeypatch)
+    _keep_package(sandbox)
+    assert call(capsys, ["catalog", "install", "scr_demo"])[0] == 0
+    saved = json.loads((sandbox["cfg"] / "scrinium" / "config.json")
+                       .read_text(encoding="utf-8"))
+    assert saved["own_tools"] == []
+    assert (sandbox["cfg"] / "scrinium" / "tools" / "scr_demo" / "tool.json").is_file()
+
+
+def test_tool_id_comes_from_the_validated_manifest(capsys, sandbox):
+    from scrinium import core, runner
+
+    folder = sandbox["cfg"] / "scrinium" / "tools" / "_renamed"
+    folder.mkdir(parents=True)
+    (folder / "tool.json").write_text(
+        json.dumps({"id": "real_id", "name": "Real", "version": "1.0.0"}),
+        encoding="utf-8")
+    (folder / "__init__.py").write_text(
+        "NAME = 'Real'\n\ndef start():\n    return {'text': 'from manifest'}\n",
+        encoding="utf-8")
+
+    tools = core.find_tools()
+    assert [t.id for t in tools] == ["real_id"]
+    assert runner.load("real_id") is not None
+    assert runner.load("renamed") is not None
+    code, text = call(capsys, ["run", "real_id"])
+    assert code == 0, text
+    assert "from manifest" in text
+
+    bad = sandbox["cfg"] / "scrinium" / "tools" / "odd"
+    bad.mkdir(parents=True)
+    (bad / "tool.json").write_text(
+        json.dumps({"id": "Not An Id!", "name": "Odd", "version": "1.0.0"}),
+        encoding="utf-8")
+    (bad / "__init__.py").write_text("def start():\n    return {}\n",
+                                     encoding="utf-8")
+    assert "odd" in [t.id for t in core.find_tools()]
+
+
+PROGRESS_TOOL = '''
+NAME = "Long"
+def start(progress=None, cancelled=None):
+    if progress:
+        progress(1, 3)
+        progress(2, 3)
+    if cancelled and cancelled():
+        return {"text": "stopped early", "data": {"cancelled": True}}
+    if progress:
+        progress(3, 3)
+    return {"text": "all done"}
+'''
+
+
+def _progress_package(sandbox, name="long_tool"):
+    src = sandbox["tmp"] / "src" / name
+    src.mkdir(parents=True)
+    (src / "tool.json").write_text(
+        json.dumps({"id": name, "name": name, "version": "1.0.0"}),
+        encoding="utf-8")
+    (src / "__init__.py").write_text(PROGRESS_TOOL, encoding="utf-8")
+    packed = str(sandbox["tmp"] / (name + ".tool"))
+    package.pack(str(src), packed, "1.0.0")
+    return packed
+
+
+def test_run_prints_progress_steps_on_stderr(capsys, sandbox):
+    packed = _progress_package(sandbox)
+    assert call(capsys, ["catalog", "install", packed])[0] == 0
+    capsys.readouterr()
+    code, text = call(capsys, ["run", "long_tool"])
+    assert code == 0, text
+    assert "all done" in text
+    assert "long_tool 1/3" in text
+    assert "long_tool 2/3" in text
+    assert "long_tool 3/3" in text
+
+
+def test_run_json_keeps_progress_off_stdout(capsys, sandbox):
+    packed = _progress_package(sandbox)
+    assert call(capsys, ["catalog", "install", packed])[0] == 0
+    code, text = call(capsys, ["run", "--json", "long_tool"])
+    assert code == 0, text
+    data = json.loads(text)
+    assert data["tools"][0]["ok"] is True
+    assert "/3" not in text
+
+
+def test_the_window_can_ask_a_running_tool_to_stop(tmp_path, monkeypatch):
+    import threading
+
+    from scrinium import bridge, runner, services
+
+    cfg = tmp_path / "cfg"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(cfg))
+    root = cfg / "scrinium" / "tools"
+    root.mkdir(parents=True)
+    folder = root / "stoppable"
+    folder.mkdir()
+    (folder / "tool.json").write_text(
+        json.dumps({"id": "stoppable", "name": "Stoppable",
+                    "version": "1.0.0"}), encoding="utf-8")
+    (folder / "__init__.py").write_text(
+        "import threading\n"
+        "ENTERED = threading.Event()\n"
+        "def start(cancelled=None):\n"
+        "    ENTERED.set()\n"
+        "    while not (cancelled and cancelled()):\n"
+        "        threading.Event().wait(0.01)\n"
+        "    return {'text': 'was cancelled'}\n", encoding="utf-8")
+
+    loaded = runner.load("stoppable")
+    assert loaded is not None and loaded.module is not None
+    results = {}
+    thread = threading.Thread(
+        target=lambda: results.update(bridge.start_tool("stoppable")))
+    thread.start()
+    assert loaded.module.ENTERED.wait(5)
+    assert bridge.cancel_tool()["cancelling"] is True
+    thread.join(5)
+    assert not thread.is_alive()
+    assert results["text"] == "was cancelled"
+    assert services.request_cancel() is False
+
+
+def test_runner_hands_progress_only_to_a_start_that_asks_for_it():
+    import types
+
+    from scrinium import runner
+
+    seen = {}
+
+    def plain():
+        return {"text": "plain"}
+
+    def asking(progress=None, cancelled=None):
+        progress(1, 2)
+        seen["asked"] = cancelled()
+        return {"text": "asked"}
+
+    steps = []
+    plain_tool = types.SimpleNamespace(module=types.SimpleNamespace(start=plain))
+    assert runner.call(plain_tool, "start", [], progress=steps.append)["ok"]
+    assert steps == []
+
+    asking_tool = types.SimpleNamespace(module=types.SimpleNamespace(start=asking))
+    assert runner.call(asking_tool, "start", [], progress=lambda d, t: steps.append((d, t)),
+                       cancel=lambda: False)["ok"]
+    assert steps == [(1, 2)]
+    assert seen["asked"] is False

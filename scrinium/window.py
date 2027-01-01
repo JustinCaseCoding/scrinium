@@ -350,6 +350,9 @@ def bridge_api():
         def start_tool(self, wid):
             return bridge.start_tool(wid)
 
+        def cancel_tool(self):
+            return bridge.cancel_tool()
+
         def tool_ui(self, wid):
             return bridge.tool_ui(str(wid))
 
@@ -373,7 +376,7 @@ def bridge_api():
 
         def settings_set_gui(self, gui):
             state = bridge.settings_set_gui(str(gui or ''))
-            win = bridge._window()
+            win = bridge.get_window()
             path = _html_path(state.get('settings', {}).get('gui'))
             if win is not None and os.path.isfile(path):
                 def load():

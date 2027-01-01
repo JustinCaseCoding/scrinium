@@ -24,7 +24,7 @@ def preview(wid, state):
 '''
 
 
-def build(tmp_path, entries, name="package.tol"):
+def build(tmp_path, entries, name="package.tool"):
     path = tmp_path / name
     with zipfile.ZipFile(path, "w") as zf:
         for file, content in entries.items():
@@ -37,7 +37,7 @@ def valid(tmp_path, root="", manifest=None):
         f"{root}tool.json": json.dumps(manifest or MANIFEST),
         f"{root}__init__.py": TOOL,
     }
-    return build(tmp_path, entries, name="gueltig.tol")
+    return build(tmp_path, entries, name="gueltig.tool")
 
 
 def test_valid_package_passes(tmp_path):
@@ -131,7 +131,7 @@ def test_id_must_be_plain(tmp_path):
 
 
 def test_plain_file_is_no_package(tmp_path):
-    path = tmp_path / "none.tol"
+    path = tmp_path / "none.tool"
     path.write_text("nur text")
     ok, message, _ = package.check(str(path))
     assert ok is False
@@ -139,7 +139,7 @@ def test_plain_file_is_no_package(tmp_path):
 
 
 def test_missing_file_is_reported(tmp_path):
-    ok, message, _ = package.check(str(tmp_path / "missing.tol"))
+    ok, message, _ = package.check(str(tmp_path / "missing.tool"))
     assert ok is False
     assert message == "missing_file"
 
@@ -151,7 +151,7 @@ def test_pack_roundtrip(tmp_path):
     (source / "notiz.md").write_text("doku")
     (source / "bild.exe").write_text("MZ")
 
-    package_file = package.pack(str(source), str(tmp_path / "quellwerkzeug.tol"))
+    package_file = package.pack(str(source), str(tmp_path / "quellwerkzeug.tool"))
     ok, message, manifest = package.check(package_file)
     assert ok is True, message
     assert manifest["id"] == "quellwerkzeug"
@@ -165,7 +165,7 @@ def test_pack_roundtrip(tmp_path):
 
 def test_tool_is_the_canonical_suffix():
     assert package.EXTENSIONS[0] == ".tool"
-    assert ".tol" in package.EXTENSIONS
+    assert ".tol" not in package.EXTENSIONS
 
 
 def test_install_accepts_the_tool_suffix(tmp_path):
@@ -268,7 +268,7 @@ def test_failed_swap_rolls_back_the_old_folder(tmp_path, monkeypatch):
     real_replace = os.replace
 
     def half_replace(source, destination):
-        if os.path.basename(os.fspath(source)).startswith(".tol_") and \
+        if os.path.basename(os.fspath(source)).startswith(".tool_") and \
                 os.path.basename(os.fspath(destination)) == "beispiel":
             raise OSError("file is locked")
         return real_replace(source, destination)
@@ -339,7 +339,7 @@ def test_local_data_returns_when_the_swap_fails(tmp_path, monkeypatch):
     real_replace = os.replace
 
     def broken_swap(source, destination):
-        if os.path.basename(os.fspath(source)).startswith(".tol_") and \
+        if os.path.basename(os.fspath(source)).startswith(".tool_") and \
                 os.path.basename(os.fspath(destination)) == "beispiel":
             raise OSError("locked")
         return real_replace(source, destination)

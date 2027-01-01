@@ -50,6 +50,8 @@ def _coerce(kind, value: str):
 
 
 def _summary(cfg) -> dict:
+    from .. import services
+
     return {
         "language": cfg.language,
         "theme": cfg.theme,
@@ -62,16 +64,21 @@ def _summary(cfg) -> dict:
                 "enabled": cfg.tool_is_enabled(_tool_id(entry)),
                 "path": entry.get("path", ""),
             }
-            for entry in cfg.own_tools
+            for entry in services.own_entries(cfg)
         ],
     }
 
 
 def _tool_id(entry: dict) -> str:
-    name = str(entry.get("name") or "").strip()
-    if name:
-        return name
-    return os.path.basename(str(entry.get("path") or ""))
+    from .. import services
+
+    return services.entry_id(entry)
+
+
+def own_entries(cfg=None) -> list[dict]:
+    from .. import services
+
+    return services.own_entries(cfg)
 
 
 def _tools_base() -> str:
@@ -102,13 +109,22 @@ def _own_name(source: str) -> str:
 
 
 def _find_tool(cfg, target: str):
-    wanted = str(target or "").strip().lower()
-    for entry in cfg.own_tools:
-        if _tool_id(entry).lower() == wanted:
+    """An installed tool row by id, folder name or name; hand-copied ones too.
+
+    Looks at the folders in tools_dir as well as own_tools, so a tool
+    copied in by hand is found without being registered first.
+    """
+    from .. import services
+
+    tool = services.tool_of(target)
+    if tool is None:
+        return None
+    wanted = services.tool_id_for(tool.folder)
+    for entry in services.own_entries(cfg):
+        if _tool_id(entry) == wanted:
             return entry
-        if os.path.basename(str(entry.get("path") or "")).lower() == wanted:
-            return entry
-    return None
+    return {"path": tool.folder, "id": wanted, "name": tool.name,
+            "source": "user"}
 
 
 def _resolve_installed(cfg, target: str, rows=None):
@@ -146,7 +162,9 @@ def _orphan_folder(target: str, rows=None) -> str:
 
 def _rows(rows: list[dict], cfg) -> list[dict]:
     """Catalogue entries merged with what is installed right now."""
-    present = {_tool_id(entry): entry for entry in cfg.own_tools}
+    from .. import services
+
+    present = {_tool_id(entry): entry for entry in services.own_entries(cfg)}
     result = []
     seen = set()
     for row in rows:
@@ -260,11 +278,9 @@ def _manifest_file(path: str) -> dict:
 
 def _installed_version(tool_id: str, cfg=None) -> str:
     """The manifest version of the tool installed right now, or an empty string."""
-    cfg = cfg or settings_mod.Settings.load()
-    entry = _find_tool(cfg, tool_id)
-    if entry is None:
-        return ""
-    return _own_version(str(entry.get("path") or ""))
+    from .. import services
+
+    return services.installed_version(tool_id, cfg)
 
 
 def _size(path: str) -> str:

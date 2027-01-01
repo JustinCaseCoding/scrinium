@@ -88,6 +88,8 @@
   var SELECTED = null;
   var VIEW = 'auto';
   var RUNNING = false;
+  var PROGRESS = null;
+  var CANCEL_SENT = false;
   var PREVIEW_SEQ = 0;
 
   function lang() {
@@ -179,12 +181,16 @@
     if (!t.on) return renderLog('error', txt('error.tool_off'));
     if (!t.ready) return renderLog('error', t.reason || txt('error.not_ready'));
     RUNNING = true;
+    PROGRESS = null;
+    CANCEL_SENT = false;
     SELECTED = t.id;
     renderSidebar();
     renderSelectedTool();
     renderLog('info', (t.name || t.id) + ': ' + txt('running'));
     API.start_tool(t.id).then(function (res) {
       RUNNING = false;
+      PROGRESS = null;
+      CANCEL_SENT = false;
       STATE.result = res || null;
       renderSidebar();
       renderSelectedTool();
@@ -193,11 +199,44 @@
       loadToolUi();
     }).catch(function (err) {
       RUNNING = false;
+      PROGRESS = null;
+      CANCEL_SENT = false;
       renderSidebar();
       renderSelectedTool();
       renderLog('error', String((err && err.message) || err));
     });
   }
+
+  function progressLabel() {
+    if (!PROGRESS) return txt('running');
+    return txt('window.progress')
+      .replace('{done}', String(PROGRESS.done))
+      .replace('{total}', String(PROGRESS.total));
+  }
+
+  function showProgress(step) {
+    if (!step) return;
+    PROGRESS = { done: Number(step.done) || 0, total: Number(step.total) || 0 };
+    if (!RUNNING) return;
+    renderSelectedTool();
+  }
+
+  function cancelRun() {
+    if (!RUNNING || CANCEL_SENT || !API || !API.cancel_tool) return;
+    CANCEL_SENT = true;
+    renderSidebar();
+    renderSelectedTool();
+    API.cancel_tool().then(function (res) {
+      renderLog('info', txt('window.cancel'));
+    }).catch(function (err) {
+      CANCEL_SENT = false;
+      renderLog('error', String((err && err.message) || err));
+      renderSidebar();
+      renderSelectedTool();
+    });
+  }
+
+
 
   function confirmRemove(t, anchor) {
     ScriniumMenu.open(anchor, [
@@ -266,6 +305,7 @@
         if (e && e.preventDefault) e.preventDefault();
         runTool(t);
       };
+      if (RUNNING && CANCEL_SENT) runBtn.setAttribute('aria-busy', 'true');
 
       var pill = document.createElement('button');
       pill.type = 'button';
@@ -345,7 +385,7 @@
       runBtn.disabled = blocked || RUNNING;
       if (RUNNING) {
         runBtn.setAttribute('aria-busy', 'true');
-        runBtn.title = txt('running');
+        runBtn.title = progressLabel();
       } else {
         runBtn.removeAttribute('aria-busy');
         runBtn.title = !tool.on ? txt('error.tool_off')
@@ -370,6 +410,14 @@
         dd.classList.remove('hidden');
       }
     });
+
+    var cancelBtn = document.getElementById('cancelRunBtn');
+    if (cancelBtn) {
+      cancelBtn.classList.toggle('hidden', !RUNNING);
+      cancelBtn.disabled = !RUNNING || CANCEL_SENT;
+      cancelBtn.textContent = CANCEL_SENT ? txt('window.cancelling') : txt('window.cancel');
+      cancelBtn.onclick = cancelRun;
+    }
 
     var area = document.getElementById('dynamicToolArea');
     if (!area) return;
@@ -751,6 +799,7 @@
 
   function start() {
     bindUi();
+    window.scriniumProgress = showProgress;
     applyStaticLabels();
     ready().then(function (api) {
       API = api;

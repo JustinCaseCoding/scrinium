@@ -79,7 +79,7 @@ def test_update_command_installs_the_wheel_on_linux(cfg_home, monkeypatch, capsy
             "error": "", "wheel_url": "https://example.invalid/x.whl"}
     monkeypatch.setattr(updater, "check_for_update", lambda *a, **k: dict(info))
     monkeypatch.setattr(updater, "source_root", lambda: "")
-    monkeypatch.setattr(update_cmd.os, "name", "posix")
+    monkeypatch.setattr(commands.update_cmd.services.os, "name", "posix")
     monkeypatch.setattr(updater, "apply_wheel_update",
                         lambda info, cfg: {"ok": True, "path": "x.whl", "error": ""})
     assert update_cmd.update_main([]) == 0
@@ -293,11 +293,15 @@ def test_catalog_install_downloads(cfg_home, monkeypatch):
         os.makedirs(where, exist_ok=True)
         with open(os.path.join(where, "__init__.py"), "w",
                   encoding="utf-8") as fh:
-            fh.write("NAME = 'Demo'\n\n\ndef start():\n    return True\n")
+            fh.write("NAME = 'Demo'\n\ndef start():\n    return True\n")
         return {"ok": True, "message": "ok", "path": where,
                 "id": "demo", "version": "1.0.0"}
 
     monkeypatch.setattr(commands.catalog_cmd.package, "install", fake_install)
+    monkeypatch.setattr(commands.catalog_cmd.package, "check",
+                        lambda path: (True, "ok", {"id": "demo",
+                                                   "name": "Demo",
+                                                   "version": "1.0.0"}))
     assert main(["catalog", "install", "demo"]) == 0
 
 

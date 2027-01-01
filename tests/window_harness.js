@@ -152,7 +152,9 @@ const TEXTS = {
   'error.tool_off': 'Switched off', 'error.not_ready': 'Not ready yet.',
   'error.no_tool': 'No tool selected.', 'error.tool_busy': 'Another tool is running.',
   'tool.author': 'Author', 'tool.status': 'Status',
-  'ui.error': 'Tool UI failed: {msg}', 'ui.reload': 'Tool UI reloaded', 'undo': 'Undo'
+  'ui.error': 'Tool UI failed: {msg}', 'ui.reload': 'Tool UI reloaded', 'undo': 'Undo',
+  'window.cancel': 'Cancel', 'window.cancelling': 'Cancelling …',
+  'window.progress': '{done} of {total}'
 };
 
 const TOOLS = [
@@ -165,7 +167,7 @@ const TOOLS = [
 function buildDom(doc) {
   const ids = ['emptyStateView', 'toolSelectedView', 'catalogueView', 'settingsView',
     'selectedToolName', 'selectedToolDesc', 'selectedToolVersion', 'selectedToolStatusText',
-    'runToolBtn', 'dynamicToolArea', 'infoAuthor', 'infoPermissions', 'infoChecksum',
+    'runToolBtn', 'cancelRunBtn', 'dynamicToolArea', 'infoAuthor', 'infoPermissions', 'infoChecksum',
     'toolList', 'toolCountBadge', 'languageLabel', 'statusLogsContainer',
     'languageBtn', 'settingsBtn', 'sidebarAddToolBtn', 'emptyAddToolBtn',
     'sidebarCatalogueBtn', 'emptyCatalogueBtn', 'catalogueReloadBtn',
@@ -235,6 +237,7 @@ function boot(opts) {
       d.resolve({ ok: true, ui: null, error: '' });
       return d.promise;
     },
+    cancel_tool: function () { calls.push('cancel'); return Promise.resolve({ cancelling: true }); },
     remove_tool: function () { return Promise.resolve({ ok: true }); },
     toggle_tool: function () { return Promise.resolve({}); },
     action: function () { return Promise.resolve({ text: '', actions: [], data: {}, error: false }); },
@@ -462,6 +465,29 @@ const cases = {
     const h = boot({ theme: 'dark', systemDark: false });
     await settle(30);
     return { dark: h.root.classList.contains('dark') };
+  },
+
+  async progress_shows_and_cancel_reaches_the_tool() {
+    const h = boot({});
+    await settle();
+    const btn = h.doc.getElementById('runToolBtn');
+    btn.click();
+    await settle(0);
+    const cancelBtn = h.doc.getElementById('cancelRunBtn');
+    const before = { title: btn.title, cancelHidden: cancelBtn.classList.contains('hidden'), cancelDisabled: !!cancelBtn.disabled, cancelShown: cancelBtn.classList.contains('hidden') === false };
+    h.win.scriniumProgress({ id: 'alpha', done: 2, total: 5 });
+    await settle(0);
+    const during = { title: h.doc.getElementById('runToolBtn').title };
+    h.doc.getElementById('cancelRunBtn').click();
+    await settle(20);
+    const afterCancel = { calls: h.calls.filter(function (c) { return c === 'cancel'; }),
+      cancelText: h.doc.getElementById('cancelRunBtn').textContent,
+      cancelDisabled: !!h.doc.getElementById('cancelRunBtn').disabled };
+    h.pending.starts[0].d.resolve({ text: 'done', actions: [], data: {}, error: false });
+    await settle(20);
+    const after = { title: h.doc.getElementById('runToolBtn').title,
+      cancelHidden: h.doc.getElementById('cancelRunBtn').classList.contains('hidden') };
+    return { before: before, during: during, afterCancel: afterCancel, after: after };
   },
 
   async theme_system_follows_the_os() {
