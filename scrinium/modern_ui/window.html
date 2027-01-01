@@ -83,6 +83,14 @@ body > div:first-child { border-radius: var(--md-shape-xl); }
 #dynamicToolArea > .divide-y > * { padding: 12px 20px; }
 #dynamicToolArea > .text-body-md:only-child { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; border-radius: var(--md-shape-xl); background: var(--md-surface-container-low); }
 #dynamicToolArea > .text-body-md:only-child::before { content: ""; width: 56px; height: 40px; border: 3px solid var(--md-outline-variant); border-radius: var(--md-shape-md); }
+/* a new preview or tool ui fades in without shifting the layout or focus */
+#dynamicToolArea > * { animation: area-in var(--md-motion-soft); }
+/* the tool list and settings views appear without moving the focus or the layout */
+#toolSelectedView:not(.hidden), #catalogueView:not(.hidden), #settingsView:not(.hidden) { animation: view-in var(--md-motion-soft); }
+@keyframes view-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #toolSelectedView, #catalogueView, #settingsView { animation: none; } }
+@keyframes area-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #dynamicToolArea > * { animation: none; } }
 
 .dock { flex-shrink: 0; height: 176px; }
 .dock-grid { height: 100%; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 8px; }

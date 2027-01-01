@@ -188,6 +188,11 @@ def test_motion_tokens_and_reduced_motion_rules():
     assert "prefers-reduced-motion: reduce" in css
     assert "--md-motion-duration-short: 0ms" in css
     html = read("scrinium", "modern_ui", "window.html")
+    assert "@keyframes area-in" in html and "@keyframes view-in" in html
+    assert "animation: area-in var(--md-motion-soft)" in html
+    assert "animation: view-in var(--md-motion-soft)" in html
+    assert "#toolSelectedView, #catalogueView, #settingsView { animation: none; }" in html
+    html = read("scrinium", "modern_ui", "window.html")
     assert "var(--md-motion" in html
     picker = read("scrinium", "modern_ui", "picker.css")
     assert "prefers-reduced-motion: reduce" in picker
