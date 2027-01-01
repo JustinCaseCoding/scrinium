@@ -39,7 +39,7 @@ def _busy() -> dict:
             'error': True}
 
 
-def _window():
+def get_window():
     return _WINDOW
 
 
@@ -223,7 +223,7 @@ def _pick_folder(win) -> str:
 
 
 def choose_tool_folder() -> str:
-    win = _window()
+    win = get_window()
     if win is None:
         return ''
     return _pick_folder(win)
@@ -233,10 +233,6 @@ def ui_texts(lang: str) -> dict:
     """Every text the window and the settings page may show."""
     texts.set_language(lang)
     return {k: texts.say(k) for k in texts.all_keys()}
-
-
-def settings_texts(lang: str) -> dict:
-    return ui_texts(lang)
 
 
 def settings_read() -> dict:
@@ -268,7 +264,7 @@ def settings_read() -> dict:
         'version': VERSION,
         'tools': found,
         'own_tools': own,
-        'texts': settings_texts(cfg.language),
+        'texts': ui_texts(cfg.language),
     }
 
 
@@ -402,7 +398,7 @@ def remove_tool(wid: str) -> dict:
 
 
 def refresh() -> None:
-    win = _window()
+    win = get_window()
     if win is None:
         return
     try:
@@ -502,7 +498,7 @@ def open_settings() -> str:
     if not html:
         print(texts.say("bridge.no_settings"))
         return ''
-    if _window() is None:
+    if get_window() is None:
         print(texts.say("bridge.no_window"))
         return ''
 
@@ -597,7 +593,7 @@ def choose_tool_package() -> str:
     import webview
 
     wins = list(webview.windows)
-    win = wins[-1] if wins else _window()
+    win = wins[-1] if wins else get_window()
     LOG.info('dialog: %s windows open, using %r', len(wins),
              getattr(win, 'title', None))
     if win is None:
@@ -705,7 +701,7 @@ def install_tool_package(path: str, expected_id: str = "",
 
     result = package.install(path, tools_dir())
     if not result.get('ok'):
-        return _pkg(result)
+        return dict(result)
 
     cfg = Settings.load()
     where = result.get('path') or ''
@@ -717,14 +713,10 @@ def install_tool_package(path: str, expected_id: str = "",
         return {'ok': False, 'message': message, 'path': where}
     cfg.save()
     core.reload_tools()
-    out = _pkg(result)
+    out = dict(result)
     out['tools'] = _read_state()['tools']
     refresh()
     return out
-
-
-def _pkg(result: dict) -> dict:
-    return dict(result)
 
 
 def _catalog_source() -> tuple[bool, str, list[dict]]:
