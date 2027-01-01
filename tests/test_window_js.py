@@ -21,6 +21,7 @@ HARNESS = os.path.join(ROOT, "tests", "window_harness.js")
 NODE = shutil.which("node") or shutil.which("nodejs")
 
 SCRIPTS = ("window.js", "modern_ui/window.js")
+MODERN = ("modern_ui/window.js",)
 
 
 def run_case(name: str, script: str = "window.js"):
@@ -134,3 +135,79 @@ def test_installed_catalogue_rows_keep_an_enabled_update_action(script):
     assert [row["text"] for row in out["before"]] == ["Update", "Update", "Install"]
     assert all(row["disabled"] is False for row in out["before"]), out
     assert out["calls"] == ["update:alpha"]
+
+
+@pytest.mark.parametrize("script", MODERN)
+def test_the_sidebar_rows_are_material_list_items(script):
+    out = run_case("sidebar_list_items", script)
+    assert out["rows"] == 3
+    assert out["role"] == "listitem"
+    assert "m3-list-item" in out["cardClass"]
+    assert "m3-list-leading" in out["leading"]
+    assert '<svg class="ico ' in out["leadingGlyph"] and 'aria-hidden="true"' in out["leadingGlyph"]
+    assert out["headline"] == "Alpha"
+    assert out["selected"] == "true"
+    assert "m3-list-trailing" in out["pillClass"]
+    assert "is-on" in out["pillClass"]
+    assert out["pillRole"] == "menu"
+    assert out["offSupporting"].endswith("Off")
+    assert "not ready" in out["missingSupporting"]
+    assert "m3-list-missing" in out["missingClass"]
+    assert out["runPlacement"] == "BUTTON"
+
+
+def test_list_items_and_ripple_are_material_three_rules():
+    ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    code = open(os.path.join(ROOT, "scrinium", "modern_ui", "window.js"), encoding="utf-8").read()
+    assert "m3-list-item" in code and "m3-list-leading" in code and "m3-list-trailing" in code
+    assert "m3-list-supporting" in code
+    assert "function bindRipple" in code and "m3-ripple" in code
+    html = open(os.path.join(ROOT, "scrinium", "modern_ui", "window.html"), encoding="utf-8").read()
+    assert ".m3-list-item" in html
+    assert "background: var(--md-secondary-container)" in html.split(".m3-list-item.is-selected")[1].split("}")[0]
+
+
+@pytest.mark.parametrize("script", MODERN)
+def test_a_pointer_press_adds_the_material_ripple(script):
+    out = run_case("ripple_on_pointer_press", script)
+    assert out["count"] == 1
+
+
+@pytest.mark.parametrize("script", MODERN)
+def test_reduced_motion_skips_the_ripple(script):
+    assert run_case("ripple_off_with_reduced_motion", script)["count"] == 0
+
+
+@pytest.mark.parametrize("script", MODERN)
+def test_a_run_shows_progress_and_a_snackbar(script):
+    out = run_case("run_shows_progress_and_snackbar", script)
+    assert out["during"] == {"hidden": False, "indet": True}
+    assert out["after"]["hidden"] is True
+    assert out["snackbar"] == "Done"
+    assert out["role"] == "status"
+    assert out["banner"] is True
+
+
+@pytest.mark.parametrize("script", MODERN)
+def test_a_run_error_keeps_an_inline_banner_with_retry(script):
+    out = run_case("run_error_stays_in_the_banner_with_retry", script)
+    assert out["hidden"] is False
+    assert out["text"] == "boom"
+    assert out["retry"] == "Retry"
+    assert out["after"] == out["starts"] + 1
+
+
+@pytest.mark.parametrize("script", MODERN)
+def test_a_catalogue_failure_lands_in_an_inline_banner_with_retry(script):
+    out = run_case("catalogue_shows_progress_and_error_banner", script)
+    assert out["progressHidden"] is True
+    assert out["bannerHidden"] is False
+    assert out["bannerText"] == "Catalogue not reachable: No connection to the server."
+    assert out["retry"] == "Reload catalogue"
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
+def test_no_raw_key_shows_before_the_first_state(script):
+    out = run_case("no_raw_key_before_the_first_state", script)
+    assert out["labelsBeforeState"] == "English"
+    assert out["runningBeforeState"] == ""

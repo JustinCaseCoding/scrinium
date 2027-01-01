@@ -70,3 +70,28 @@ def test_tool_ui_exports_update():
 
 def test_the_two_tool_ui_scripts_stay_in_sync():
     assert read("scrinium/tool_ui.js") == read("scrinium/modern_ui/tool_ui.js")
+
+
+def test_tool_ui_uses_material_three_tokens():
+    css = read("scrinium/modern_ui/tool_ui.css")
+    for token in ("--md-shape-", "--md-elevation-", "--md-state-", "--md-motion-",
+                  "--md-surface-container-low", "--md-error-container", "--md-font"):
+        assert token in css, token
+    assert "var(--md-shape-full)" in css
+    assert "outline: 3px solid var(--tui-primary)" in css
+    assert "opacity: var(--md-state-disabled-content)" in css
+    for old in ("border-radius: 28px", "border-radius: 12px", "border-radius: 20px", "border-radius: 16px 16px 4px 4px"):
+        assert old not in css, f"tool_ui.css still mixes {old}"
+    slices = re.findall(r"\.tui-chart-slice-\d \{ fill: ([^;]+); \}", css)
+    assert slices and all(s.startswith("var(--md-") for s in slices), slices
+    assert ".tui-table tbody tr:hover td" in css
+    assert ".tui-support" in css and ".tui-field-error" in css
+
+
+def test_tool_ui_js_never_sends_html_and_keeps_value_capture():
+    js = read("scrinium/tool_ui.js")
+    assert "innerHTML" not in js.replace("innerHTML = ''", "")
+    assert "data-tui-field" in js
+    assert "collectValues" in js
+    assert "tui-support" in js and "tui-field-error" in js
+    assert "ui.choose_folder" in js

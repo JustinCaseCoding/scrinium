@@ -10,6 +10,8 @@
                 pending: null, drives: [] };
 
   var TITLE_ID = 'pickerTitle';
+  /* the same 24 px grid and paths as the window's local icon set; picker.js is
+     shared with the classic page, so it keeps its own table instead of asking for it */
   var ICONS = {
     folder: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z',
     file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15h6M9 11h6'
@@ -34,6 +36,7 @@
     var svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
     svg.setAttribute('class', 'picker-glyph');
     var path = document.createElementNS(ns, 'path');
     path.setAttribute('d', ICONS[name]);
@@ -350,14 +353,28 @@
         row.appendChild(el('span', 'picker-size',
                            Math.max(1, Math.round(entry.size / 1024)) + ' KB'));
       }
+      var check = el('span', 'picker-row-check');
+      check.setAttribute('aria-hidden', 'true');
+      row.appendChild(check);
       row.onclick = function () {
         if (entry.dir) return load(entry.path);
         Array.prototype.forEach.call(STATE.list.children, function (other) {
           other.className = 'picker-row';
           other.removeAttribute('aria-current');
+          var mark = other.querySelector('.picker-row-check');
+          if (mark) mark.textContent = '';
         });
         row.className = 'picker-row on';
         row.setAttribute('aria-current', 'true');
+        var tick = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        tick.setAttribute('viewBox', '0 0 24 24');
+        tick.setAttribute('aria-hidden', 'true');
+        tick.setAttribute('focusable', 'false');
+        tick.setAttribute('class', 'picker-glyph picker-row-tick');
+        var tickPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        tickPath.setAttribute('d', 'M20 6L9 17l-5-5');
+        tick.appendChild(tickPath);
+        check.appendChild(tick);
         STATE.file = entry.path;
         allow(true);
         say(entry.name, false);

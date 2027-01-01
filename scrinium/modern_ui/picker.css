@@ -1,5 +1,66 @@
 /* the package picker: own rules, so it never depends on a utility that may not exist */
 
+:root {
+  /* the picker script is shared with the classic page, so the roles it reads have a fallback here */
+  --md-shape-xs: 4px;
+  --md-shape-sm: 8px;
+  --md-shape-md: 12px;
+  --md-shape-lg: 16px;
+  --md-shape-xl: 28px;
+  --md-shape-full: 999px;
+  --md-elevation-0: 0 0 0 rgba(0, 0, 0, 0);
+  --md-elevation-1: 0 1px 3px 1px rgba(0, 0, 0, .15), 0 1px 2px rgba(0, 0, 0, .30);
+  --md-elevation-2: 0 1px 2px rgba(0, 0, 0, .18), 0 4px 12px rgba(0, 0, 0, .14);
+  --md-elevation-3: 0 4px 8px rgba(0, 0, 0, .18), 0 16px 40px rgba(0, 0, 0, .24);
+  --md-elevation-4: 0 6px 12px rgba(0, 0, 0, .22), 0 20px 48px rgba(0, 0, 0, .28);
+  --md-elevation-5: 0 8px 16px rgba(0, 0, 0, .25), 0 24px 64px rgba(0, 0, 0, .32);
+  --md-state-hover: .08;
+  --md-state-focus: .10;
+  --md-state-pressed: .10;
+  --md-state-drag: .16;
+  --md-state-disabled-content: .38;
+  --md-state-disabled-container: .12;
+  --md-motion-duration-short: 120ms;
+  --md-motion-duration-medium: 200ms;
+  --md-motion-duration-long: 320ms;
+  --md-easing-standard: cubic-bezier(.2, 0, 0, 1);
+  --md-easing-emphasized: cubic-bezier(.05, .7, .1, 1);
+  --md-motion: var(--md-motion-duration-short) var(--md-easing-standard);
+  --md-motion-soft: var(--md-motion-duration-medium) var(--md-easing-standard);
+  --md-motion-long: var(--md-motion-duration-long) var(--md-easing-emphasized);
+  --md-font: system-ui, -apple-system, "Segoe UI", "Cantarell", "Noto Sans", sans-serif;
+  --md-surface: #fdf8fd;
+  --md-surface-container-low: #f7f2fa;
+  --md-surface-container-high: #ece6f0;
+  --md-surface-container-highest: #e6e0e9;
+  --md-on-surface: #1d1b20;
+  --md-on-surface-variant: #49454f;
+  --md-outline-variant: #cac4d0;
+  --md-primary: #6750a4;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #eaddff;
+  --md-on-primary-container: #21005d;
+  --md-error: #b3261e;
+  --md-error-container: #f9dedc;
+  --md-on-error-container: #410e0b;
+}
+html.dark {
+  --md-surface: #141218;
+  --md-surface-container-low: #1d1b20;
+  --md-surface-container-high: #2b2930;
+  --md-surface-container-highest: #36343b;
+  --md-on-surface: #e6e0e9;
+  --md-on-surface-variant: #cac4d0;
+  --md-outline-variant: #49454f;
+  --md-primary: #d0bcff;
+  --md-on-primary: #381e72;
+  --md-primary-container: #4f378b;
+  --md-on-primary-container: #eaddff;
+  --md-error: #f2b8b5;
+  --md-error-container: #8c1d18;
+  --md-on-error-container: #f9dedc;
+}
+
 /* a real dialog element: the browser keeps the focus inside and closes it on Escape */
 dialog.picker-overlay {
   position: fixed;
@@ -20,7 +81,7 @@ dialog.picker-overlay[open] {
   align-items: stretch;
   justify-content: flex-end;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--md-shape-lg);
 }
 
 .picker-card {
@@ -29,20 +90,20 @@ dialog.picker-overlay[open] {
   width: 500px;
   max-width: 92vw;
   height: 100%;
-  border-radius: 36px 0 0 36px;
+  border-radius: var(--md-shape-xl) 0 0 var(--md-shape-xl);
   overflow: hidden;
   background: var(--md-surface-container-high);
   color: var(--md-on-surface);
   box-shadow: var(--md-elevation-3);
-  animation: picker-in 320ms cubic-bezier(.05, .7, .1, 1);
+  animation: picker-in var(--md-motion-long);
 }
 @keyframes picker-in { from { opacity: 0; transform: translateX(100%); } }
 
 .picker-head { padding: 32px 28px 16px; }
-.picker-title { margin: 0; font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.5px; }
+.picker-title { margin: 0; font-family: var(--md-font); font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -.2px; }
 .picker-hint { margin: 8px 0 0; font-size: 14px; line-height: 20px; color: var(--md-on-surface-variant); }
 
-.picker-bar { display: flex; align-items: center; gap: 8px; margin: 0 16px 8px; padding: 8px 8px 8px 16px; border-radius: 999px; background: var(--md-surface-container-highest); }
+.picker-bar { display: flex; align-items: center; gap: 8px; margin: 0 16px 8px; padding: 8px 8px 8px 16px; border-radius: var(--md-shape-full); background: var(--md-surface-container-highest); }
 .picker-path {
   min-width: 0;
   flex: 1;
@@ -62,19 +123,25 @@ dialog.picker-overlay[open] {
   flex-shrink: 0;
   min-height: 48px;
   padding: 0 16px;
-  border-radius: 9999px;
+  border-radius: var(--md-shape-full);
   border: 1px solid var(--md-outline-variant);
   background: transparent;
   color: var(--md-primary);
+  font-family: var(--md-font);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: transform var(--md-motion);
 }
-.picker-btn:disabled { opacity: .4; cursor: default; }
+.picker-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity var(--md-motion); pointer-events: none; }
+.picker-btn:hover::after { opacity: var(--md-state-hover); }
+.picker-btn:active::after { opacity: var(--md-state-pressed); }
+.picker-btn:disabled::after { opacity: 0; }
+.picker-btn:disabled { opacity: var(--md-state-disabled-content); cursor: default; }
 .picker-btn:focus-visible,
-.picker-row:focus-visible {
-  outline: 2px solid var(--md-primary);
+.picker-row:focus-visible,
+.picker-drive:focus-visible {
+  outline: 3px solid var(--md-primary);
   outline-offset: 2px;
 }
 .picker-row:focus-visible { outline-offset: -2px; }
@@ -90,6 +157,7 @@ dialog.picker-overlay[open] {
 }
 
 .picker-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -98,17 +166,26 @@ dialog.picker-overlay[open] {
   margin-bottom: 3px;
   padding: 8px 16px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--md-shape-sm);
   background: var(--md-surface-container-low);
-  color: inherit;
+  color: var(--md-on-surface);
+  font-family: var(--md-font);
   font-size: 14px;
   line-height: 20px;
   text-align: left;
   cursor: pointer;
 }
-.picker-row { transition: transform var(--md-motion); }
-.picker-row:hover { background: var(--md-surface-container-highest); }
-.picker-row.on { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+.picker-row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.picker-row-title { font-weight: 500; overflow-wrap: anywhere; }
+.picker-row-detail { font-size: 13px; line-height: 18px; color: var(--md-on-surface-variant); overflow-wrap: anywhere; }
+.picker-row.on .picker-row-detail { color: var(--md-on-secondary-container); }
+.picker-row-check { flex-shrink: 0; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; color: var(--md-primary); }
+.picker-row-check:empty { visibility: hidden; }
+.picker-row { transition: transform var(--md-motion), background-color var(--md-motion); }
+.picker-row::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity var(--md-motion); pointer-events: none; }
+.picker-row:hover::after { opacity: var(--md-state-hover); }
+.picker-row:active::after { opacity: var(--md-state-pressed); }
+.picker-row.on { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 
 /* drive roots above the folder entries, separated by a rule */
 .picker-drive { margin-bottom: 0; border-bottom: 1px solid var(--md-outline-variant); border-radius: 0; }
@@ -165,7 +242,7 @@ dialog.confirm-overlay[open] {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--md-shape-lg);
 }
 .confirm-overlay { position: fixed; inset: 0; z-index: 130; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, .48); color: var(--md-on-surface); }
 .confirm-overlay.open { display: flex; }
@@ -179,13 +256,13 @@ dialog.confirm-overlay[open] {
   max-height: 88vh;
   overflow-y: auto;
   padding: 24px 28px;
-  border-radius: 28px;
+  border-radius: var(--md-shape-xl);
   background: var(--md-surface-container-high);
   color: var(--md-on-surface);
   box-shadow: var(--md-elevation-3);
 }
 .confirm-head { display: flex; flex-direction: column; gap: 8px; }
-.confirm-title { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; }
+.confirm-title { margin: 0; font-family: var(--md-font); font-size: 22px; line-height: 28px; font-weight: 600; }
 .confirm-text { margin: 0; font-size: 14px; line-height: 20px; color: var(--md-on-surface-variant); }
 .confirm-list { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 4px 0; font-size: 14px; line-height: 20px; }
 .confirm-list dt { color: var(--md-on-surface-variant); }
@@ -193,7 +270,7 @@ dialog.confirm-overlay[open] {
 .confirm-warning {
   margin: 4px 0;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--md-shape-md);
   background: var(--md-error-container);
   color: var(--md-on-error-container);
   font-size: 14px;

@@ -500,6 +500,16 @@
       label.setAttribute('data-tui-label', '1');
       wrap.appendChild(label);
     }
+    if (node.hint) {
+      var hint = el('div', 'tui-support', node.hint);
+      hint.setAttribute('data-tui-label', '1');
+      wrap.appendChild(hint);
+    }
+    if (node.error) {
+      var err = el('div', 'tui-field-error', node.error);
+      err.setAttribute('role', 'alert');
+      wrap.appendChild(err);
+    }
     return wrap;
   }
 

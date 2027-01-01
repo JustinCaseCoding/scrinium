@@ -49,7 +49,7 @@ html_datas = [
 ]
 
 modern_ui_files = ("window.html", "theme.js", "scrinium.png", "tool_ui.css",
-                   "picker.css", "picker.js", "tool_ui.js", "win32.js",
+                   "picker.css", "picker.js", "icons.js", "tool_ui.js", "win32.js",
                    "window.js")
 modern_datas = [
     (os.path.join(PROJECT, "scrinium", "modern_ui", name), "scrinium/modern_ui")

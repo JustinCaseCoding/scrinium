@@ -48,7 +48,8 @@ def test_no_page_writes_data_into_innerhtml():
             if value == "''":
                 continue
             assert value == "iconSvg(name, 'text-[16px]')" \
-                or value.startswith("iconSvg("), (
+                or value.startswith("iconSvg(") or value.startswith("icon(") \
+                or value.startswith("iconSvgWithClass("), (
                 f"{name} writes a computed value into innerHTML: {value[:90]}")
     for name in ("picker.js", "tool_ui.js"):
         js = read("scrinium", name)

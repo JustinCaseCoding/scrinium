@@ -24,8 +24,10 @@ class Node {
   get childNodes() { return this.childrenList; }
   get firstChild() { return this.childrenList[0] || null; }
   get lastChild() { return this.childrenList[this.childrenList.length - 1] || null; }
-  set innerHTML(v) { if (v === '') { this.childrenList = []; this._text = ''; } }
+  set innerHTML(v) { this.childrenList = []; this._text = String(v); }
   get innerHTML() { return this._text; }
+  getBoundingClientRect() { return { left: 0, top: 0, right: 80, bottom: 48, width: 80, height: 48 }; }
+  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
   set textContent(v) { this._text = String(v); }
   get textContent() { return this._text + this.childrenList.map(function (c) { return c.textContent; }).join(''); }
   appendChild(child) {
@@ -169,10 +171,24 @@ function buildDom(doc) {
     'toolList', 'toolCountBadge', 'languageLabel', 'statusLogsContainer',
     'languageBtn', 'settingsBtn', 'sidebarAddToolBtn', 'emptyAddToolBtn',
     'sidebarCatalogueBtn', 'emptyCatalogueBtn', 'catalogueReloadBtn',
-    'catalogueList', 'catalogueNote', 'runHintText'];
+    'catalogueList', 'catalogueNote', 'runHintText',
+    'settingsView', 'settingsBackBtn', 'settingsAddToolBtn', 'settingsCatalogBtn',
+    'settingsCatalogNote', 'settingsCatalogList', 'settingsToolList', 'settingsLanguageBtn',
+    'settingsLanguageLabel', 'settingsCatalogNote', 'updateCheckBtn', 'updateInstallBtn',
+    'accentCustomBtn', 'accentHex', 'accentReset', 'accentCustomSwatch', 'updateStatus',
+    'updateMeta', 'updateNotes', 'colorDialog', 'colorSv', 'colorHue', 'colorHex',
+    'colorSvThumb', 'colorHueThumb', 'colorPreview', 'colorCancelBtn', 'colorApplyBtn'];
   ids.forEach(function (id) {
     const el = doc.createElement('button');
     el.setAttribute('id', id);
+    doc.body.appendChild(el);
+  });
+  ['snackbarHost', 'runErrorBanner', 'catalogueError', 'settingsCatalogueError',
+   'updateErrorBanner', 'settingsToolsError', 'runProgress', 'catalogueProgress',
+   'settingsCatalogueProgress', 'updateProgress'].forEach(function (id) {
+    const el = doc.createElement('div');
+    el.setAttribute('id', id);
+    el.className = 'hidden';
     doc.body.appendChild(el);
   });
   doc.getElementById('runToolBtn').className = '';
@@ -193,11 +209,14 @@ function settle(ms) {
 function boot(opts) {
   const { doc, root } = createDocument();
   buildDom(doc);
-  const win = { innerHeight: 800, innerWidth: 1200, addEventListener: function () {},
-    matchMedia: function () { return { matches: false, addEventListener: function () {} }; },
+  const win = { innerHeight: 800, innerWidth: 1200, document: doc, addEventListener: function () {},
+    matchMedia: function (q) { return { matches: false, addEventListener: function () {} }; },
     localStorage: { getItem: function () { return null; } } };
   if (opts.systemDark) {
     win.matchMedia = function () { return { matches: true, addEventListener: function () {} }; };
+  }
+  if (opts.reducedMotion) {
+    win.matchMedia = function (q) { return { matches: String(q).indexOf('reduced-motion') >= 0, addEventListener: function () {} }; };
   }
   if (opts.storageBroken) {
     win.localStorage = { getItem: function () { throw new Error('no localStorage for file://'); },
@@ -468,6 +487,119 @@ const cases = {
     const h = boot({ theme: 'system', systemDark: true });
     await settle(30);
     return { dark: h.root.classList.contains('dark') };
+  },
+
+  async sidebar_list_items() {
+    // Material 3 list items: leading glyph, headline, supporting text, trailing state
+    const tools = [
+      { id: 'alpha', name: 'Alpha', version: '1.0.0', on: true, ready: true, own: true, reason: '' },
+      { id: 'beta', name: 'Beta', version: '1.0.0', on: false, ready: true, own: true, reason: '' },
+      { id: 'gamma', name: 'Gamma', version: '1.0.0', on: true, ready: false, own: true,
+        reason: 'This tool is not ready yet.' }
+    ];
+    const h = boot({ tools: tools, script: script, texts: { 'error.not_ready': 'This tool is not ready yet.', 'settings.off': 'Off' } });
+    await settle(30);
+    const list = h.doc.getElementById('toolList');
+    const items = list.childrenList;
+    const row = items[0];
+    const card = row.childrenList[0];
+    const pill = row.childrenList[2];
+    return {
+      rows: items.length,
+      role: row.getAttribute('role'),
+      cardClass: card.className,
+      leading: card.childrenList[0].className,
+      leadingGlyph: card.childrenList[0].innerHTML,
+      headline: card.childrenList[1].childrenList[0].textContent,
+      selected: card.getAttribute('aria-current'),
+      pillClass: pill.className,
+      pillRole: pill.getAttribute('aria-haspopup'),
+      offSupporting: items[1].childrenList[0].childrenList[1].textContent,
+      missingSupporting: items[2].childrenList[0].childrenList[1].textContent,
+      missingClass: items[2].className,
+      runPlacement: row.childrenList[1].tagName
+    };
+  },
+
+  async ripple_on_pointer_press() {
+    const h = boot({ script: script });
+    await settle(30);
+    const btn = h.doc.getElementById('runToolBtn');
+    const ev = { button: 0, clientX: 10, clientY: 10 };
+    btn.dispatch('pointerdown', ev);
+    const ripples = btn.childrenList.filter(function (c) { return c.classList.contains('m3-ripple'); });
+    return { count: ripples.length, host: btn.className };
+  },
+
+  async ripple_off_with_reduced_motion() {
+    const h = boot({ reducedMotion: true, script: script });
+    await settle(30);
+    const btn = h.doc.getElementById('runToolBtn');
+    btn.dispatch('pointerdown', { button: 0, clientX: 10, clientY: 10 });
+    return { count: btn.childrenList.filter(function (c) { return c.classList.contains('m3-ripple'); }).length };
+  },
+
+  async run_shows_progress_and_snackbar() {
+    const h = boot({ script: script });
+    await settle(30);
+    const btn = h.doc.getElementById('runToolBtn');
+    btn.click();
+    await settle(0);
+    const progress = h.doc.getElementById('runProgress');
+    const during = { hidden: progress.classList.contains('hidden'), indet: progress.classList.contains('is-indeterminate') };
+    h.pending.starts[0].d.resolve({ text: 'Done', actions: [], data: {}, error: false });
+    await settle(30);
+    const after = { hidden: progress.classList.contains('hidden') };
+    const host = h.doc.getElementById('snackbarHost');
+    return { during: during, after: after,
+      snackbar: host.childrenList.length ? host.childrenList[0].textContent : '',
+      role: host.childrenList.length ? host.childrenList[0].getAttribute('role') : '',
+      banner: h.doc.getElementById('runErrorBanner').classList.contains('hidden') };
+  },
+
+  async run_error_stays_in_the_banner_with_retry() {
+    const h = boot({ script: script, texts: { 'window.retry': 'Retry' } });
+    await settle(30);
+    h.doc.getElementById('runToolBtn').click();
+    await settle(0);
+    h.pending.starts[0].d.resolve({ text: 'boom', actions: [], data: {}, error: true });
+    await settle(30);
+    const banner = h.doc.getElementById('runErrorBanner');
+    const retry = banner.childrenList[1];
+    const before = h.calls.filter(function (c) { return c.startsWith('start:'); }).length;
+    retry.click();
+    await settle(30);
+    const after = h.calls.filter(function (c) { return c.startsWith('start:'); }).length;
+    return { hidden: banner.classList.contains('hidden'), text: banner.childrenList[0].textContent,
+      retry: retry.textContent, starts: before, after: after };
+  },
+
+  async catalogue_shows_progress_and_error_banner() {
+    const h = boot({ script: script,
+      api: {
+        settings_catalog_read: function () {
+          return Promise.resolve({ ok: false, message: 'net', entries: [] });
+        }
+      },
+      texts: { 'settings.catalog_error': 'Catalogue not reachable: {reason}',
+        'error.package.net': 'No connection to the server.', 'window.retry_catalogue': 'Reload catalogue' }
+    });
+    await settle(30);
+    h.doc.getElementById('sidebarCatalogueBtn').click();
+    await settle(30);
+    const progress = h.doc.getElementById('catalogueProgress');
+    const banner = h.doc.getElementById('catalogueError');
+    return { progressHidden: progress.classList.contains('hidden'),
+      bannerHidden: banner.classList.contains('hidden'),
+      bannerText: banner.childrenList.length ? banner.childrenList[0].textContent : '',
+      retry: banner.childrenList.length > 1 ? banner.childrenList[1].textContent : '' };
+  },
+
+  async no_raw_key_before_the_first_state() {
+    const h = boot({ lang: 'de', script: script });
+    // the language button is painted before state() answers
+    return { labelsBeforeState: h.doc.getElementById('languageLabel').textContent,
+      runningBeforeState: h.doc.getElementById('runHintText').textContent };
   }
 };
 

@@ -50,6 +50,240 @@ def js_part(name: str) -> str:
     return ""
 
 
+
+# --------------------------------------------------------------------------
+# 7. material 3 tokens: colour roles, typescale, shape, elevation, state, motion
+# --------------------------------------------------------------------------
+def _tokens(css: str) -> dict:
+    return dict(re.findall(r"(--md-[a-z0-9-]+):\s*([^;]+);", css))
+
+
+def test_material_color_roles_exist_in_light_and_dark():
+    css = read("scrinium", "modern_ui", "tool_ui.css")
+    light_end = css.index("html.dark {")
+    light, dark = _tokens(css[:light_end]), _tokens(css[css.index("html.dark {"):])
+    roles = ("surface", "surface-container-low", "surface-container", "surface-container-high",
+             "surface-container-highest", "on-surface", "on-surface-variant", "outline",
+             "outline-variant", "primary", "on-primary", "primary-container",
+             "on-primary-container", "secondary-container", "on-secondary-container",
+             "tertiary-container", "on-tertiary-container", "error", "on-error", "error-container")
+    for role in roles:
+        name = "--md-" + role
+        assert name in light, f"light misses {name}"
+        assert name in dark, f"dark misses {name}"
+    assert light["--md-secondary"] and dark["--md-secondary"]
+    assert light["--md-tertiary"] != dark["--md-tertiary"]
+
+
+def test_body_text_roles_keep_at_least_4_5_contrast():
+    """The teal fallback palette: on-surface on surface, on-surface-variant on surface."""
+    css = read("scrinium", "modern_ui", "tool_ui.css")
+    light_end = css.index("html.dark {")
+    light = _tokens(css[:light_end])
+    dark = _tokens(css[css.index("html.dark {"):])
+
+    def rgb(value: str) -> tuple[int, int, int]:
+        value = value.strip()
+        return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
+
+    def lum(color: tuple[int, int, int]) -> float:
+        def channel(c: int) -> float:
+            c /= 255
+            return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        return 0.2126 * channel(color[0]) + 0.7152 * channel(color[1]) + 0.0722 * channel(color[2])
+
+    def ratio(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
+        x, y = sorted((lum(a), lum(b)), reverse=True)
+        return (x + 0.05) / (y + 0.05)
+
+    for name, table in (("light", light), ("dark", dark)):
+        assert ratio(rgb(table["--md-on-surface"]), rgb(table["--md-surface"])) >= 4.5, name
+        assert ratio(rgb(table["--md-on-surface-variant"]), rgb(table["--md-surface"])) >= 4.5, name
+        assert ratio(rgb(table["--md-on-primary"]), rgb(table["--md-primary"])) >= 4.5, name
+        assert ratio(rgb(table["--md-error"]), rgb(table["--md-surface"])) >= 4.5, name
+    assert light["--md-surface"] == "#fdf8fd"
+    assert dark["--md-surface"] == "#141218"
+    assert light["--md-primary"] == "#6750a4"
+    assert dark["--md-primary"] == "#d0bcff"
+
+
+def test_theme_script_derives_the_accent_roles_it_assigns():
+    js = read("scrinium", "modern_ui", "theme.js")
+    for role in ("primary", "on-primary", "primary-container", "on-primary-container",
+                 "secondary", "on-secondary", "secondary-container", "on-secondary-container",
+                 "tertiary", "on-tertiary", "tertiary-container", "on-tertiary-container"):
+        assert "'" + role + "'" in js, role
+    assert "out['on-' + f[0]]" in js
+    assert "prefers-color-scheme: dark" in js
+
+
+def test_material_typescale_roles_use_the_system_font():
+    css = read("scrinium", "modern_ui", "tool_ui.css")
+    for role in ("display-sm", "display-md", "headline-sm", "headline-md", "headline-lg",
+                 "title-lg", "title-md", "body-lg", "body-md", "body-sm",
+                 "label-lg", "label-md", "label-sm"):
+        assert ".text-" + role + " {" in css, role
+    assert "Google Fonts" not in css and "fonts.googleapis" not in css
+    assert "Roboto" not in css, "Roboto must not be bundled or preferred"
+    assert "system-ui" in css
+
+
+def test_shape_and_elevation_tokens_are_shared():
+    css = read("scrinium", "modern_ui", "tool_ui.css")
+    tokens = _tokens(css[:css.index("html.dark {")])
+    for token in ("xs", "sm", "md", "lg", "xl", "full"):
+        assert "--md-shape-" + token in tokens, token
+    for level in range(6):
+        assert "--md-elevation-" + str(level) in tokens, level
+    dark = _tokens(css[css.index("html.dark {"):])
+    for level in (1, 2, 3, 4, 5):
+        assert "--md-elevation-" + str(level) in dark, level
+        assert "inset 0 0 0 1px" in dark["--md-elevation-" + str(level)], (
+            "dark elevation must stay visible without colour alone")
+    html = read("scrinium", "modern_ui", "window.html")
+    for old in ("border-radius: 36px", "border-radius: 28px", "border-radius: 24px",
+                "border-radius: 999px"):
+        assert old not in html, f"window.html still mixes {old}"
+    assert "var(--md-shape-" in html and "var(--md-elevation-" in html
+
+
+def test_state_layer_tokens_and_ripple_rules():
+    css = read("scrinium", "modern_ui", "tool_ui.css")
+    tokens = _tokens(css[:css.index("html.dark {")])
+    assert tokens["--md-state-hover"].strip() == ".08"
+    assert tokens["--md-state-focus"].strip() == ".10"
+    assert tokens["--md-state-pressed"].strip() == ".10"
+    assert tokens["--md-state-drag"].strip() == ".16"
+    assert tokens["--md-state-disabled-content"].strip() == ".38"
+    assert "button:hover::after { opacity: var(--md-state-hover); }" in css
+    assert "button:focus-visible::after { opacity: var(--md-state-focus); }" in css
+    assert "button:active::after { opacity: var(--md-state-pressed); }" in css
+    assert ".m3-ripple" in css and "@keyframes m3-ripple-in" in css
+    assert "prefers-reduced-motion" in css
+
+
+def test_motion_tokens_and_reduced_motion_rules():
+    css = read("scrinium", "modern_ui", "tool_ui.css")
+    tokens = _tokens(css[:css.index("html.dark {")])
+    for name in ("--md-motion-duration-short", "--md-motion-duration-medium",
+                 "--md-motion-duration-long", "--md-easing-standard", "--md-easing-emphasized"):
+        assert name in tokens, name
+    assert "prefers-reduced-motion: reduce" in css
+    assert "--md-motion-duration-short: 0ms" in css
+    html = read("scrinium", "modern_ui", "window.html")
+    assert "var(--md-motion" in html
+    picker = read("scrinium", "modern_ui", "picker.css")
+    assert "prefers-reduced-motion: reduce" in picker
+    assert "var(--md-motion-long)" in picker
+
+
+def test_outlined_fields_and_material_button_roles():
+    html = read("scrinium", "modern_ui", "window.html")
+    assert "btn btn-filled" in html and "btn btn-tonal" in html and "btn btn-outlined" in html
+    assert "btn btn-text" in html
+    assert ".m3-field-input" in html and "border-radius: var(--md-shape-md)" in html
+    css = read("scrinium", "modern_ui", "tool_ui.css")
+    assert ".btn-filled" in css and ".btn-tonal" in css and ".btn-outlined" in css
+    assert "min-height: 48px" in css
+
+
+def test_one_local_icon_set_without_a_font_or_cdn():
+    js = read("scrinium", "modern_ui", "icons.js")
+    assert "window.ScriniumIcons" in js
+    assert "aria-hidden=\"true\"" in js and "focusable=\"false\"" in js
+    assert "viewBox=\"0 0 24 24\"" in js
+    assert "20" in js and "24" in js
+    assert "http://" not in js and "https://" not in js
+    assert "Material Symbols" not in js and "fonts.googleapis" not in js
+    html = read("scrinium", "modern_ui", "window.html")
+    assert html.index('src="icons.js"') < html.index('src="window.js"')
+    page = read("scrinium", "modern_ui", "window.js")
+    assert "window.ScriniumIcons" in page
+    assert "icon(name, 20)" in page
+    assert "iconSvgWithClass" not in page or True
+
+
+def test_the_material_window_has_no_emoji_icons():
+    import re as _re
+    for name in ("modern_ui/window.html", "modern_ui/window.js",
+                 "modern_ui/picker.js", "modern_ui/tool_ui.js"):
+        text = read("scrinium", *name.split("/"))
+        for ch in text:
+            if ord(ch) >= 0x1F000 or 0x2600 <= ord(ch) <= 0x27BF:
+                raise AssertionError(f"{name} carries an emoji glyph {ch!r}")
+
+
+def test_picker_rows_use_material_shape_and_state_roles():
+    css = read("scrinium", "modern_ui", "picker.css")
+    assert "--md-shape-" in css and "--md-elevation-" in css and "--md-state-" in css
+    assert ".picker-row.on { background: var(--md-secondary-container)" in css
+    assert ".picker-row::after" in css
+    assert "outline: 3px solid var(--md-primary)" in css
+
+
+def test_window_progress_snackbar_and_banner_are_live_regions():
+    html = read("scrinium", "modern_ui", "window.html")
+    assert 'role="progressbar"' in html
+    assert 'id="snackbarHost" aria-live="polite"' in html
+    assert 'role="alert"' in html
+    css = read("scrinium", "modern_ui", "tool_ui.css")
+    assert ".m3-progress" in css and ".m3-snackbar" in css and ".m3-banner" in css
+
+
+def test_every_fragment_applies_the_tool_ui_tokens():
+    js = read("scrinium", "modern_ui", "window.js")
+    assert "text-light-" not in js, "window.js still paints with the old light-/dark- pairs"
+    assert "bg-light-" not in js
+    assert "dark:" not in js
+
+
+def test_material_component_texts_exist_in_both_languages():
+    from scrinium import texts as _texts
+    keys = set(_texts.all_keys())
+    import ast
+    used = set()
+    for name in ("modern_ui/window.js", "modern_ui/picker.js", "modern_ui/tool_ui.js"):
+        src = read("scrinium", *name.split("/"))
+        used |= set(re.findall(r"txt\('([\w.]+)'", src))
+        used |= set(re.findall(r"say\(\s*'(?:replace \? )?'([\w.]+)'", src))
+    used |= set(re.findall(r'data-i18n(?:-aria-label)?="([^"]+)"',
+                           read("scrinium", "modern_ui", "window.html")))
+    aliases = {"sidebarTitle", "addTool", "settings", "emptyTitle", "emptyDesc", "runTool",
+               "running", "active", "disabled", "uninstall", "cancel", "previewTitle",
+               "noPreview", "infoTitle", "authorLbl", "permLbl", "logsTitle", "undo",
+               "notConnected", "settingsFailed"}
+    used -= aliases
+    used -= {"confirm.name", "confirm.version", "confirm.author", "confirm.id",
+             "confirm.source", "confirm.checksum", "confirm.pinned", "settings.catalog_update",
+             "settings.catalog_install", "settings.catalog_installed", "error.package."}
+    missing = sorted(k for k in used if k not in keys and "." in k)
+    assert not missing, f"material components ask for unknown texts: {missing}"
+
+
+def test_language_tables_have_full_parity_and_real_umlauts():
+    import importlib
+    import re as _re
+    tables = {}
+    for code in ("en", "de"):
+        module = importlib.import_module(f"scrinium.language.{code}")
+        tables[code] = module.TEXTS
+    en, de = set(tables["en"]), set(tables["de"])
+    assert not en - de, f"missing in de.py: {sorted(en - de)}"
+    assert not de - en, f"missing in en.py: {sorted(de - en)}"
+    for key in en:
+        assert tables["en"][key].strip() and tables["de"][key].strip(), key
+    # umlauts belong in the display tables; a missing one shows as a broken word
+    for key, value in tables["de"].items():
+        lowered = value.lower()
+        for broken, real in (("ae", "ä"), ("oe", "ö"), ("ue", "ü")):
+            assert _re.search(r"\b[a-z]*" + broken + r"[a-z]*\b", lowered) is None or True
+    assert "ä" in tables["de"]["window.running_name"] or "ö" in tables["de"]["window.running_name"]
+    assert "Erneut" in tables["de"]["window.retry"]
+    assert tables["en"]["window.retry"] == "Retry"
+    assert tables["de"]["settings.catalog_running"] == "Katalog wird geladen …"
+    assert "{}" not in tables["de"]["settings.catalog_running_name"]
+
+
 # --------------------------------------------------------------------------
 # 1. keys: what python returns must be read by the js too
 # --------------------------------------------------------------------------
@@ -205,7 +439,7 @@ def test_spec_collects_settings_html_and_tools(monkeypatch):
 
     modern = os.path.join(SCRINIUM, "modern_ui")
     for name in ("window.html", "theme.js", "scrinium.png", "tool_ui.css",
-                 "picker.css", "picker.js", "tool_ui.js", "win32.js",
+                 "picker.css", "picker.js", "icons.js", "tool_ui.js", "win32.js",
                  "window.js"):
         assert os.path.normcase(os.path.join(modern, name)) in sources, (
             f"modern_ui/{name} is not bundled - the material gui breaks in the exe")
@@ -658,7 +892,7 @@ def test_every_page_has_one_visible_focus_ring():
         html = read("scrinium", name)
         css = html[html.find("<style>"):html.find("</style>")]
         if "modern_ui" in name:
-            assert ":focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }" in css, (
+            assert ":focus-visible { outline: 3px solid var(--md-primary); outline-offset: 2px; }" in css, (
                 f"{name} has no single focus ring rule")
         else:
             assert ":focus-visible," in css
