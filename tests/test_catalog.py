@@ -150,6 +150,54 @@ def test_download_refuses_an_oversized_package(monkeypatch, tmp_path):
     assert not target.exists()
 
 
+def test_entries_keep_an_optional_checksum_and_tag():
+    row = dict(ENTRY, sha256="A" * 64, tag="v1.2.0")
+    rows = catalog.entries({"tools": [row]})
+    assert rows[0]["sha256"] == "a" * 64
+    assert rows[0]["tag"] == "v1.2.0"
+
+
+def test_entries_without_checksum_or_tag_still_load():
+    rows = catalog.entries({"tools": [ENTRY]})
+    assert (rows[0]["sha256"], rows[0]["tag"]) == ("", "")
+
+
+@pytest.mark.parametrize("change", [
+    {"sha256": "abc"},
+    {"sha256": "z" * 64},
+    {"tag": "v1; rm -rf"},
+    {"tag": ".."},
+])
+def test_entries_drop_rows_with_a_broken_checksum_or_tag(change):
+    broken = dict(ENTRY, **change)
+    assert catalog.entries({"tools": [broken]}) == []
+
+
+def test_asset_url_uses_the_pinned_tag(monkeypatch):
+    pinned = dict(ENTRY, tag="v2.0.0")
+    pages = pages_for([pinned])
+    pages[catalog.TAG_URL.format(repo="owner/toolrepo", tag="v2.0.0")] = \
+        pages.pop(catalog.RELEASE_URL.format(repo="owner/toolrepo"))
+    serve(monkeypatch, pages)
+    assert catalog.asset_url(pinned) == "https://example.test/demo.tool"
+
+
+def test_download_refuses_a_checksum_mismatch(monkeypatch, tmp_path):
+    entry = dict(ENTRY, sha256=catalog.digest(b"other"))
+    serve(monkeypatch, pages_for([ENTRY], asset_bytes=b"hello"))
+    target = tmp_path / "demo.tool"
+    assert catalog.download(entry, str(target)) == (False, "checksum_mismatch")
+    assert not target.exists()
+
+
+def test_download_accepts_a_matching_checksum(monkeypatch, tmp_path):
+    entry = dict(ENTRY, sha256=catalog.digest(b"hello"))
+    serve(monkeypatch, pages_for([ENTRY], asset_bytes=b"hello"))
+    target = tmp_path / "demo.tool"
+    assert catalog.download(entry, str(target)) == (True, "ok")
+    assert target.read_bytes() == b"hello"
+
+
 def test_catalog_install_puts_the_tool_in_place(monkeypatch, tmp_path):
     serve(monkeypatch, pages_for([ENTRY], asset_bytes=tool_bytes(tmp_path)))
     monkeypatch.setattr(settings, "config_dir", lambda: str(tmp_path / "config"))

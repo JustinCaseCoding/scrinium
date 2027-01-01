@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
+import urllib.parse
 import urllib.request
 
 from .package import MAX_PACKAGE
@@ -11,11 +14,15 @@ from .package import MAX_PACKAGE
 CATALOG_URL = ("https://raw.githubusercontent.com/"
                "JustinCaseCoding/SCR_index/main/catalog.json")
 RELEASE_URL = "https://api.github.com/repos/{repo}/releases/latest"
+TAG_URL = "https://api.github.com/repos/{repo}/releases/tags/{tag}"
 TIMEOUT = 10
 MAX_INDEX = 1024 * 1024
 FIELDS = ("id", "name", "repo", "asset")
 ID_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789_-")
 SUFFIX = ".tool"
+TAG_CHARS = frozenset(
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-/")
+SHA256_RE = re.compile(r"[0-9a-f]{64}")
 
 
 class Error(Exception):
@@ -38,6 +45,23 @@ def _fetch(url: str, max_bytes: int) -> bytes:
 
 def _text(value: object) -> str:
     return value.strip() if isinstance(value, str) else ""
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def normalize_sha256(value: object) -> str:
+    """An empty string for an unusable checksum, else 64 lowercase hex digits."""
+    text = _text(value).lower()
+    if text.startswith("sha256:"):
+        text = text[len("sha256:"):]
+    return text if SHA256_RE.fullmatch(text) else ""
+
+
+def valid_tag(value: object) -> str:
+    tag = _text(value)
+    return tag if tag and set(tag) <= TAG_CHARS and ".." not in tag else ""
 
 
 def entries(data: object) -> list[dict]:
@@ -69,6 +93,14 @@ def entries(data: object) -> list[dict]:
         if not asset.endswith(SUFFIX) or "/" in vals["asset"]:
             continue
 
+        checked = _text(row.get("sha256"))
+        sha256 = normalize_sha256(checked)
+        if checked and not sha256:
+            continue
+
+        if row.get("tag") not in (None, "") and not valid_tag(row.get("tag")):
+            continue
+
         seen.add(ident)
         clean.append({
             "id": ident,
@@ -78,6 +110,8 @@ def entries(data: object) -> list[dict]:
             "version": _text(row.get("version")),
             "description": _text(row.get("description")),
             "author": _text(row.get("author")),
+            "sha256": sha256,
+            "tag": valid_tag(row.get("tag")),
         })
 
     return clean
@@ -109,13 +143,24 @@ def find(rows: list[dict], token: str) -> dict | None:
     return None
 
 
+def release_url(entry: dict) -> str:
+    """The latest release, or the pinned one when the row names a tag."""
+    repo = _text(entry.get("repo"))
+    if not repo:
+        raise Error("format")
+    tag = valid_tag(entry.get("tag"))
+    if tag:
+        return TAG_URL.format(repo=repo, tag=urllib.parse.quote(tag, safe="/"))
+    return RELEASE_URL.format(repo=repo)
+
+
 def asset_url(entry: dict) -> str:
     repo = _text(entry.get("repo"))
     asset = _text(entry.get("asset"))
     if not repo or not asset:
         raise Error("format")
     try:
-        data = json.loads(_fetch(RELEASE_URL.format(repo=repo),
+        data = json.loads(_fetch(release_url(entry),
                                  MAX_INDEX).decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
         raise Error("format")
@@ -133,6 +178,9 @@ def download(entry: dict, target: str) -> tuple[bool, str]:
         data = _fetch(asset_url(entry), MAX_PACKAGE)
     except Error as err:
         return False, str(err)
+    expected = normalize_sha256(entry.get("sha256"))
+    if expected and digest(data) != expected:
+        return False, "checksum_mismatch"
     try:
         with open(target, "wb") as handle:
             handle.write(data)
