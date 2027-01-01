@@ -5,6 +5,8 @@ import os
 import re
 import shutil
 import sys
+import threading
+from contextlib import contextmanager
 
 from . import core, i18n, texts
 from . import tool_ui as ui_contract
@@ -12,6 +14,24 @@ from .settings import Settings, config_dir, tools_dir
 
 STATE = {'tools': [], 'settings': {}, 'running': None, 'result': None}
 _WINDOW = None
+_RUN_LOCK = threading.Lock()
+
+
+@contextmanager
+def _busy_guard():
+    """Holds the run lock for one start or action; yields whether it was won."""
+    if not _RUN_LOCK.acquire(blocking=False):
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        _RUN_LOCK.release()
+
+
+def _busy() -> dict:
+    return {'text': texts.say('error.tool_busy'), 'actions': [], 'data': {},
+            'error': True}
 
 
 def _window():
@@ -140,27 +160,27 @@ def tool_ui_event(wid: str, key: str, values=None) -> dict:
 
 
 def start_tool(wid: str) -> dict:
-    if STATE['running']:
-        return {'text': texts.say('error.tool_not_running'),
-                'actions': [], 'data': {}, 'error': True}
-    for w in core.find_tools():
-        if w.id != wid:
-            continue
-        if not _is_enabled(w):
-            return {'text': texts.say('error.tool_off'), 'actions': [],
-                    'data': {}, 'error': True}
-        ok, reason = w.check()
-        if not ok:
-            return {'text': reason, 'actions': [], 'data': {}, 'error': True}
-        STATE['running'] = wid
-        try:
-            result = _pack(w.start())
-        finally:
-            STATE['running'] = None
-        STATE['result'] = result
-        return result
-    return {'text': texts.say('error.unknown_tool', id=wid), 'actions': [],
-            'data': {}, 'error': True}
+    with _busy_guard() as held:
+        if not held:
+            return _busy()
+        for w in core.find_tools():
+            if w.id != wid:
+                continue
+            if not _is_enabled(w):
+                return {'text': texts.say('error.tool_off'), 'actions': [],
+                        'data': {}, 'error': True}
+            ok, reason = w.check()
+            if not ok:
+                return {'text': reason, 'actions': [], 'data': {}, 'error': True}
+            STATE['running'] = wid
+            try:
+                result = _pack(w.start())
+            finally:
+                STATE['running'] = None
+            STATE['result'] = result
+            return result
+        return {'text': texts.say('error.unknown_tool', id=wid), 'actions': [],
+                'data': {}, 'error': True}
 
 
 def toggle_tool(wid: str, on: bool) -> dict:
@@ -414,25 +434,28 @@ def preview(wid: str) -> dict:
 
 
 def action(wid: str, key: str) -> dict:
-    for w in core.find_tools():
-        if wid and w.id != wid:
-            continue
-        if not _is_enabled(w):
-            return {'text': texts.say('error.tool_off'), 'actions': [],
-                    'data': {}, 'error': True}
-        if w.module is None:
-            continue
-        runner = getattr(w.module, 'run_action', None)
-        if not callable(runner):
-            continue
-        try:
-            result = runner(key)
-        except Exception as exc:
-            return {'text': str(exc), 'actions': [], 'data': {}, 'error': True}
-        if isinstance(result, dict):
-            return _pack(result)
-    return {'text': texts.say('error.unknown_action'), 'actions': [],
-            'data': {}, 'error': True}
+    with _busy_guard() as held:
+        if not held:
+            return _busy()
+        for w in core.find_tools():
+            if wid and w.id != wid:
+                continue
+            if not _is_enabled(w):
+                return {'text': texts.say('error.tool_off'), 'actions': [],
+                        'data': {}, 'error': True}
+            if w.module is None:
+                continue
+            runner = getattr(w.module, 'run_action', None)
+            if not callable(runner):
+                continue
+            try:
+                result = runner(key)
+            except Exception as exc:
+                return {'text': str(exc), 'actions': [], 'data': {}, 'error': True}
+            if isinstance(result, dict):
+                return _pack(result)
+        return {'text': texts.say('error.unknown_action'), 'actions': [],
+                'data': {}, 'error': True}
 
 
 def open_settings() -> str:
