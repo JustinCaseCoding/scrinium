@@ -107,7 +107,7 @@ TEXTS = {
     "error.package.unsafe_path": "Das Paket enthält unzulässige Pfade.",
     "error.package.id_mismatch": "Das Paket passt nicht zum Katalogeintrag.",
     "error.package.checksum_mismatch": "Der Download passt nicht zur Prüfsumme im Katalog.",
-    "error.tool_not_running": "Das Werkzeug läuft gerade nicht.",
+    "error.tool_busy": "Ein anderes Werkzeug läuft noch. Warte bitte, bis es fertig ist.",
     "error.tool_off": "Dieses Werkzeug ist ausgeschaltet.",
     "error.unknown_action": "Diese Aktion gibt es nicht mehr.",
     "error.unknown_tool": "Dieses Werkzeug gibt es nicht: {id}",

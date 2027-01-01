@@ -107,7 +107,7 @@ TEXTS = {
     "error.package.unsafe_path": "The package contains unsafe paths.",
     "error.package.id_mismatch": "The package does not match the catalogue entry.",
     "error.package.checksum_mismatch": "The download does not match the catalogue checksum.",
-    "error.tool_not_running": "The tool is not running.",
+    "error.tool_busy": "Another tool is still running. Please wait until it has finished.",
     "error.tool_off": "This tool is switched off.",
     "error.unknown_action": "This action is no longer available.",
     "error.unknown_tool": "This tool does not exist: {id}",
