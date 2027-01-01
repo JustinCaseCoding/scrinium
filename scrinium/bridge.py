@@ -402,36 +402,52 @@ def refresh() -> None:
         pass
 
 
+def _count(value, default: int = 0) -> int:
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return default
+
+
+def _preview_out(files: list, checked: int, moved: int, skipped: int,
+                 error: str = '') -> dict:
+    out = {'files': files, 'checked': checked, 'moved': moved,
+           'skipped': skipped}
+    if error:
+        out['error'] = error
+    return out
+
+
 def preview(wid: str) -> dict:
     for w in core.find_tools():
         if w.id != wid:
             continue
         if not _is_enabled(w):
-            return {'files': [], 'checked': 0, 'error': texts.say('error.tool_off')}
+            return _preview_out([], 0, 0, 0, texts.say('error.tool_off'))
         if w.module is None:
-            return {'files': [], 'checked': 0}
+            return _preview_out([], 0, 0, 0)
         preview_fn = getattr(w.module, 'preview', None)
         if not callable(preview_fn):
-            return {'files': [], 'checked': 0}
+            return _preview_out([], 0, 0, 0)
         try:
             raw = preview_fn()
         except Exception as exc:
-            return {'files': [], 'checked': 0, 'error': str(exc)}
+            return _preview_out([], 0, 0, 0, str(exc))
         if not isinstance(raw, dict):
-            return {'files': [], 'checked': 0}
+            return _preview_out([], 0, 0, 0)
         files = []
-        for d in (raw.get('files') or [])[:200]:
+        for d in (raw.get('files') or []):
             if not isinstance(d, dict):
                 continue
             files.append({'name': str(d.get('name', '')),
                           'target': d.get('target') or '',
                           'reason': d.get('reason') or '',
                           'size': d.get('size', 0)})
-        return {'files': files,
-                'checked': int(raw.get('checked', len(files))),
-                'moved': int(raw.get('moved', 0)),
-                'skipped': int(raw.get('skipped', 0))}
-    return {'files': [], 'checked': 0}
+        checked = _count(raw.get('checked'), len(files))
+        moved = _count(raw.get('moved'))
+        skipped = _count(raw.get('skipped'))
+        return _preview_out(files[:200], checked, moved, skipped)
+    return _preview_out([], 0, 0, 0)
 
 
 def action(wid: str, key: str) -> dict:

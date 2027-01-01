@@ -694,3 +694,40 @@ def test_the_window_start_keeps_a_default_when_the_file_holds_a_bad_value(
     started = bridge.start_tool("settings_bad")
     assert started["error"] is False
     assert started["text"] == "kept 3 True"
+
+
+def test_preview_counts_and_errors_reach_the_window(tmp_path, config_home):
+    """The window shows moved/skipped/checked and a real error, not "No items"."""
+    root = tools_root(config_home)
+    install_tool(root, "many", "NAME = 'Many'\n"
+                 "def preview():\n"
+                 "    return {'files': [{'name': 'f%03d' % i, 'target': 'Docs'}\n"
+                 "                       for i in range(250)],\n"
+                 "            'checked': 250, 'moved': 240, 'skipped': 10}\n")
+    install_tool(root, "broken", "NAME = 'Broken'\n"
+                 "def preview():\n"
+                 "    raise RuntimeError('cannot scan the folder')\n")
+    install_tool(root, "junk", "NAME = 'Junk'\n"
+                 "def preview():\n"
+                 "    return {'files': 'not a list', 'checked': 'many',"
+                 "            'moved': None, 'skipped': -3}\n")
+
+    many = bridge.preview("many")
+    assert len(many["files"]) == 200
+    assert many["checked"] == 250
+    assert many["moved"] == 240
+    assert many["skipped"] == 10
+    assert "error" not in many
+
+    broken = bridge.preview("broken")
+    assert broken["files"] == []
+    assert "cannot scan the folder" in broken["error"]
+    assert broken["checked"] == 0
+    assert broken["moved"] == 0 and broken["skipped"] == 0
+
+    junk = bridge.preview("junk")
+    assert junk["files"] == []
+    assert junk["checked"] == 0
+    assert junk["moved"] == 0 and junk["skipped"] == 0
+    assert "error" not in junk
+
