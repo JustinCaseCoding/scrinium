@@ -159,8 +159,8 @@ Three columns: tools on the left, work in the middle, its own settings on the
 right. Built for someone who is 80 and has never seen this program: type
 never below 13 px, no button without a label (except the three window
 controls), click areas at least 48 px, Material Design in dark or light
-following the system theme, and measured at four window sizes so nothing
-overflows.
+following the system theme, and measured at two window sizes at both 100% and
+200% zoom so nothing overflows.
 
 The Material 3 interface in [`scrinium/modern_ui/`](scrinium/modern_ui/README.md)
 is the default since 0.3.0-alpha.6. The classic interface stays available in
