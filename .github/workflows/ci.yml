@@ -29,6 +29,31 @@ jobs:
       - name: test
         run: python -m pytest tests -q -rs
 
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: install headless chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: render check and screenshots
+        run: |
+          # headless: render_check.mjs launches chromium with headless: true
+          node tests/render_check.mjs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scrinium-screenshots
+          path: build/screenshots/*.png
+          if-no-files-found: error
+
   lint:
     runs-on: ubuntu-latest
     steps:
