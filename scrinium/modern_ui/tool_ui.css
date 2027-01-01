@@ -721,6 +721,10 @@ textarea.tui-control { min-height: 92px; resize: vertical; }
 .tui-table tbody tr:nth-child(even) td { background: var(--md-surface-container-low); }
 .tui-table tbody tr:hover td { background: var(--md-surface-container-high); }
 .tui-table tr:last-child td { border-bottom: 0; }
+@media (max-width: 900px) {
+  .tui-table th, .tui-table td { padding: 8px 10px; font-size: 13px; line-height: 18px; }
+  .tui-table-wrap { border-radius: var(--md-shape-md); }
+}
 
 .tui-chart {
   display: flex;

@@ -85,6 +85,8 @@ def test_tool_ui_uses_material_three_tokens():
     slices = re.findall(r"\.tui-chart-slice-\d \{ fill: ([^;]+); \}", css)
     assert slices and all(s.startswith("var(--md-") for s in slices), slices
     assert ".tui-table tbody tr:hover td" in css
+    assert ".tui-table tbody tr:nth-child(even) td" in css
+    assert "@media (max-width: 900px)" in css, "tables have no readable state at 900 px"
     assert ".tui-support" in css and ".tui-field-error" in css
 
 
