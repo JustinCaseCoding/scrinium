@@ -148,7 +148,8 @@ jobs:
         run: |
           $version = python -c "from scrinium import VERSION; print(VERSION)"
           "tag=v$version" >> $env:GITHUB_OUTPUT
-          Copy-Item 'scripts\install.sh' 'dist\install.sh'
+          $text = (Get-Content -Raw 'scripts\install.sh') -replace "`r`n", "`n"
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) 'dist\install.sh'), $text, [System.Text.UTF8Encoding]::new($false))
 
       - name: list
         shell: cmd
