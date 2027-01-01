@@ -19,6 +19,7 @@ HELP = [
     ("catalog", "catalog enable|disable <ID>", "help.catalog_toggle"),
     ("catalog", "catalog desc <ID> [--json]", "help.catalog_desc"),
     ("catalog", "catalog update", "help.catalog_update"),
+    ("catalog", "catalog upgrade [ID]", "help.catalog_upgrade"),
     ("catalog", "catalog cache", "help.catalog_cache"),
     ("tool", "tool <ID> [--json]", "help.tool_show"),
     ("tool", "tool <ID> key=value", "help.tool_set"),

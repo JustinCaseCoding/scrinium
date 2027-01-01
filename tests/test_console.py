@@ -931,3 +931,89 @@ def test_offline_install_takes_only_the_listed_version(capsys, sandbox,
     code, text = call(capsys, ["catalog", "install", "scr_demo"])
     assert code != 0
     assert settings_mod.Settings.load().own_tools == []
+
+
+def _serve_package(monkeypatch, tmp_path, version, rows_version=None,
+                   tool_id="demo"):
+    from scrinium import catalog, package as pkg
+
+    rows = [{"id": tool_id, "name": "Demo", "version": rows_version or version,
+             "repo": "u/r", "asset": f"{tool_id}.tool"}]
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
+                        lambda *a, **k: (True, "online", rows))
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "asset_url",
+                        lambda entry: "https://example.invalid/x.tool")
+    source = tmp_path / "src" / f"{tool_id}-{version}"
+    source.mkdir(parents=True, exist_ok=True)
+    (source / "__init__.py").write_text(
+        f"NAME = 'Demo'\nVERSION = {version!r}\n\n\ndef start():\n"
+        "    return {'text': 'ok'}\n", encoding="utf-8")
+    (source / "tool.json").write_text(json.dumps(
+        {"id": tool_id, "name": "Demo", "version": version}), encoding="utf-8")
+    packed = tmp_path / f"{tool_id}-{version}.tool"
+    pkg.pack(str(source), str(packed), version)
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "download",
+                        lambda entry, target: (shutil.copyfile(str(packed),
+                                                               target) or True,
+                                               "ok"))
+    return rows
+
+
+def test_upgrade_replaces_an_old_install_and_prints_old_new(
+        capsys, sandbox, monkeypatch):
+    _serve_package(monkeypatch, sandbox["tmp"], "1.0.0")
+    assert call(capsys, ["catalog", "install", "demo"])[0] == 0
+    _serve_package(monkeypatch, sandbox["tmp"], "2.0.0")
+    code, text = call(capsys, ["catalog", "upgrade"])
+    assert code == 0, text
+    assert "demo: 1.0.0 -> 2.0.0" in text
+    manifest = json.loads((sandbox["cfg"] / "scrinium" / "tools" / "demo" /
+                           "tool.json").read_text(encoding="utf-8"))
+    assert manifest["version"] == "2.0.0"
+
+
+def test_upgrade_names_one_tool_and_reports_json(capsys, sandbox, monkeypatch):
+    _serve_package(monkeypatch, sandbox["tmp"], "1.0.0")
+    assert call(capsys, ["catalog", "install", "demo"])[0] == 0
+    _serve_package(monkeypatch, sandbox["tmp"], "2.0.0")
+    code, text = call(capsys, ["catalog", "upgrade", "demo", "--json"])
+    assert code == 0, text
+    data = json.loads(text)
+    assert data["updated"] == 1
+    assert data["tools"] == [{"id": "demo", "old": "1.0.0", "new": "2.0.0"}]
+
+
+def test_upgrade_says_when_everything_is_current(capsys, sandbox, monkeypatch):
+    _serve_package(monkeypatch, sandbox["tmp"], "1.0.0")
+    assert call(capsys, ["catalog", "install", "demo"])[0] == 0
+    code, text = call(capsys, ["catalog", "upgrade"])
+    assert code == 0, text
+    assert "already at the catalogue version" in text
+
+
+def test_upgrade_is_offline_when_the_catalogue_is_unreachable(
+        capsys, sandbox, monkeypatch):
+    _serve_package(monkeypatch, sandbox["tmp"], "1.0.0")
+    assert call(capsys, ["catalog", "install", "demo"])[0] == 0
+    monkeypatch.setattr(commands.catalog_cmd.catalog, "load",
+                        lambda *a, **k: (False, "net", []))
+    code, text = call(capsys, ["catalog", "upgrade"])
+    assert code == 1
+    assert "offline" in text
+
+
+def test_upgrade_refuses_an_unknown_id(capsys, sandbox, monkeypatch):
+    _serve_package(monkeypatch, sandbox["tmp"], "1.0.0")
+    code, text = call(capsys, ["catalog", "upgrade", "ghost"])
+    assert code == 2
+    assert "no such entry: ghost" in text
+
+
+def test_reinstall_says_replaced_not_already_installed(capsys, sandbox,
+                                                      monkeypatch):
+    _serve_package(monkeypatch, sandbox["tmp"], "1.0.0")
+    assert call(capsys, ["catalog", "install", "demo"])[0] == 0
+    code, text = call(capsys, ["catalog", "install", "demo", "--confirm"])
+    assert code == 0, text
+    assert "replaced demo: 1.0.0 -> 1.0.0" in text
+    assert "already installed" not in text

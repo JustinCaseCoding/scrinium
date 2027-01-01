@@ -14,8 +14,8 @@ from .. import settings as settings_mod
 from ..i18n import t
 from .output import _plural, err_out, out, table
 from .shared import (_cache_dir, _cached_package, _catalog_rows,
-                     _find_tool, _orphan_folder, _resolve_installed, _rows,
-                     _size, _tool_id, _tools_base)
+                     _find_tool, _installed_version, _orphan_folder,
+                     _resolve_installed, _rows, _size, _tool_id, _tools_base)
 
 
 
@@ -28,7 +28,7 @@ def catalog_main(argv: list[str]) -> int:
     )
     p.add_argument("action", nargs="?", default="list",
                    choices=("list", "install", "uninstall", "enable",
-                            "disable", "desc", "update", "cache"))
+                            "disable", "desc", "update", "upgrade", "cache"))
     p.add_argument("words", nargs="*", help="tool id, or a filter")
     p.add_argument("--json", action="store_true", dest="as_json")
     p.add_argument("--purge", action="store_true",
@@ -111,6 +111,28 @@ def catalog_main(argv: list[str]) -> int:
                 r["name"] or "-"] for r in managed])
         return 0
 
+    if args.action == "upgrade":
+        if message != "online":
+            if args.as_json:
+                out(json.dumps({"updated": False, "error": "offline",
+                                "tools": 0},
+                               indent=2, ensure_ascii=False))
+            else:
+                err_out(t("console.catalogue_offline_old",
+                          count=_plural(len(managed))))
+            return 1
+        wanted = args.words[0] if args.words else ""
+        if wanted:
+            hit = catalog.find(rows, wanted) or next(
+                (r for r in rows if str(r.get("id")) == wanted), None)
+            if hit is None:
+                err_out(t("console.no_such_entry", target=wanted))
+                return 2
+            picks = [hit]
+        else:
+            picks = rows
+        return _upgrade(cfg, picks, args.as_json)
+
     if not args.words:
         err_out(t("console.action_needs_id", action=args.action))
         return 2
@@ -149,7 +171,6 @@ def catalog_main(argv: list[str]) -> int:
 
     if args.action == "install":
         return _install(cfg, target, args.as_json, confirm=args.confirm)
-
     if args.action in ("enable", "disable"):
         entry = _resolve_installed(cfg, target)
         if entry is None:
@@ -256,6 +277,41 @@ def _download_failed(message: str, as_json: bool) -> int:
     return 1
 
 
+def _upgrade(cfg, entries: list[dict], as_json: bool) -> int:
+    """Installs the catalogue version over every older installed copy."""
+    from contextlib import redirect_stdout
+    from io import StringIO
+
+    changed = []
+    problems = []
+    for row in entries:
+        tool_id = str(row.get("id") or "")
+        old = _installed_version(tool_id, cfg)
+        new = str(row.get("version") or "")
+        if not old or not new or old == new:
+            continue
+        quiet = StringIO()
+        with redirect_stdout(quiet):
+            code = _install_download(cfg, row, tool_id, new, True,
+                                     confirm=True)
+        if code == 0:
+            changed.append({"id": tool_id, "old": old, "new": new})
+            cfg = settings_mod.Settings.load()
+        else:
+            problems.append({"id": tool_id, "old": old, "new": new,
+                             "code": code})
+    if as_json:
+        out(json.dumps({"updated": len(changed), "tools": changed,
+                        "failed": problems}, indent=2, ensure_ascii=False))
+    elif not changed and not problems:
+        out(t("console.catalogue_up_to_date", count=_plural(len(entries))))
+    else:
+        for item in changed:
+            out(t("console.tool_upgraded", id=item["id"],
+                  old=item["old"], new=item["new"]))
+    return 1 if problems else 0
+
+
 def _install_download(cfg, row: dict, tool_id: str, version: str,
                       as_json: bool, confirm: bool = False) -> int:
     try:
@@ -315,6 +371,8 @@ def _install_file(cfg, path: str, as_json: bool, origin: str,
         if package.installed(_tools_base(), ident) and not confirm:
             return _refuse(as_json, "already_installed", ident,
                            str(manifest.get("version", "")))
+    before = _installed_version(str(manifest.get("id", "")).strip()) if ok \
+        else ""
     result = package.install(path, _tools_base())
     if not result.get("ok"):
         err_out(str(result.get("message") or t("console.install_failed")))
@@ -332,16 +390,20 @@ def _install_file(cfg, path: str, as_json: bool, origin: str,
         cfg.save()
         cfg.toggle_tool(str(result.get("id")), True)
         cfg.save()
+    after = str(result.get("version") or "")
+    replaced = bool(before)
     if as_json:
         out(json.dumps({"id": result.get("id"),
-                        "version": result.get("version"),
+                        "version": after,
+                        "previous": before,
+                        "replaced": replaced,
                         "state": listed, "from": origin},
                        indent=2, ensure_ascii=False))
         return 0
-    if listed == "already_installed":
-        out(t("console.already_installed", id=result.get("id"),
-              version=result.get("version")))
+    if replaced:
+        out(t("console.replaced_tool", id=result.get("id"),
+              old=before, new=after, origin=origin))
         return 0
     out(t("console.installed", id=result.get("id"),
-              version=result.get("version"), origin=origin))
+              version=after, origin=origin))
     return 0
