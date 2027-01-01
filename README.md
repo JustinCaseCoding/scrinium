@@ -61,6 +61,12 @@ contract; the full tool page with every optional hook, `SETTINGS`,
 `COMMANDS`, the tool UI and the catalogue format is
 [`docs/tool_api.md`](docs/tool_api.md).
 
+A concrete use: a tool that sorts a download folder into subfolders. Its
+`preview()` lists what would move where, `start()` moves the files and
+returns a text like `moved 7 files`, and an action pair such as
+`("Undo", "undo-7")` puts an undo button on the result; the frame shows the
+plan, runs the tool and offers the button without knowing what sorting is.
+
 The layout (shortened):
 
 ```
