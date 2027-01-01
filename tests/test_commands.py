@@ -28,6 +28,26 @@ def test_settings_rejects_unknown_field(cfg_home):
     assert main(["settings", "nope=1"]) == 2
 
 
+def test_bridge_theme_and_accent_roundtrip(cfg_home):
+    from scrinium import bridge
+
+    state = bridge.settings_set_theme("light")
+    assert state["settings"]["theme"] == "light"
+    state = bridge.settings_set_accent("#0B57D0")
+    assert state["settings"]["accent"] == "#0b57d0"
+    assert read_settings(cfg_home)["theme"] == "light"
+    assert read_settings(cfg_home)["accent"] == "#0b57d0"
+
+
+def test_bridge_rejects_bad_theme_and_accent(cfg_home):
+    from scrinium import bridge
+
+    state = bridge.settings_set_theme("neon")
+    assert state["settings"]["theme"] == "system"
+    state = bridge.settings_set_accent("not-a-color")
+    assert state["settings"]["accent"] == ""
+
+
 def test_settings_show(cfg_home, capsys):
     assert main(["settings"]) == 0
     assert "language" in capsys.readouterr().out

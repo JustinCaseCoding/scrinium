@@ -319,6 +319,12 @@ def bridge_api():
         def settings_set_language(self, lang):
             return bridge.settings_set_language(lang)
 
+        def settings_set_theme(self, theme):
+            return bridge.settings_set_theme(str(theme))
+
+        def settings_set_accent(self, accent):
+            return bridge.settings_set_accent(str(accent or ''))
+
         def settings_add_tool(self, path):
             return bridge.settings_tool_add(path)
 

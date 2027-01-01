@@ -7,10 +7,16 @@ It is **not active**: the application still loads the UI files from the parent
 Files:
 
 - `window.html` — main window draft
-- `settings.html` — settings draft (still a separate page for now)
+- `theme.js` — theme and accent handling (settings are a view inside `window.html`)
+- `scrinium.png` — copy of the original icon for the rail
 - `tool_ui.css` — shared Material tokens and component styles
 - `picker.css` — package picker sheet styles
 - `picker.js` / `tool_ui.js` — unchanged runtime assets copied for a complete snapshot
 
-Reopen the visual review issues #91–#99 before wiring this draft into the app.
 The active UI files in `scrinium/` are the current shipped interface.
+The nine visual review points (#91–#99) are implemented in this draft and await
+review before the draft is activated.
+
+Preview from the repository root:
+
+    python -c "import os, scrinium.window as w; w._html_path = lambda: os.path.abspath('scrinium/modern_ui/window.html'); w.start()"

@@ -185,12 +185,13 @@ Designed for someone who is 80 and has never seen this program:
 ## Modern UI preview (draft)
 
 A Material 3 redesign draft is stored as an inactive snapshot in
-[`scrinium/modern_ui/`](scrinium/modern_ui/README.md). It is not loaded by the
-app yet; the review follow-ups are tracked in issues #91–#99.
+[`scrinium/modern_ui/`](scrinium/modern_ui/README.md). The nine visual review
+points (#91–#99) are implemented there; the draft is not loaded by the app yet
+and awaits review before activation.
 
 ![Modern UI main window](docs/screenshots/modern-ui-window.png)
 
-![Modern UI settings](docs/screenshots/modern-ui-settings.png)
+![Modern UI settings view inside the main window](docs/screenshots/modern-ui-settings.png)
 
 ---
 

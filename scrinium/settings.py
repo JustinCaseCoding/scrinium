@@ -45,6 +45,8 @@ class Settings:
 
     theme: str = "system"
 
+    accent: str = ""
+
     tools_enabled: dict = field(default_factory=dict)
 
     own_tools: list = field(default_factory=list)

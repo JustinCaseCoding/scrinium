@@ -29,7 +29,7 @@
   --md-on-error-container: #410e0b;
   --md-elevation-2: 0 1px 2px rgba(0, 0, 0, .18), 0 4px 12px rgba(0, 0, 0, .14);
   --md-elevation-3: 0 4px 8px rgba(0, 0, 0, .18), 0 16px 40px rgba(0, 0, 0, .24);
-  --md-motion: 180ms cubic-bezier(.2, 0, 0, 1);
+  --md-motion: 120ms cubic-bezier(.2, 0, 0, 1);
   --md-font: "Roboto Flex", "Roboto", system-ui, "Segoe UI", "Cantarell", "Noto Sans", sans-serif;
   --md-font-mono: ui-monospace, "Cascadia Mono", Consolas, "JetBrains Mono", monospace;
 }
@@ -90,26 +90,25 @@ html.dark {
 html, body { height: 100%; margin: 0; padding: 0; }
 html { color-scheme: light; }
 html.dark { color-scheme: dark; }
-body { font-family: var(--md-font); }
+body { font-family: var(--md-font); text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4, p, dl, dd { margin: 0; }
 button, input, select, textarea { font-family: inherit; }
 
 .ico { width: 1em; height: 1em; display: inline-block; vertical-align: middle; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-button { position: relative; overflow: hidden; cursor: pointer; border: 0; background: none; color: inherit; }
+button { transition: transform var(--md-motion); position: relative; overflow: hidden; cursor: pointer; border: 0; background: none; color: inherit; }
 button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity var(--md-motion); pointer-events: none; }
 button:hover::after { opacity: .08; }
 button:active::after { opacity: .12; }
 button:disabled { cursor: not-allowed; }
 button:disabled::after { opacity: 0; }
+button:active:not(:disabled) { transform: scale(.97); }
 
 :focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 20px; border-radius: 9999px; font-size: 14px; line-height: 20px; letter-spacing: .1px; font-weight: 600; white-space: nowrap; transition: border-radius var(--md-motion), box-shadow var(--md-motion); }
-.btn:active:not(:disabled) { border-radius: 12px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 9999px; font-size: 14px; line-height: 20px; letter-spacing: .1px; font-weight: 600; white-space: nowrap; }
 .btn-lg { min-height: 56px; padding: 0 28px; font-size: 16px; }
 .btn-filled { background: var(--md-primary); color: var(--md-on-primary); }
-.btn-filled:hover:not(:disabled) { box-shadow: var(--md-elevation-2); }
 .btn-tonal { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 .btn-outlined { color: var(--md-primary); border: 1px solid var(--md-outline-variant); }
 .btn:disabled { background: color-mix(in srgb, var(--md-on-surface) 12%, transparent); color: color-mix(in srgb, var(--md-on-surface) 42%, transparent); box-shadow: none; }
@@ -120,7 +119,7 @@ button:disabled::after { opacity: 0; }
 .scrinium-menu > button.bg-light-primary-container { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-8px) scale(.96); } }
 
-button.pkg-uninstall-btn { flex-shrink: 0; min-height: 40px; padding: 0 20px; border: 1px solid var(--md-outline-variant); font-size: 14px; font-weight: 600; }
+button.pkg-uninstall-btn { flex-shrink: 0; min-height: 48px; padding: 0 20px; border: 1px solid var(--md-outline-variant); font-size: 14px; font-weight: 600; }
 
 select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 40px; background: var(--md-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23808590' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; color: var(--md-on-surface); }
 select option { background: var(--md-surface-container); color: var(--md-on-surface); }
@@ -232,8 +231,8 @@ html.dark .dark\:selection\:bg-dark-primary-container::selection { background-co
 .mx-auto { margin-left: auto; margin-right: auto; }
 .w-1\.5 { width: 6px; }
 .h-1\.5 { height: 6px; }
-.w-7 { width: 36px; }
-.h-7 { height: 36px; }
+.w-7 { width: 48px; }
+.h-7 { height: 48px; }
 .w-full { width: 100%; }
 .min-w-0 { min-width: 0; }
 .min-h-0 { min-height: 0; }
@@ -274,9 +273,9 @@ html.dark .dark\:selection\:bg-dark-primary-container::selection { background-co
 .text-title-md { font-size: 14px; line-height: 20px; letter-spacing: .1px; font-weight: 500; }
 .text-body-md { font-size: 14px; line-height: 20px; letter-spacing: .15px; font-weight: 400; }
 .text-label-lg { font-size: 14px; line-height: 20px; letter-spacing: .1px; font-weight: 500; }
-.text-label-md { font-size: 12px; line-height: 16px; letter-spacing: .3px; font-weight: 500; }
-.text-label-sm { font-size: 12px; line-height: 16px; letter-spacing: .3px; font-weight: 400; }
-.text-mono-md { font-size: 12px; line-height: 18px; }
+.text-label-md { font-size: 13px; line-height: 16px; letter-spacing: .3px; font-weight: 500; }
+.text-label-sm { font-size: 13px; line-height: 16px; letter-spacing: .3px; font-weight: 400; }
+.text-mono-md { font-size: 13px; line-height: 18px; }
 .transition-colors { transition: color var(--md-motion), background-color var(--md-motion), border-color var(--md-motion); }
 .shadow-xl { box-shadow: var(--md-elevation-3); }
 .z-\[100\] { z-index: 100; }
@@ -364,7 +363,7 @@ html.dark .dark\:selection\:bg-dark-primary-container::selection { background-co
   color: var(--tui-muted);
 }
 
-.tui-size-sm { font-size: 0.8rem; }
+.tui-size-sm { font-size: .8125rem; }
 .tui-size-md { font-size: 0.92rem; }
 .tui-size-lg { font-size: 1.05rem; }
 
@@ -375,7 +374,7 @@ html.dark .dark\:selection\:bg-dark-primary-container::selection { background-co
   background: var(--tui-surface-3);
   color: var(--tui-on);
   font-family: var(--md-font-mono);
-  font-size: 0.8rem;
+  font-size: .8125rem;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -391,7 +390,7 @@ html.dark .dark\:selection\:bg-dark-primary-container::selection { background-co
   border-radius: 8px;
   background: var(--tui-surface-3);
   color: var(--tui-muted);
-  font-size: 0.75rem;
+  font-size: .8125rem;
   font-weight: 500;
   line-height: 1.35;
 }
@@ -422,7 +421,7 @@ html.dark .dark\:selection\:bg-dark-primary-container::selection { background-co
   letter-spacing: .1px;
   line-height: 1.2;
   cursor: pointer;
-  transition: box-shadow var(--md-motion), background-color var(--md-motion);
+  transition: transform var(--md-motion);
 }
 
 .tui-btn:focus-visible { outline: 2px solid var(--tui-primary); outline-offset: 2px; }
@@ -433,8 +432,8 @@ html.dark .dark\:selection\:bg-dark-primary-container::selection { background-co
 .tui-btn-danger { background: var(--tui-error-soft); color: var(--tui-error); }
 .tui-btn-ghost { background: transparent; color: var(--tui-primary); }
 
-.tui-btn-sm { min-height: 32px; padding: 5px 14px; font-size: 0.8125rem; }
-.tui-btn-md { min-height: 40px; padding: 8px 20px; font-size: 0.875rem; }
+.tui-btn-sm { min-height: 48px; padding: 5px 14px; font-size: 0.8125rem; }
+.tui-btn-md { min-height: 48px; padding: 8px 20px; font-size: 0.875rem; }
 .tui-btn-lg { min-height: 48px; padding: 10px 24px; font-size: 0.9375rem; }
 
 .tui-btn.is-loading {
@@ -513,7 +512,7 @@ textarea.tui-control { min-height: 92px; resize: vertical; }
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  min-height: 40px;
+  min-height: 48px;
   cursor: pointer;
   color: var(--tui-on);
   font-size: 0.875rem;
@@ -597,7 +596,7 @@ textarea.tui-control { min-height: 92px; resize: vertical; }
 
 .tui-chart-axis { stroke: var(--tui-border); stroke-width: 1; }
 .tui-chart-grid { stroke: var(--tui-row-line); stroke-width: 1; }
-.tui-chart-label { fill: var(--tui-muted); font-size: 10px; font-family: system-ui, sans-serif; }
+.tui-chart-label { fill: var(--tui-muted); font-size: 13px; font-family: system-ui, sans-serif; }
 .tui-chart-line { fill: none; stroke: var(--tui-primary); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
 .tui-chart-area { fill: var(--tui-primary-soft); opacity: 0.35; }
 .tui-chart-bar { fill: var(--tui-primary); }
@@ -612,7 +611,7 @@ textarea.tui-control { min-height: 92px; resize: vertical; }
 .tui-chart-gauge-bg { fill: none; stroke: var(--tui-row-line); stroke-width: 14; stroke-linecap: round; }
 .tui-chart-gauge-value { fill: none; stroke: var(--tui-primary); stroke-width: 14; stroke-linecap: round; }
 .tui-chart-gauge-text { fill: var(--tui-on); font-size: 20px; font-weight: 700; font-family: system-ui, sans-serif; text-anchor: middle; }
-.tui-chart-gauge-label { fill: var(--tui-muted); font-size: 11px; font-family: system-ui, sans-serif; text-anchor: middle; }
+.tui-chart-gauge-label { fill: var(--tui-muted); font-size: 13px; font-family: system-ui, sans-serif; text-anchor: middle; }
 
 .tui-error {
   padding: 14px 16px;
@@ -626,7 +625,7 @@ textarea.tui-control { min-height: 92px; resize: vertical; }
   margin: 8px 0 0;
   white-space: pre-wrap;
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 0.78rem;
+  font-size: .8125rem;
   color: var(--tui-on);
   max-height: 180px;
   overflow: auto;
@@ -634,6 +633,16 @@ textarea.tui-control { min-height: 92px; resize: vertical; }
 
 .tui-empty { color: var(--tui-muted); font-size: 0.9rem; }
 .tui-root [hidden] { display: none !important; }
-.tui-btn:active:not(:disabled) { border-radius: 10px; }
-.tui-btn-md { min-height: 44px; }
+.tui-btn-md { min-height: 48px; }
 .tui-btn-lg { min-height: 56px; }
+
+/* concentric menu radii: 16 outer, 4 padding, 12 inner */
+.scrinium-menu.rounded-lg { padding: 4px; border-radius: 16px; }
+.scrinium-menu.rounded-lg > button.rounded-md { border-radius: 12px; }
+#settingsToolList button.pkg-status-btn::before, .tui-check input { transition: transform var(--md-motion); }
+#settingsToolList button.pkg-status-btn:active::before, .tui-check input:active { transform: scale(.94); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  button:active:not(:disabled), .rail-item:active .rail-icon, #settingsToolList button.pkg-status-btn:active::before, .tui-check input:active { transform: none !important; }
+  .tui-btn.is-loading::after { animation: tui-spin 700ms linear infinite !important; }
+}
