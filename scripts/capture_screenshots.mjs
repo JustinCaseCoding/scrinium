@@ -135,24 +135,17 @@ function fixture(raw, opts = {}) {
     toolUi: {
       type: 'grid',
       children: [
-        { type: 'section', title: 'Folder', at: [1, 1, 12, 4], children: [
-          { type: 'path', id: 'folder', label: 'Folder to sort', value: '~/Downloads' },
+        { type: 'section', title: 'Folder', at: [1, 1, 12, 2], children: [
           { type: 'row', children: [
+            { type: 'path', id: 'folder', label: 'Folder to sort', value: '~/Downloads' },
             { type: 'select', id: 'rule', label: 'Rule', value: 'by_type', options: [
-              { value: 'by_type', label: 'By file type' }, { value: 'by_date', label: 'By date' }] },
-            { type: 'switch', id: 'dry', label: 'Preview only', value: false }
+              { value: 'by_type', label: 'By file type' }, { value: 'by_date', label: 'By date' }] }
           ] }
         ] },
-        { type: 'section', title: 'Last run', at: [1, 5, 12, 3], children: [
+        { type: 'section', title: 'Status', at: [1, 3, 12, 1], children: [
           { type: 'row', children: [
             { type: 'badge', text: 'Done', tone: 'success', id: 'status' },
-            { type: 'text', text: 'Moved 2 files, skipped 1.' },
-            { type: 'button', label: 'Sort now', action: 'sort', variant: 'primary', id: 'sort' }
-          ] },
-          { type: 'table', columns: ['File', 'Target', 'Size'], rows: [
-            ['invoice_2026_01.pdf', 'Docs', '117 KB'],
-            ['holiday-01.jpg', 'Images', '2.3 MB'],
-            ['notes.txt', 'Docs', '800 B']
+            { type: 'text', text: 'Moved 2 files, skipped 1.' }
           ] }
         ] }
       ]
@@ -188,7 +181,10 @@ const MOCK = `(function () {
         own_tools: [], texts: FIX.texts, version: FIX.version });
     },
     update_check: function () { return Promise.resolve(FIX.update); },
-    update_install: function () { return Promise.resolve({ ok: true, restart: true }); },
+    update_install: function () {
+      return Promise.resolve({ ok: true, restart: true,
+        info: FIX.update, message: 'Update ready. Restart Scrinium to use it.' });
+    },
     settings_catalog_read: function () { return Promise.resolve({ ok: true, entries: [] }); },
     settings_catalog_update: function () { return Promise.resolve({ ok: true, old: '1.0.0', new: '1.2.0' }); },
     settings_remove_tool: function () { return Promise.resolve({ ok: true }); },
@@ -272,9 +268,12 @@ async function main() {
     await page(PAGE_MODERN, {}, () => evaluate(cdp, [
       "document.getElementById('settingsBtn').click();",
       "document.getElementById('updateCheckBtn').click();",
-      "document.querySelector('.app-main').scrollTop = 100000;",
+      "var main = document.querySelector('.app-main');",
+      "if (main) main.scrollTop = 100000;",
       "true"
     ].join('\n')), 'modern-ui-settings-update');
+    await evaluate(cdp, "var m = document.querySelector('.app-main'); if (m) m.scrollTop = m.scrollHeight; true");
+    await new Promise((r) => setTimeout(r, 600));
     await shot(cdp, 'modern-ui-settings-update.png');
 
     await page(PAGE_MODERN, {}, () => evaluate(cdp, [
@@ -301,9 +300,20 @@ async function main() {
     await page(PAGE_SETTINGS, { theme: 'light' }, () => evaluate(cdp, [
       "var b = document.getElementById('updateCheckBtn');",
       "if (b) b.click();",
+      "var main = document.querySelector('main');",
+      "if (main) main.scrollTop = 100000;",
       "true"
     ].join('\n')), 'legacy-settings-update');
     await shot(cdp, 'legacy-settings-update.png');
+
+    await page(PAGE_SETTINGS, { theme: 'light' }, () => evaluate(cdp, [
+      "var b = document.getElementById('updateInstallBtn');",
+      "if (b) b.click();",
+      "var main = document.querySelector('main');",
+      "if (main) main.scrollTop = 100000;",
+      "true"
+    ].join('\n')), 'legacy-settings-installed');
+    await shot(cdp, 'legacy-settings-installed.png');
   } finally {
     proc.kill('SIGTERM');
     fs.rmSync(userData, { recursive: true, force: true, maxRetries: 5 });
