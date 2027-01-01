@@ -322,6 +322,75 @@ def test_open_settings_opens_a_window(monkeypatch):
         f"wrong window title: {called.get('title')!r}")
 
 
+def test_toggle_and_language_refresh_the_main_window(monkeypatch, tmp_path):
+    """Issue #62: a mutation in settings must push the new state to the window."""
+    from scrinium import bridge
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    seen = []
+
+    class Window:
+        def evaluate_js(self, script):
+            seen.append(script)
+
+    monkeypatch.setattr(bridge, "_window", lambda: Window())
+    bridge.toggle_tool("demo", False)
+    bridge.settings_set_language("de")
+    bridge.set_language("en")
+    assert len(seen) == 3, seen
+
+
+def test_open_settings_reuses_one_window_and_closes_by_identity(monkeypatch, tmp_path):
+    """Issue #65: a second click shows the same settings window; close targets it."""
+    import sys as _sys
+    import types
+
+    from scrinium import bridge
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    created = []
+    windows = []
+
+    class CreatedWindow:
+        def __init__(self, *args, **kwargs):
+            self.destroyed = False
+            self.restored = 0
+            self.shown = 0
+            created.append(self)
+            windows.append(self)
+
+        def restore(self):
+            self.restored += 1
+
+        def show(self):
+            self.shown += 1
+
+        def destroy(self):
+            self.destroyed = True
+            windows.remove(self)
+
+    fake = types.ModuleType("webview")
+    fake.create_window = lambda *a, **k: CreatedWindow(*a, **k)
+    fake.windows = windows
+    fake.FileDialog = type("FileDialog", (), {"FOLDER": 20, "OPEN": 10})
+    monkeypatch.setitem(_sys.modules, "webview", fake)
+    monkeypatch.setattr(bridge, "_window", lambda: object())
+    monkeypatch.setattr(bridge, "_settings_html", lambda: os.path.join(
+        SCRINIUM, "settings.html"))
+    monkeypatch.setattr(bridge, "_SETTINGS_WINDOW", None)
+    try:
+        assert bridge.open_settings() == "open"
+        assert bridge.open_settings() == "open"
+        assert len(created) == 1, "a second settings window was created"
+        assert created[0].restored == 1 and created[0].shown == 1
+        assert bridge.close_settings_window() == "closed"
+        assert created[0].destroyed is True
+        assert bridge.open_settings() == "open"
+        assert len(created) == 2
+    finally:
+        bridge._SETTINGS_WINDOW = None
+
+
 def test_open_settings_says_so_when_the_file_is_missing(monkeypatch, capsys):
     """If settings.html is missing, the log must say so - not stay silent."""
     import sys as _sys

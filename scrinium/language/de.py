@@ -236,6 +236,8 @@ TEXTS = {
     "settings.light": "Hell",
     "settings.off": "Aus",
     "settings.remove": "Entfernen",
+    "settings.remove_title": "Werkzeug entfernen?",
+    "settings.remove_text": "{name} wird aus dem Werkzeugordner entfernt. Das lässt sich nicht rückgängig machen.",
     "settings.system": "System",
     "settings.title": "Einstellungen",
     "settings.tools": "Werkzeuge",

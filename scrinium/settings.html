@@ -382,6 +382,14 @@ html.dark button.gui-pill[aria-pressed="true"] { background-color: #A8C7FA; colo
 }
 html.dark .update-notes { background-color: #2B2930; color: #E6E1E5; }
 
+/* confirmation dialog and status line */
+.inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+.settings-scrim { position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, .32); }
+.justify-end { justify-content: flex-end; }
+.border-light-error { border-color: #894F49; }
+html.dark .dark\:border-dark-error { border-color: #FFB4AB; }
+.settings-status { padding-top: 4px; padding-bottom: 4px; margin: 0; }
+
 /* rounded window corners: the page stays transparent, the content rounds itself */
 html, body { background: transparent !important; }
 body > div:first-child { border-radius: 16px; }
@@ -396,7 +404,7 @@ body > div:first-child { border-radius: 16px; }
         <h1 data-design-text-token="headline-md" data-i18n="settings.title" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface"></h1>
       </div>
 
-      <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest">
+      <button id="settingsCloseBtn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-highest dark:hover:bg-dark-surface-container-highest">
         <svg class="ico text-[20px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
         <span data-design-text-token="label-lg" data-i18n="settings.back"></span>
       </button>

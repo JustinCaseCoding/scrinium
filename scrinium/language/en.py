@@ -236,6 +236,8 @@ TEXTS = {
     "settings.light": "Light",
     "settings.off": "Off",
     "settings.remove": "Remove",
+    "settings.remove_title": "Remove this tool?",
+    "settings.remove_text": "{name} will be removed from the tools folder. This cannot be undone.",
     "settings.system": "System",
     "settings.title": "Settings",
     "settings.tools": "Tools",

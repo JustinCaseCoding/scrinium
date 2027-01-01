@@ -19,6 +19,7 @@ LOG = logging.getLogger(__name__)
 
 STATE = {'tools': [], 'settings': {}, 'running': None, 'result': None}
 _WINDOW = None
+_SETTINGS_WINDOW = None
 _RUN_LOCK = threading.Lock()
 
 
@@ -202,7 +203,9 @@ def toggle_tool(wid: str, on: bool) -> dict:
     cfg = Settings.load()
     cfg.toggle_tool(wid, on)
     cfg.save()
-    return _read_state()
+    state = _read_state()
+    refresh()
+    return state
 
 
 def set_language(language: str) -> dict:
@@ -210,7 +213,9 @@ def set_language(language: str) -> dict:
     cfg.language = language
     cfg.save()
     texts.set_language(language)
-    return _read_state()
+    state = _read_state()
+    refresh()
+    return state
 
 
 def _pick_folder(win) -> str:
@@ -279,7 +284,9 @@ def settings_set_language(lang: str) -> dict:
     cfg.language = lang if lang in ('de', 'en') else 'en'
     cfg.save()
     texts.set_language(cfg.language)
-    return _read_state()
+    state = _read_state()
+    refresh()
+    return state
 
 
 def settings_set_gui(gui: str) -> dict:
@@ -498,6 +505,8 @@ def open_settings() -> str:
 
     from .window import _bg_color, bridge_api, round_later, transparent_needed
 
+    global _SETTINGS_WINDOW
+
     title = texts.say('settings.title')
 
     html = _settings_html()
@@ -508,8 +517,20 @@ def open_settings() -> str:
         print(texts.say("bridge.no_window"))
         return ''
 
+    existing = _SETTINGS_WINDOW
+    if existing is not None and existing in list(getattr(webview, 'windows', [])):
+        try:
+            existing.restore()
+        except Exception:
+            LOG.exception('settings: restore failed')
+        try:
+            existing.show()
+        except Exception:
+            LOG.exception('settings: show failed')
+        return 'open'
+
     try:
-        webview.create_window(
+        _SETTINGS_WINDOW = webview.create_window(
             title, html, js_api=bridge_api(),
             width=900, height=820, min_size=(700, 600),
             background_color=_bg_color(), transparent=transparent_needed())
@@ -679,6 +700,7 @@ def file_details(path: str) -> dict:
                     author=str(manifest.get('author', '')),
                     ident=ident, source=os.path.abspath(path),
                     warn=True,
+                    checksum=package.file_checksum(path),
                     replace=package.installed(tools_dir(), ident))
 
 
@@ -814,13 +836,19 @@ def close_settings_window() -> str:
     except Exception:
         LOG.exception('close window: webview is not available')
         return ''
-    win = _WINDOW
-    others = [w for w in getattr(webview, 'windows', []) if w is not win]
-    if not others:
+    global _SETTINGS_WINDOW
+
+    target = _SETTINGS_WINDOW
+    if target is None or target not in list(getattr(webview, 'windows', [])):
+        others = [w for w in getattr(webview, 'windows', []) if w is not _WINDOW]
+        target = others[-1] if others else None
+    if target is None:
         return ''
     try:
-        others[-1].destroy()
+        target.destroy()
     except Exception:
         LOG.exception('close window: destroy failed')
         return ''
+    if target is _SETTINGS_WINDOW:
+        _SETTINGS_WINDOW = None
     return 'closed'
