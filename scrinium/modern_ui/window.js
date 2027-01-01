@@ -326,7 +326,7 @@
     var statusEl = document.getElementById('selectedToolStatusBadge');
     var runBtn = document.getElementById('runToolBtn');
     if (nameEl) nameEl.textContent = tool.name || tool.id;
-    if (descEl) descEl.textContent = tool.reason || '';
+    if (descEl) descEl.textContent = tool.reason || tool.description || '';
     if (verEl) verEl.textContent = tool.version || (tool.beta ? 'beta' : '—');
     var statusTxt = document.getElementById('selectedToolStatusText');
     if (statusTxt) statusTxt.textContent = tool.on ? txt('active') : txt('disabled');
@@ -346,7 +346,7 @@
     var infoAuthor = document.getElementById('infoAuthor');
     var infoPerm = document.getElementById('infoPermissions');
     var infoSum = document.getElementById('infoChecksum');
-    if (infoAuthor) infoAuthor.textContent = tool.autor || tool.author || '—';
+    if (infoAuthor) infoAuthor.textContent = tool.author || '—';
     if (infoPerm) infoPerm.textContent = tool.ready ? 'OK' : (tool.reason || '—');
     if (infoSum) infoSum.textContent = tool.sha256 ? tool.sha256.slice(0, 16) : '—';
     // rows without real data would only show a dash

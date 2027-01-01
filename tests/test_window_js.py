@@ -129,6 +129,14 @@ def test_system_theme_follows_the_operating_system(script):
 
 
 @pytest.mark.parametrize("script", SCRIPTS)
+def test_the_tool_header_shows_the_manifest_description(script):
+    out = run_case("header_shows_the_manifest_description", script)
+    assert out["first"]["desc"] == "Sorts example files."
+    assert out["first"]["author"] == "A"
+    assert out["second"] == "Broken check"
+
+
+@pytest.mark.parametrize("script", SCRIPTS)
 def test_installed_catalogue_rows_keep_an_enabled_update_action(script):
     out = run_case("catalogue_installed_rows_keep_an_update_action", script)
     assert [row["text"] for row in out["before"]] == ["Update", "Update", "Install"]

@@ -275,6 +275,21 @@ def test_details_show_what_a_row_would_install():
     assert info["warn"] is True
 
 
+def test_state_carries_the_manifest_description(monkeypatch, tmp_path):
+    """The tool header shows the description from tool.json, not an empty field."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    source = tmp_path / "config" / "scrinium" / "tools" / "demo"
+    source.mkdir(parents=True)
+    (source / "__init__.py").write_text(TOOL_SOURCE, encoding="utf-8")
+    (source / "tool.json").write_text(json.dumps(
+        {"id": "demo", "name": "Demo", "version": "1.0.0",
+         "description": "Sorts example files."}), encoding="utf-8")
+
+    tool = bridge.state()["tools"][0]
+
+    assert tool["description"] == "Sorts example files."
+
+
 def test_catalog_install_puts_the_tool_in_place(monkeypatch, tmp_path):
     serve(monkeypatch, pages_for([ENTRY], asset_bytes=tool_bytes(tmp_path)))
     monkeypatch.setattr(settings, "config_dir", lambda: str(tmp_path / "config"))

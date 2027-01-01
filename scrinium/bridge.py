@@ -59,7 +59,7 @@ def _manifest(folder) -> dict:
         return {}
     if not isinstance(data, dict):
         return {}
-    return {k: str(data[k]) for k in ('version', 'author', 'sha256')
+    return {k: str(data[k]) for k in ('version', 'author', 'sha256', 'description')
             if data.get(k)}
 
 

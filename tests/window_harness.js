@@ -285,6 +285,25 @@ function runButtonState(h) {
 }
 
 const cases = {
+  async header_shows_the_manifest_description() {
+    const tools = [
+      { id: 'alpha', name: 'Alpha', version: '1.0.0', on: true, ready: true, own: true,
+        author: 'A', description: 'Sorts example files.', reason: '' },
+      { id: 'beta', name: 'Beta', version: '2.0.0', on: true, ready: true, own: true,
+        author: 'B', description: 'ignored', reason: 'Broken check' }
+    ];
+    const h = boot({ tools: tools });
+    await settle(30);
+    const first = {
+      desc: h.doc.getElementById('selectedToolDesc').textContent,
+      author: h.doc.getElementById('infoAuthor').textContent
+    };
+    sidebarTool(h, 'beta').click();
+    await settle(30);
+    const second = h.doc.getElementById('selectedToolDesc').textContent;
+    return { first: first, second: second };
+  },
+
   async catalogue_installed_rows_keep_an_update_action() {
     const entries = [
       { id: 'alpha', name: 'Alpha', version: '2.0.0', repo: 'o/alpha', installed: true, update: true },
