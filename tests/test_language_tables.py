@@ -108,3 +108,52 @@ def test_a_tool_without_tables_adds_nothing(tmp_path):
     from scrinium import i18n
 
     assert i18n.add_tool(str(tmp_path), "empty") == 0
+
+
+def _package_codes() -> set[str]:
+    """Every message code package.check(), catalog and tool_add() can return."""
+    import ast
+
+    def codes_in(name: str) -> set[str]:
+        tree = ast.parse(open(os.path.join(HERE, "..", name), encoding="utf-8").read())
+        found: set[str] = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Return) and isinstance(node.value, ast.Constant) \
+                    and isinstance(node.value.value, str) \
+                    and node.value.value not in ("", "ok"):
+                found.add(node.value.value)
+            if isinstance(node, ast.Return) and isinstance(node.value, ast.Tuple) \
+                    and len(node.value.elts) in (2, 3) \
+                    and isinstance(node.value.elts[0], ast.Constant) \
+                    and node.value.elts[0].value is False:
+                value = node.value.elts[1]
+                if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                    found.add(value.value)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                    and node.func.id == "Error" and node.args \
+                    and isinstance(node.args[0], ast.Constant) \
+                    and isinstance(node.args[0].value, str):
+                found.add(node.args[0].value)
+        return found
+
+    codes: set[str] = set()
+    for name in ("scrinium/package.py", "scrinium/catalog.py",
+                 "scrinium/settings.py", "scrinium/commands/catalog_cmd.py"):
+        codes |= codes_in(name)
+    codes |= {"already_installed", "id_mismatch", "unknown_tool"}
+    return {code for code in codes if code != "ok"}
+
+
+def test_every_package_error_code_has_a_text(tables):
+    """A code without error.package.<code> shows up as a raw key."""
+    codes = _package_codes()
+    for expected in ("net", "format", "missing_asset", "missing_file",
+                     "not_a_package", "package_too_large", "no_tool",
+                     "missing_folder"):
+        assert expected in codes, f"source scan missed {expected}"
+    for code in sorted(codes):
+        key = "error.package." + code
+        assert key in tables["en"], f"en.py misses {key}"
+        assert key in tables["de"], f"de.py misses {key}"
+        assert tables["en"][key].strip()
+        assert tables["de"][key].strip()

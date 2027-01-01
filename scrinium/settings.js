@@ -303,12 +303,8 @@
     });
   }
 
-  var PKG_CODES = {
-    'no_tool': 'no_init'
-  };
-
   function pkgMessage(code) {
-    var key = 'error.package.' + (PKG_CODES[code] || code);
+    var key = 'error.package.' + code;
     return txt(key);
   }
 
