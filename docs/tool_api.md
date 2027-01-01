@@ -3,8 +3,13 @@
 Scrinium is a host. A tool is a `.tool` package - a zip with `tool.json` and
 an `__init__.py` - installed into the config directory. The host loads the
 module, asks it `check()`, calls `start()` and shows what comes back.
-Nothing else is required, and nothing else is allowed: no imports from
-the host beyond `scrinium.texts`.
+
+Nothing beyond `start()` is required. The host package is importable from a
+tool, and two helpers are meant for it: `scrinium.texts` (and the `scrinium.i18n`
+module behind it) for display strings, and `scrinium.package` for packing a
+folder. The rest of `scrinium` is host internals: a tool may import it, but no
+guarantee is made that those modules keep their names or functions. Only the
+hooks listed on this page and the two helpers are documented contracts.
 
 ## Where a tool lives
 
@@ -40,9 +45,15 @@ package only seeds a fresh install and never replaces local data.
 ```python
 NAME = "My Tool"           # optional, shown in the window
 BETA = False               # optional, marks the tool as beta
+SETTINGS = {               # optional, declared settings
+    "limit": (int, 3, "how many at most"),
+}
+COMMANDS = {               # optional, own commands for `scrinium tool`
+    "clean": (clean, "drop the cache"),
+}
 
 def check() -> tuple[bool, str]: ...
-def start(progress=None, cancelled=None) -> dict: ...  # both optional
+def start() -> dict: ...
 def preview() -> dict: ...        # optional
 def ui() -> dict | list: ...      # optional, native tool window
 def ui_event(key: str, values: dict) -> dict: ...  # optional, ui events
@@ -93,6 +104,55 @@ Rules the host enforces:
 When the user presses an action button the host calls
 `run_action(key)` with the key from that pair and replaces the result
 with whatever comes back. The same dict rules apply.
+
+## SETTINGS
+
+Optional. A dict of settings the tool declares, so the host can show them and
+cast values without running any code:
+
+```python
+SETTINGS = {
+    "folder": (str, "~/Downloads", "folder to look at"),
+    "limit": (int, 100, "how many files per run"),
+    "dry": (bool, False, "only preview"),
+}
+```
+
+Each value is a `(type, default, help)` tuple; `str`, `int`, `float` and `bool`
+are supported. A bare value is read as `(str, value, "")`.
+
+The host stores the values in `<config dir>/tools/<id>.json`, written
+atomically, one file per tool. `scrinium tool <id>` prints the declared
+settings with their values and types, `scrinium tool <id> limit=500` writes
+one value without running anything, and `scrinium run <id>` passes the saved
+values as keyword arguments to `start()` when that function takes them. The
+window does the same, so a saved setting applies in both places. A setting
+the tool did not declare is refused instead of being ignored, and a value in
+the file that does not fit the declared type falls back to the default.
+
+## COMMANDS
+
+Optional. A dict of commands the tool offers on its own, for
+`scrinium tool <id> <command>`:
+
+```python
+COMMANDS = {
+    "clean": (clean, "drop the cache"),
+}
+```
+
+Each value is a `(function, help)` tuple; a bare callable is accepted too and
+gets an empty help text. `scrinium tool <id>` lists them without calling
+them; an unknown command is refused with the list of commands the tool does
+have. The call itself goes through the same runner as `start()`, which looks
+the command up by name on the module: the command must therefore be a
+module-level function of that name (or bound to it), not an anonymous
+function inside the dict. Words after the command name are passed as
+positional arguments, `key=value` pairs are cast to the declared `SETTINGS`
+types and passed as keyword arguments, and a keyword the function's signature
+does not accept is refused. The function's result follows the same dict rules
+as `start()`. `scrinium run <id> action=<key>` does not call a declared
+command; it calls `run_action(key)`.
 
 ## Progress and cancellation
 
