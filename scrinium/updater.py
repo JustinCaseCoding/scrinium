@@ -6,6 +6,8 @@ from . import i18n
 import json
 import os
 import re
+import subprocess
+import sys
 import urllib.error
 import urllib.request
 
@@ -29,8 +31,6 @@ def source_root() -> str:
 
 
 def pull_source(root: str) -> tuple[bool, str]:
-    import subprocess
-
     try:
         proc = subprocess.run(["git", "-C", root, "pull", "--ff-only"],
                               capture_output=True, text=True, timeout=120)
@@ -114,6 +114,17 @@ def pick_asset(release: dict) -> dict | None:
     return sorted(exes, key=lambda a: (rank(a), a.get("name", "")))[0]
 
 
+def pick_wheel(release: dict) -> dict | None:
+    assets = release.get("assets") or []
+    wheels = [a for a in assets if (a.get("name") or "").lower().endswith(".whl")]
+    if not wheels:
+        return None
+    return sorted(wheels, key=lambda a: (
+        0 if (a.get("name") or "").lower().startswith("scrinium-") else 1,
+        a.get("name", ""),
+    ))[0]
+
+
 def check_for_update(cfg_dir: str, current: str | None = None,
                     force: bool = False, lang: str = "en") -> dict:
     from . import VERSION
@@ -132,6 +143,7 @@ def check_for_update(cfg_dir: str, current: str | None = None,
                 "url": cache.get("url", ""),
                 "notes": cache.get("notes", ""),
                 "size_h": cache.get("size_h", ""),
+                "wheel_url": cache.get("wheel_url", ""),
                 "checked_at": checked,
                 "cached": True,
             }
@@ -147,6 +159,7 @@ def check_for_update(cfg_dir: str, current: str | None = None,
             "url": cache.get("url", ""),
             "notes": cache.get("notes", ""),
             "size_h": cache.get("size_h", ""),
+            "wheel_url": cache.get("wheel_url", ""),
             "checked_at": checked,
             "error": str(exc),
             "cached": bool(cache.get("version")),
@@ -154,6 +167,7 @@ def check_for_update(cfg_dir: str, current: str | None = None,
 
     tag = release.get("tag_name") or release.get("name") or ""
     asset = pick_asset(release)
+    wheel = pick_wheel(release)
     info = {
         "available": is_newer(tag, current) if tag else False,
         "current": current,
@@ -162,6 +176,7 @@ def check_for_update(cfg_dir: str, current: str | None = None,
         "notes": (release.get("body") or "")[:4000],
         "size_h": human_size(int(asset.get("size") or 0)) if asset else "",
         "asset_url": asset.get("browser_download_url", "") if asset else "",
+        "wheel_url": wheel.get("browser_download_url", "") if wheel else "",
         "published": release.get("published_at", ""),
         "checked_at": now(),
     }
@@ -171,6 +186,7 @@ def check_for_update(cfg_dir: str, current: str | None = None,
         "url": info["url"],
         "notes": info["notes"],
         "size_h": info["size_h"],
+        "wheel_url": info["wheel_url"],
     })
     return info
 
@@ -213,6 +229,30 @@ def download_asset(url: str, dest_dir: str, timeout: int = 60,
         except OSError:
             pass
         return None
+
+
+def apply_wheel_update(info: dict, install_dir: str, python: str | None = None) -> dict:
+    url = info.get("wheel_url") or ""
+    if not url:
+        return {"ok": False, "path": "", "error": "no wheel url"}
+    payload = download_asset(url, os.path.join(install_dir, "_update"))
+    if not payload:
+        return {"ok": False, "path": "", "error": "download failed"}
+    python = python or sys.executable
+    cmd = [python, "-m", "pip", "install", "--disable-pip-version-check",
+           "--quiet", "--force-reinstall", "--no-deps", payload]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {"ok": False, "path": payload, "error": str(exc)}
+    ok = proc.returncode == 0
+    text = (proc.stderr or proc.stdout or "").strip().splitlines()
+    error = "" if ok else (text[-1] if text else f"pip exited {proc.returncode}")
+    try:
+        os.unlink(payload)
+    except OSError:
+        pass
+    return {"ok": ok, "path": payload, "error": error}
 
 
 def apply_update(info: dict, install_dir: str, launch: bool = True) -> dict:
