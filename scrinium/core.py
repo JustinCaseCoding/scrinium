@@ -254,8 +254,22 @@ def find_tools(folder: str | None = None, load_disabled: bool = False) -> list[T
     for tool in found:
         by_id[tool.id] = tool
     found = list(by_id.values())
+    if not explicit:
+        gone = _removed()
+        if gone:
+            found = [t for t in found if t.id not in gone]
     found.sort(key=lambda t: t.name.lower())
     return found
+
+
+def _removed() -> set:
+    """Ids the user uninstalled; a kept folder of that name stays hidden."""
+    try:
+        from .settings import removed_tools
+
+        return removed_tools()
+    except Exception:
+        return set()
 
 
 def _enabled_map() -> dict:

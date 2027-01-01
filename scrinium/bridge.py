@@ -11,7 +11,8 @@ from contextlib import contextmanager
 
 from . import core, i18n, texts
 from . import tool_ui as ui_contract
-from .settings import Settings, config_dir, tools_dir
+from .settings import (Settings, apply_delete, config_dir, tools_dir,
+                       uninstall_tool)
 
 STATE = {'tools': [], 'settings': {}, 'running': None, 'result': None}
 _WINDOW = None
@@ -351,44 +352,38 @@ def settings_tool_add(path: str) -> dict:
 
 
 def settings_tool_remove(path: str) -> dict:
-    cfg = Settings.load()
     target = os.path.abspath(path)
-    removed = cfg.tool_remove(target)
-    cfg.save()
-    deleted = False
-    if os.path.dirname(target) == os.path.abspath(tools_dir()) and \
-            os.path.isdir(target):
-        shutil.rmtree(target, ignore_errors=True)
-        deleted = not os.path.isdir(target)
+    install_root = os.path.abspath(tools_dir())
+    inside = os.path.dirname(target) == install_root
+    plan = uninstall_tool(target, "", purge=inside)
+    deleted = apply_delete(plan, inside)
     core.reload_tools()
     refresh()
-    return {'ok': removed or deleted, 'own_tools': cfg.own_tools,
-            'tools': _read_state()['tools']}
+    state = _read_state()
+    return {'ok': bool(plan.get('listed') or deleted),
+            'deleted': deleted, 'own_tools': plan.get('own_tools', []),
+            'tools': state['tools']}
 
 
 def remove_tool(wid: str) -> dict:
-    cfg = Settings.load()
     target = None
     for w in core.find_tools():
         if w.id == wid:
             target = os.path.abspath(w.folder)
             break
     if target is None:
-        return {'ok': False, 'tools': _read_state()['tools']}
-
-    removed = cfg.tool_remove(target)
-    cfg.tools_enabled.pop(wid, None)
-    cfg.save()
+        return {'ok': False, 'deleted': False, 'tools': _read_state()['tools']}
 
     install_root = os.path.abspath(tools_dir())
-    deleted = False
-    if os.path.dirname(target) == install_root and os.path.isdir(target):
-        shutil.rmtree(target, ignore_errors=True)
-        deleted = not os.path.isdir(target)
+    inside = os.path.dirname(target) == install_root
+    plan = uninstall_tool(target, wid, purge=inside)
+    deleted = apply_delete(plan, inside)
 
     core.reload_tools()
     refresh()
-    return {'ok': removed or deleted, 'tools': _read_state()['tools']}
+    state = _read_state()
+    return {'ok': bool(plan.get('listed') or deleted), 'deleted': deleted,
+            'tools': state['tools']}
 
 
 def refresh() -> None:

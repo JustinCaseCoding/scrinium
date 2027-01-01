@@ -171,27 +171,17 @@ def catalog_main(argv: list[str]) -> int:
         folder = (str(entry.get("path") or "") if entry
                   else _orphan_folder(target, rows))
         tool_id = tool_id or os.path.basename(folder)
+        if not (entry or folder):
+            err_out(t("console.not_installed", id=target))
+            return 2
 
-        changed = False
-        if tool_id and tool_id in cfg.tools_enabled:
-            cfg.tools_enabled.pop(tool_id)
-            changed = True
-        if entry:
-            cfg.tool_remove(folder)
-            changed = True
-        if changed:
-            cfg.save()
-
-        if entry or folder:
-            if args.purge and folder and os.path.isdir(folder):
-                shutil.rmtree(folder, ignore_errors=True)
-                out(t("console.uninstalled_deleted", id=tool_id))
-            else:
-                out(t("console.uninstalled_kept", id=tool_id))
-            return 0
-
-        err_out(t("console.not_installed", id=target))
-        return 2
+        plan = settings_mod.uninstall_tool(folder, tool_id, args.purge)
+        deleted = settings_mod.apply_delete(plan, args.purge)
+        if deleted:
+            out(t("console.uninstalled_deleted", id=tool_id))
+        else:
+            out(t("console.uninstalled_kept", id=tool_id))
+        return 0
 
     return 2
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import shutil
 import tempfile
 from dataclasses import asdict, dataclass, field
 
@@ -110,6 +111,7 @@ class Settings:
         name = os.path.basename(path.rstrip("\\/")).lstrip("_")
         self.own_tools.append({"path": path, "name": name,
                                       "source": "user"})
+        remove_entry(name)
         return "ok"
 
     def tool_remove(self, path: str) -> bool:
@@ -183,3 +185,113 @@ class Settings:
         if cfg.gui not in GUI_MODES:
             cfg.gui = "modern"
         return cfg
+
+
+def removed_tools() -> set:
+    """Tool ids uninstalled on purpose, so a kept folder stays hidden."""
+    try:
+        with open(config_path(), "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return set()
+    rows = data.get("tools_removed") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        return set()
+    return {str(row) for row in rows if isinstance(row, str) and row}
+
+
+def _removed_now(ident: str) -> None:
+    """Record that the folder may stay on disk but is no longer a tool."""
+    if not ident:
+        return
+    if ident in removed_tools():
+        return
+    try:
+        with open(config_path(), "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+    rows = data.get("tools_removed")
+    rows = [str(row) for row in rows if isinstance(row, str)] \
+        if isinstance(rows, list) else []
+    if ident not in rows:
+        rows.append(ident)
+    data["tools_removed"] = rows
+    try:
+        from . import util
+
+        util.atomic_write_json(config_path(), data)
+    except OSError:
+        pass
+
+
+def uninstall_tool(path: str, tool_id: str, purge: bool) -> dict:
+    """Take a tool out of the settings; :func:`apply_delete` removes files.
+
+    Both the console and the window go through here, so they agree on
+    what stays on disk and what the window sees afterwards.
+    """
+    cfg = Settings.load()
+    target = os.path.abspath(str(path or "").strip()) if path else ""
+    listed = cfg.tool_remove(target) if target else False
+    enabled = False
+    folder_name = os.path.basename(target).lstrip("_") if target else ""
+    for name in (tool_id, folder_name):
+        if name and name in cfg.tools_enabled:
+            cfg.tools_enabled.pop(name, None)
+            enabled = True
+    cfg.save()
+    ident = tool_id or folder_name
+    if target and os.path.isdir(target):
+        _removed_now(ident)
+    return {
+        "id": ident,
+        "path": target,
+        "listed": listed,
+        "enabled": enabled,
+        "own_tools": cfg.own_tools,
+    }
+
+
+def apply_delete(plan: dict, purge: bool) -> bool:
+    """Delete the folder of an installed tool, and only inside tools_dir."""
+    if not purge:
+        return False
+    folder = str(plan.get("path") or "")
+    if not folder or not os.path.isdir(folder):
+        return False
+    from . import util
+
+    if not util.is_inside(folder, tools_dir()):
+        return False
+    if util.same_path(folder, tools_dir()):
+        return False
+    shutil.rmtree(folder, ignore_errors=True)
+    return not os.path.isdir(folder)
+
+
+def remove_entry(ident: str) -> None:
+    """The tool is gone for good: stop hiding a folder of that name."""
+    if not ident or ident not in removed_tools():
+        return
+    try:
+        with open(config_path(), "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if not isinstance(data, dict):
+            return
+    except (OSError, ValueError):
+        return
+    rows = data.get("tools_removed")
+    if not isinstance(rows, list):
+        return
+    rows = [row for row in rows if row != ident]
+    data["tools_removed"] = rows
+    try:
+        from . import util
+
+        util.atomic_write_json(config_path(), data)
+    except OSError:
+        pass
+

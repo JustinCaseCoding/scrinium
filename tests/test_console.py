@@ -372,7 +372,91 @@ def test_uninstall_takes_the_repo_name(capsys, sandbox, monkeypatch):
     assert call(capsys, ["catalog", "install", "scr_demo"])[0] == 0
     code, text = call(capsys, ["catalog", "uninstall", "SCR_demo"])
     assert code == 0, text
-    assert "uninstalled scr_demo" in text
+    assert "uninstalled scr_demo, files kept" in text
+    folder = sandbox["cfg"] / "scrinium" / "tools" / "scr_demo"
+    assert folder.is_dir(), "a plain uninstall keeps the files"
+
+
+def test_uninstall_shares_one_path_with_the_window(capsys, sandbox,
+                                                   monkeypatch):
+    from scrinium import bridge
+
+    _fake_catalog(monkeypatch)
+    _keep_package(sandbox)
+    assert call(capsys, ["catalog", "install", "scr_demo"])[0] == 0
+    folder = sandbox["cfg"] / "scrinium" / "tools" / "scr_demo"
+    state = bridge.state()
+    assert [t["id"] for t in state["tools"]] == ["scr_demo"]
+
+    code, text = call(capsys, ["catalog", "uninstall", "scr_demo"])
+    assert code == 0, text
+    assert "files kept" in text
+    assert folder.is_dir()
+    state = bridge.state()
+    assert state["tools"] == [], "the window must not show a removed tool"
+    assert settings_mod.Settings.load().own_tools == []
+
+
+def test_uninstall_keeps_a_folder_outside_the_tools_dir(capsys, sandbox,
+                                                        tmp_path):
+    from scrinium import bridge
+
+    outside = tmp_path / "somewhere" / "scr_outside"
+    outside.mkdir(parents=True)
+    (outside / "tool.json").write_text(
+        json.dumps({"id": "scr_outside", "name": "Outside",
+                    "version": "1.0.0"}), encoding="utf-8")
+    (outside / "__init__.py").write_text(
+        "NAME = 'Outside'\n\n\ndef start():\n    return {'text': 'ok'}\n",
+        encoding="utf-8")
+    cfg = settings_mod.Settings.load()
+    assert cfg.tool_add(str(outside)) == "ok"
+    cfg.save()
+
+    plan = settings_mod.uninstall_tool(str(outside), "scr_outside", True)
+    assert plan["listed"] is True
+    assert settings_mod.apply_delete(plan, True) is False
+    assert outside.is_dir(), "a folder the user picked is never deleted"
+    assert settings_mod.Settings.load().own_tools == []
+
+
+def test_window_uninstall_purges_and_reports_what_stayed(capsys, sandbox,
+                                                         monkeypatch):
+    from scrinium import bridge
+
+    _fake_catalog(monkeypatch)
+    _keep_package(sandbox)
+    assert call(capsys, ["catalog", "install", "scr_demo"])[0] == 0
+    folder = sandbox["cfg"] / "scrinium" / "tools" / "scr_demo"
+    result = bridge.remove_tool("scr_demo")
+    assert result["ok"] is True
+    assert result["deleted"] is True
+    assert result["tools"] == []
+    assert not folder.exists()
+    assert settings_mod.Settings.load().own_tools == []
+
+
+def test_settings_remove_reports_kept_files(capsys, sandbox, tmp_path):
+    from scrinium import bridge
+
+    outside = tmp_path / "elsewhere" / "scr_keep"
+    outside.mkdir(parents=True)
+    (outside / "tool.json").write_text(
+        json.dumps({"id": "scr_keep", "name": "Keep", "version": "1.0.0"}),
+        encoding="utf-8")
+    (outside / "__init__.py").write_text(
+        "NAME = 'Keep'\n\n\ndef start():\n    return {'text': 'ok'}\n",
+        encoding="utf-8")
+    cfg = settings_mod.Settings.load()
+    assert cfg.tool_add(str(outside)) == "ok"
+    cfg.save()
+
+    result = bridge.settings_tool_remove(str(outside))
+    assert result["ok"] is True
+    assert result["deleted"] is False
+    assert outside.is_dir()
+    assert result["own_tools"] == []
+
 
 
 def test_uninstall_purge_deletes_a_folder_left_behind(capsys, sandbox,
@@ -392,6 +476,34 @@ def test_uninstall_purge_deletes_a_folder_left_behind(capsys, sandbox,
     saved = json.loads((sandbox["cfg"] / "scrinium" / "config.json")
                        .read_text(encoding="utf-8"))
     assert "scr_demo" not in saved.get("tools_enabled", {})
+
+
+def test_a_kept_uninstall_stays_hidden_and_can_be_installed_again(
+        capsys, sandbox, monkeypatch):
+    from scrinium import bridge, core
+
+    _fake_catalog(monkeypatch)
+    _keep_package(sandbox)
+    assert call(capsys, ["catalog", "install", "scr_demo"])[0] == 0
+    assert call(capsys, ["catalog", "uninstall", "scr_demo"])[0] == 0
+    folder = sandbox["cfg"] / "scrinium" / "tools" / "scr_demo"
+    assert folder.is_dir()
+
+    assert core.find_tools() == []
+    assert bridge.state()["tools"] == []
+    code, text = call(capsys, ["catalog", "list"])
+    assert code == 0, text
+    assert "installed" not in text
+    saved = json.loads((sandbox["cfg"] / "scrinium" / "config.json")
+                       .read_text(encoding="utf-8"))
+    assert "scr_demo" in saved.get("tools_removed", [])
+
+    assert call(capsys, ["catalog", "install", "scr_demo", "--confirm"])[0] == 0
+    saved = json.loads((sandbox["cfg"] / "scrinium" / "config.json")
+                       .read_text(encoding="utf-8"))
+    assert "scr_demo" not in saved.get("tools_removed", [])
+    assert [t["id"] for t in bridge.state()["tools"]] == ["scr_demo"]
+    assert call(capsys, ["run", "scr_demo"])[0] == 0
 
 
 def test_uninstall_drops_the_enabled_flag(capsys, sandbox, monkeypatch):
