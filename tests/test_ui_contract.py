@@ -585,6 +585,17 @@ def test_the_picker_style_sheet_is_linked_before_the_picker():
         assert html.index('picker.css') < html.index('src="picker.js"')
 
 
+def test_the_picker_offers_the_windows_drives_and_up_jumps_to_them():
+    """C:\\ has no parent, so the picker lists the drives and Up falls back to them."""
+    js = read("scrinium", "picker.js")
+    assert "STATE.drives = (data && data.drives) || [];" in js
+    assert "if (STATE.drives.length) loadDriveList();" in js
+    assert "'picker-drive'" in js
+    assert "STATE.up.disabled = !STATE.parent && !STATE.drives.length;" in js
+    css = read("scrinium", "picker.css")
+    assert ".picker-drive" in css
+
+
 # --------------------------------------------------------------------------
 # 6. accessibility: tool selection, menus, focus rings, live logs
 # --------------------------------------------------------------------------

@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import json
+import os
+import shutil
+import subprocess
 import types
 
 import pytest
@@ -64,3 +68,45 @@ def test_browse_keeps_the_drives_when_the_folder_is_unreadable(monkeypatch, tmp_
     monkeypatch.setattr(bridge.os, "name", "nt")
     result = bridge.browse(str(tmp_path / "missing"))
     assert result["drives"] == ["A:\\", "C:\\"]
+
+
+NODE = shutil.which("node") or shutil.which("nodejs")
+DRIVE_HARNESS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "picker_drives_harness.js")
+
+
+@pytest.fixture(scope="module")
+def drive_picker():
+    if not NODE:
+        pytest.skip("node is not installed")
+    proc = subprocess.run([NODE, DRIVE_HARNESS], capture_output=True, text=True,
+                          timeout=30)
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)
+
+
+def test_the_drive_rows_sit_at_the_top_and_open_the_root(drive_picker):
+    flow = drive_picker["drive"]
+    assert flow["firstRows"] == "C:\\,D:\\"
+    assert flow["driveRows"] == 2
+    assert flow["upEnabledOnHome"] is True
+    assert flow["afterDriveClick"] == "browse:,browse:D:\\"
+    assert flow["dPath"] == "D:\\"
+    assert flow["dFileNames"] == "C:\\,D:\\,from-d.tool"
+    assert flow["fileSelected"] == "true"
+    assert flow["installEnabled"] is True
+
+
+def test_up_on_a_drive_root_lists_the_drives_again(drive_picker):
+    """C:\\ has no parent, so Up falls back to the synthetic drive list."""
+    flow = drive_picker["rootUp"]
+    assert flow["atDriveRoot"] == "browse:"
+    assert flow["upAtDriveRootEnabled"] is True
+    assert flow["emptyRows"] == "C:\\,D:\\"
+    assert flow["upClickBrowse"] == ""
+    assert flow["listAfterUp"] == "C:\\,D:\\"
+    assert flow["driveRowCountAfterUp"] == 2
+    assert flow["upDisabledOnDriveList"] is True
+    assert flow["pathAfterUp"] == ""
+    assert flow["noteAfterUp"] == "DR"
+    assert flow["installDisabledOnDriveList"] is True

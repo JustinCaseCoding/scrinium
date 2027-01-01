@@ -285,6 +285,7 @@ TEXTS = {
     "picker.hint": "Pick a .tool file. It is copied into your own config folder.",
     "picker.up": "Up",
     "picker.home": "Home",
+    "picker.drives": "Drives",
     "picker.empty": "No .tool packages in this folder.",
     "picker.cancel": "Cancel",
     "picker.install": "Install",

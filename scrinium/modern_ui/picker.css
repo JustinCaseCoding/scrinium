@@ -110,6 +110,10 @@ dialog.picker-overlay[open] {
 .picker-row:hover { background: var(--md-surface-container-highest); }
 .picker-row.on { background: var(--md-primary-container); color: var(--md-on-primary-container); }
 
+/* drive roots above the folder entries, separated by a rule */
+.picker-drive { margin-bottom: 0; border-bottom: 1px solid var(--md-outline-variant); border-radius: 0; }
+.picker-drive + .picker-row:not(.picker-drive) { margin-top: 3px; }
+
 .picker-glyph {
   flex-shrink: 0;
   width: 20px;

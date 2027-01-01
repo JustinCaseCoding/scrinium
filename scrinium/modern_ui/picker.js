@@ -7,7 +7,7 @@
                 api: null, txt: null, pkgText: null, noteReporter: null,
                 onDone: null, opener: null, confirm: null, fields: null,
                 warning: null, title: null, goBtn: null, cancelBtn: null,
-                pending: null };
+                pending: null, drives: [] };
 
   var TITLE_ID = 'pickerTitle';
   var ICONS = {
@@ -223,7 +223,10 @@
 
     var bar = el('div', 'picker-bar');
     var up = button('pickerUpBtn', 'picker-btn', STATE.txt('picker.up'));
-    up.onclick = function () { if (STATE.parent) load(STATE.parent); };
+    up.onclick = function () {
+      if (STATE.parent) return load(STATE.parent);
+      if (STATE.drives.length) loadDriveList();
+    };
     bar.appendChild(up);
     var home = button('pickerHomeBtn', 'picker-btn', STATE.txt('picker.home'));
     home.onclick = function () { load(''); };
@@ -301,19 +304,38 @@
     STATE.install.disabled = !yes;
   }
 
+  function folderRow(label, className, onClick) {
+    var row = el('button', 'picker-row' + (className ? ' ' + className : ''));
+    row.type = 'button';
+    row.appendChild(glyph('folder'));
+    row.appendChild(el('span', 'picker-name', label));
+    row.onclick = onClick;
+    return row;
+  }
+
+  function driveItems() {
+    STATE.drives.forEach(function (drive) {
+      STATE.list.appendChild(folderRow(drive, 'picker-drive',
+                                       function () { load(drive); }));
+    });
+  }
+
   function render(data) {
     STATE.list.innerHTML = '';
     STATE.file = '';
     STATE.folder = (data && data.path) || '';
     STATE.parent = (data && data.parent) || '';
+    STATE.drives = (data && data.drives) || [];
     STATE.pathLine.textContent = STATE.folder;
-    STATE.up.disabled = !STATE.parent;
+    STATE.up.disabled = !STATE.parent && !STATE.drives.length;
     allow(false);
     if (!data || !data.ok) {
       say((STATE.pkgText && STATE.pkgText(data && data.message)) ||
           (data && data.message) || '', true);
+      if (STATE.drives.length) driveItems();
       return;
     }
+    driveItems();
     if (!data.entries.length) {
       say(STATE.txt('picker.empty'), false);
       return;
@@ -351,6 +373,18 @@
     });
   }
 
+  function loadDriveList() {
+    STATE.folder = '';
+    STATE.file = '';
+    STATE.parent = '';
+    STATE.pathLine.textContent = '';
+    STATE.list.innerHTML = '';
+    allow(false);
+    STATE.up.disabled = true;
+    driveItems();
+    say(STATE.txt('picker.drives'), false);
+  }
+
   function go() {
     if (!STATE.file) return say(STATE.txt('picker.pick_first'), true);
     allow(false);
@@ -376,12 +410,13 @@
     STATE.noteReporter = opts.note || null;
     STATE.onDone = opts.done || null;
     STATE.opener = document.activeElement;
+    STATE.drives = [];
     show();
     if (STATE.root && STATE.root.querySelector) {
       var t = STATE.root.querySelector('.picker-title');
       if (t) t.id = TITLE_ID;
     }
-    render({ ok: true, path: '', parent: '', entries: [] });
+    render({ ok: true, path: '', parent: '', entries: [], drives: [] });
     say(STATE.txt('picker.open_hint'), false);
     load('');
   }

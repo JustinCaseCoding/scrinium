@@ -125,6 +125,11 @@ html.dark .picker-row:hover { background: #2B2930; }
 .picker-row.on { background: #E4DEEA; box-shadow: inset 0 0 0 1px #44608A; }
 html.dark .picker-row.on { background: #36343B; box-shadow: inset 0 0 0 1px #A8C7FA; }
 
+/* drive roots above the folder entries, separated by a rule */
+.picker-drive { border-bottom: 1px solid #B4B0BA; border-radius: 0; }
+html.dark .picker-drive { border-bottom-color: #49454F; }
+.picker-drive:last-of-type { margin-bottom: 6px; }
+
 .picker-glyph {
   flex-shrink: 0;
   width: 20px;

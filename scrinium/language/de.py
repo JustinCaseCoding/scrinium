@@ -288,6 +288,7 @@ TEXTS = {
     "picker.hint": "Wähle eine .tool-Datei. Sie wird in deinen eigenen Konfigurationsordner kopiert.",
     "picker.up": "Nach oben",
     "picker.home": "Benutzerordner",
+    "picker.drives": "Laufwerke",
     "picker.empty": "In diesem Ordner liegen keine .tool-Pakete.",
     "picker.cancel": "Abbrechen",
     "picker.install": "Installieren",
