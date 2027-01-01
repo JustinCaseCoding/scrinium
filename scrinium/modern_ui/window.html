@@ -767,8 +767,12 @@ button.accent-dot:active { transform: scale(.95); }
       pill.setAttribute('aria-haspopup', 'menu');
       pill.setAttribute('aria-expanded', 'false');
       pill.setAttribute('aria-label', (t.name || t.id) + ': ' + status);
-      pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline') + '"></span><span></span>';
-      pill.lastChild.textContent = status;
+      var dot = document.createElement('span');
+      dot.className = 'w-1.5 h-1.5 rounded-full ' + (t.on ? 'bg-light-success dark:bg-dark-success' : 'bg-light-outline dark:bg-dark-outline');
+      var statusLabel = document.createElement('span');
+      statusLabel.textContent = status;
+      pill.appendChild(dot);
+      pill.appendChild(statusLabel);
       pill.onclick = function (e) {
         e.stopPropagation();
         if (!API) return;
@@ -912,7 +916,10 @@ button.accent-dot:active { transform: scale(.95); }
       (STATE.result.actions || []).forEach(function (a) {
         var btn = document.createElement('button');
         btn.className = 'mt-2 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface cursor-pointer inline-flex items-center gap-1';
-        btn.innerHTML = iconSvg('undo', '') + '<span>' + (a[0] || txt('undo')) + '</span>';
+        btn.innerHTML = iconSvg('undo', '');
+        var btnLabel = document.createElement('span');
+        btnLabel.textContent = a[0] || txt('undo');
+        btn.appendChild(btnLabel);
         btn.onclick = function () {
           if (!API || !API.action) return;
           API.action(SELECTED, a[1]).then(function (r) {
