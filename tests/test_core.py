@@ -5,10 +5,13 @@ loads a tool it did not know when it was written. If that works, every
 future tool can simply arrive as a folder.
 """
 from __future__ import annotations
+import json
 import os
 import sys
+import time
+import types
 import pytest
-from scrinium import core
+from scrinium import bridge, core, settings
 
 def test_base_dir_is_program_dir():
     base = core.base_dir()
@@ -150,3 +153,321 @@ def test_result_always_complete(tmp_path):
     _tool(str(tmp_path / '_full'), GOOD_TOOL)
     r = core.find_tools(str(tmp_path))[0].start()
     assert set(r) == {'text', 'actions', 'data', 'error'}
+
+
+@pytest.fixture()
+def config_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    core._CACHE.clear()
+    yield tmp_path / "cfg"
+    core._CACHE.clear()
+
+
+def install_tool(root, ident, source, manifest=None, extra=None):
+    folder = os.path.join(str(root), ident)
+    os.makedirs(folder, exist_ok=True)
+    if manifest is not None:
+        with open(os.path.join(folder, "tool.json"), "w", encoding="utf-8") as fh:
+            json.dump(manifest, fh)
+    for rel, content in (extra or {}).items():
+        path = os.path.join(folder, *rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(content)
+    with open(os.path.join(folder, "__init__.py"), "w", encoding="utf-8") as fh:
+        fh.write(source)
+    return folder
+
+
+def tools_root(home):
+    root = os.path.join(str(home), "scrinium", "tools")
+    os.makedirs(root, exist_ok=True)
+    return root
+
+
+RELATIVE_TOOL = (
+    "from .logic.rules import value\n"
+    "NAME = 'Relative'\n"
+    "RUNS = []\n"
+    "\n"
+    "def start():\n"
+    "    RUNS.append('start')\n"
+    "    return {'text': f'value={value()} runs={len(RUNS)}'}\n"
+    "\n"
+    "def preview():\n"
+    "    return {'files': [{'name': 'a', 'size': 3}]}\n"
+    "\n"
+    "def run_action(key):\n"
+    "    RUNS.append(key)\n"
+    "    return {'text': f'{key} runs={len(RUNS)}'}\n"
+)
+
+
+def test_relative_imports_work_without_touching_sys_path(tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "relative", RELATIVE_TOOL,
+                 extra={"logic/__init__.py": "",
+                        "logic/rules.py": "def value():\n    return 42\n"})
+    before = list(sys.path)
+
+    tools = core.find_tools()
+
+    assert [t.id for t in tools] == ["relative"]
+    assert tools[0].error == ""
+    assert tools[0].start()["text"] == "value=42 runs=1"
+    assert sys.path == before
+    assert not any(os.path.basename(str(entry)) == "relative"
+                   for entry in sys.path)
+
+
+def test_tool_has_no_path_property():
+    assert not hasattr(core.Tool, "path")
+
+
+def test_two_tools_may_share_a_helper_folder_name(tmp_path, config_home):
+    root = tools_root(config_home)
+    for ident in ("alpha", "beta"):
+        install_tool(root, ident, RELATIVE_TOOL,
+                     extra={"logic/__init__.py": "",
+                            "logic/rules.py":
+                                f"def value():\n    return '{ident}'\n"})
+    tools = {t.id: t for t in core.find_tools()}
+    assert tools["alpha"].start()["text"] == "value=alpha runs=1"
+    assert tools["beta"].start()["text"] == "value=beta runs=1"
+
+
+def test_module_is_loaded_once_and_keeps_its_state(tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "relative", RELATIVE_TOOL,
+                 extra={"logic/__init__.py": "",
+                        "logic/rules.py": "def value():\n    return 42\n"})
+    before = list(sys.path)
+
+    first = core.find_tools()[0]
+    assert first.start()["text"] == "value=42 runs=1"
+
+    second = core.find_tools()[0]
+    assert second.module is first.module
+    assert second.start()["text"] == "value=42 runs=2"
+
+    bridge.preview("relative")
+    bridge.action("relative", "undo")
+    assert core.find_tools()[0].start()["text"] == "value=42 runs=4"
+    assert sys.path == before
+
+
+def test_edit_to_the_folder_reloads_the_module(tmp_path, config_home):
+    root = tools_root(config_home)
+    folder = install_tool(root, "relative", RELATIVE_TOOL,
+                          extra={"logic/__init__.py": "",
+                                 "logic/rules.py": "def value():\n    return 42\n"})
+    first = core.find_tools()[0]
+    assert first.start()["text"] == "value=42 runs=1"
+
+    time.sleep(0.05)
+    with open(os.path.join(folder, "logic", "rules.py"), "w",
+              encoding="utf-8") as fh:
+        fh.write("def value():\n    return 99\n")
+
+    second = core.find_tools()[0]
+    assert second.module is not first.module
+    assert second.start()["text"] == "value=99 runs=1"
+
+
+def test_reload_tools_clears_the_cache(tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "relative", RELATIVE_TOOL,
+                 extra={"logic/__init__.py": "",
+                        "logic/rules.py": "def value():\n    return 42\n"})
+    first = core.find_tools()[0]
+    assert first.start()["text"] == "value=42 runs=1"
+    assert os.path.abspath(first.folder) in core._CACHE
+    old_module = sys.modules["scrinium_tool_relative"]
+    old_rules = sys.modules["scrinium_tool_relative.logic.rules"]
+
+    tools = core.reload_tools()
+
+    assert tools[0].module is not first.module
+    assert tools[0].start()["text"] == "value=42 runs=1"
+    assert sys.modules["scrinium_tool_relative"] is not old_module
+    assert sys.modules["scrinium_tool_relative.logic.rules"] is not old_rules
+
+
+def test_a_crash_is_not_stored_on_the_tool(tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "crash", "NAME = 'Crash'\nCOUNT = []\n"
+                 "def start():\n    COUNT.append(1)\n"
+                 "    if len(COUNT) == 1:\n        raise RuntimeError('boom')\n"
+                 "    return {'text': 'ok'}\n")
+    tool = core.find_tools()[0]
+    result = tool.start()
+    assert result["error"] is True
+    assert "boom" in result["text"]
+    assert tool.error == ""
+
+    again = core.find_tools()[0]
+    assert again.error == ""
+    assert again.check() == (True, "")
+    assert again.start()["text"] == "ok"
+
+
+def test_broken_tool_stays_broken_until_it_is_reloaded(tmp_path, config_home):
+    root = tools_root(config_home)
+    folder = install_tool(root, "broken", "this is not python(((\n")
+    first = core.find_tools()[0]
+    assert first.error
+    assert first.module is None
+
+    time.sleep(0.05)
+    with open(os.path.join(folder, "__init__.py"), "w", encoding="utf-8") as fh:
+        fh.write("NAME = 'Fixed'\n"
+                 "def start(): return {'text': 'now ok'}\n")
+
+    second = core.find_tools()[0]
+    err = second.error
+    assert not err, err
+    assert second.start()["text"] == "now ok"
+
+
+def test_disabled_tool_is_listed_from_tool_json_without_import(
+        tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "off", "raise SystemExit('must not be imported')\n",
+                 manifest={"id": "off", "name": "Switched Off",
+                           "version": "1.0.0", "beta": True})
+    cfg = settings.Settings.load()
+    cfg.toggle_tool("off", False)
+    cfg.save()
+    assert "scrinium_tool_off" not in sys.modules
+
+    tools = core.find_tools()
+
+    assert [t.id for t in tools] == ["off"]
+    assert tools[0].name == "Switched Off"
+    assert tools[0].beta is True
+    assert tools[0].module is None
+    assert tools[0].error == ""
+    assert core.enabled(tools[0]) is False
+    assert "scrinium_tool_off" not in sys.modules
+    assert os.path.abspath(tools[0].folder) not in core._CACHE
+
+
+def test_disabled_tool_name_falls_back_to_the_folder(tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "off", "raise SystemExit('must not be imported')\n")
+    cfg = settings.Settings.load()
+    cfg.toggle_tool("off", False)
+    cfg.save()
+
+    row = core.find_tools()[0]
+
+    assert row.id == "off"
+    assert row.name == "off"
+
+
+def test_disabled_tool_is_blocked_from_preview_and_run_action(
+        tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "relative", RELATIVE_TOOL,
+                 manifest={"id": "relative", "name": "Relative",
+                           "version": "1.0.0"},
+                 extra={"logic/__init__.py": "",
+                        "logic/rules.py": "def value():\n    return 42\n"})
+    cfg = settings.Settings.load()
+    cfg.toggle_tool("relative", False)
+    cfg.save()
+
+    preview = bridge.preview("relative")
+    assert preview["files"] == []
+    assert "switched off" in preview["error"]
+
+    action = bridge.action("relative", "undo")
+    assert action["error"] is True
+    assert "switched off" in action["text"]
+
+    started = bridge.start_tool("relative")
+    assert started["error"] is True
+    assert "switched off" in started["text"]
+
+    tree = bridge.tool_ui("relative")
+    assert tree["ok"] is False
+    assert tree["ui"] is None
+    assert "switched off" in tree["error"]
+
+    event = bridge.tool_ui_event("relative", "undo", {})
+    assert event["ok"] is False
+    assert "switched off" in event["error"]
+    assert "scrinium_tool_relative" not in sys.modules
+
+
+def test_switching_a_tool_off_drops_its_loaded_module(tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "relative", RELATIVE_TOOL,
+                 manifest={"id": "relative", "name": "Relative",
+                           "version": "1.0.0"},
+                 extra={"logic/__init__.py": "",
+                        "logic/rules.py": "def value():\n    return 42\n"})
+    assert core.find_tools()[0].start()["text"] == "value=42 runs=1"
+    assert "scrinium_tool_relative" in sys.modules
+
+    cfg = settings.Settings.load()
+    cfg.toggle_tool("relative", False)
+    cfg.save()
+    tool = core.find_tools()[0]
+
+    assert tool.module is None
+    assert "scrinium_tool_relative" not in sys.modules
+    assert "scrinium_tool_relative.logic.rules" not in sys.modules
+
+    cfg = settings.Settings.load()
+    cfg.toggle_tool("relative", True)
+    cfg.save()
+    back = core.find_tools()[0]
+    assert back.start()["text"] == "value=42 runs=1"
+
+
+def test_enabled_tool_still_previews_and_runs_actions(tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "relative", RELATIVE_TOOL,
+                 manifest={"id": "relative", "name": "Relative",
+                           "version": "1.0.0"},
+                 extra={"logic/__init__.py": "",
+                        "logic/rules.py": "def value():\n    return 42\n"})
+
+    assert bridge.preview("relative")["files"][0]["name"] == "a"
+    assert bridge.action("relative", "undo")["text"] == "undo runs=1"
+    assert bridge.start_tool("relative")["text"] == "value=42 runs=2"
+
+
+def test_state_lists_a_disabled_tool_as_off_and_loadable(
+        tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "off", "raise SystemExit('must not be imported')\n",
+                 manifest={"id": "off", "name": "Off", "version": "1.0.0"})
+    cfg = settings.Settings.load()
+    cfg.toggle_tool("off", False)
+    cfg.save()
+
+    state = bridge.state()
+    row = state["tools"][0]
+
+    assert row["id"] == "off"
+    assert row["name"] == "Off"
+    assert row["on"] is False
+    assert row["ready"] is True
+
+
+def test_runner_treats_a_disabled_tool_without_module_as_disabled(
+        tmp_path, config_home):
+    from scrinium import runner
+
+    cfg = settings.Settings.load()
+    cfg.toggle_tool("off", False)
+    cfg.save()
+    tool = types.SimpleNamespace(module=None, id="off", error="")
+    assert runner.supports(tool, "start") is False
+    result = runner.call(tool, "start", [])
+    assert result["ok"] is False
+    assert result["error"] == "disabled"
+    broken = types.SimpleNamespace(module=None, id="broken", error="boom")
+    assert runner.call(broken, "start", [])["error"].startswith("tool did not load")

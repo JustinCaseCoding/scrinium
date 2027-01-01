@@ -99,12 +99,19 @@ def _find_tool(wid: str):
     return None
 
 
+def _is_enabled(tool) -> bool:
+    return core.enabled(tool)
+
+
 def tool_ui(wid: str) -> dict:
     """Read the normalized ui tree of a tool, or the fallback signal."""
     tool = _find_tool(wid)
     if tool is None:
         return {'ok': False, 'ui': None,
                 'error': texts.say('error.unknown_tool', id=wid), 'trace': ''}
+    if not _is_enabled(tool):
+        return {'ok': False, 'ui': None,
+                'error': texts.say('error.tool_off'), 'trace': ''}
     return ui_contract.read(tool)
 
 
@@ -114,6 +121,9 @@ def tool_ui_event(wid: str, key: str, values=None) -> dict:
     if tool is None:
         return {'ok': False, 'text': '', 'ui': None, 'updates': {},
                 'error': texts.say('error.unknown_tool', id=wid), 'trace': ''}
+    if not _is_enabled(tool):
+        return {'ok': False, 'text': '', 'ui': None, 'updates': {},
+                'error': texts.say('error.tool_off'), 'trace': ''}
     result = ui_contract.event(tool, str(key or ''), values)
     if result.get('reload'):
         tree = ui_contract.read(tool)
@@ -136,6 +146,9 @@ def start_tool(wid: str) -> dict:
     for w in core.find_tools():
         if w.id != wid:
             continue
+        if not _is_enabled(w):
+            return {'text': texts.say('error.tool_off'), 'actions': [],
+                    'data': {}, 'error': True}
         ok, reason = w.check()
         if not ok:
             return {'text': reason, 'actions': [], 'data': {}, 'error': True}
@@ -198,9 +211,20 @@ def settings_read() -> dict:
     cfg = Settings.load()
 
     found = []
-    for w in core.find_tools():
+    loaded = core.find_tools()
+    for w in loaded:
         found.append({'id': w.id, 'name': w.name, 'path': w.folder,
                       'beta': w.beta, 'on': cfg.tool_is_enabled(w.id)})
+
+    listed = {os.path.normcase(w.folder) for w in loaded}
+    own = []
+    for entry in cfg.own_tools:
+        if not isinstance(entry, dict):
+            continue
+        path = str(entry.get('path') or '')
+        if os.path.normcase(os.path.abspath(path or '.')) in listed:
+            continue
+        own.append(dict(entry))
 
     return {
         'language': cfg.language,
@@ -209,8 +233,7 @@ def settings_read() -> dict:
         'gui': cfg.gui,
         'version': VERSION,
         'tools': found,
-        'own_tools': [dict(w) for w in cfg.own_tools
-                      if isinstance(w, dict)],
+        'own_tools': own,
         'texts': settings_texts(cfg.language),
     }
 
@@ -362,6 +385,10 @@ def preview(wid: str) -> dict:
     for w in core.find_tools():
         if w.id != wid:
             continue
+        if not _is_enabled(w):
+            return {'files': [], 'checked': 0, 'error': texts.say('error.tool_off')}
+        if w.module is None:
+            return {'files': [], 'checked': 0}
         preview_fn = getattr(w.module, 'preview', None)
         if not callable(preview_fn):
             return {'files': [], 'checked': 0}
@@ -389,6 +416,11 @@ def preview(wid: str) -> dict:
 def action(wid: str, key: str) -> dict:
     for w in core.find_tools():
         if wid and w.id != wid:
+            continue
+        if not _is_enabled(w):
+            return {'text': texts.say('error.tool_off'), 'actions': [],
+                    'data': {}, 'error': True}
+        if w.module is None:
             continue
         runner = getattr(w.module, 'run_action', None)
         if not callable(runner):

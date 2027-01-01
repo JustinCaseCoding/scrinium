@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import sys
 import traceback
@@ -11,6 +12,10 @@ from . import i18n
 from typing import Any
 
 REQUIRED = ("__init__.py",)
+PREFIX = "scrinium_tool_"
+
+# folder -> (stamp, module, error, name, beta); reloadable state only per session
+_CACHE: dict[str, tuple] = {}
 
 
 def base_dir() -> str:
@@ -33,12 +38,6 @@ class Tool:
     module: Any = None
     beta: bool = False
     error: str = ""
-
-    @property
-    def path(self) -> str:
-        if self.folder not in sys.path:
-            sys.path.insert(0, self.folder)
-        return self.folder
 
     @property
     def id(self) -> str:
@@ -71,9 +70,10 @@ class Tool:
         try:
             raw = start()
         except Exception:
-            self.error = traceback.format_exc(limit=2).strip().splitlines()[-1]
+            # report only: a crash must not stick to the cached tool
+            crash = traceback.format_exc(limit=2).strip().splitlines()[-1]
             return _result(i18n.t("error.crashed", name=self.name,
-                                  msg=self.error), error=True)
+                                  msg=crash), error=True)
 
         if not isinstance(raw, dict):
             return _result(i18n.t("error.bad_format", name=self.name),
@@ -111,75 +111,183 @@ def _normalize(raw: dict) -> dict:
                    bool(raw.get("error", False)))
 
 
-def _load(folder: str) -> Tool:
-    folder = os.path.abspath(folder)
-    init = os.path.join(folder, "__init__.py")
-    tool = Tool(folder=folder, name=os.path.basename(folder))
+def _stamp(folder: str) -> tuple:
+    """Newest mtime of the tool's own files: an edit or install moves it.
 
+    Bytecode caches are skipped, and so is the folder mtime itself: the
+    first import would otherwise bump it by creating __pycache__ and
+    reload the module right away.
+    """
+    newest = 0.0
+    for root, dirs, files in os.walk(folder):
+        if "__pycache__" in dirs:
+            dirs.remove("__pycache__")
+        for name in files:
+            if name.endswith((".pyc", ".pyo")):
+                continue
+            try:
+                newest = max(newest, os.path.getmtime(os.path.join(root, name)))
+            except OSError:
+                continue
+    return (newest,)
+
+
+def tool_id(folder: str) -> str:
+    return os.path.basename(os.path.abspath(folder)).lstrip("_")
+
+
+def _manifest(folder: str) -> dict:
     try:
-        spec = importlib.util.spec_from_file_location(
-            f"scrinium_tool_{tool.id}", init,
-            submodule_search_locations=[folder])
-        if spec is None or spec.loader is None:
-            tool.error = i18n.t("error.no_python_module")
-            return tool
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[spec.name] = module
-        spec.loader.exec_module(module)
-    except Exception:
-        tool.error = traceback.format_exc(limit=1).strip().splitlines()[-1]
-        return tool
+        with open(os.path.join(folder, "tool.json"), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
+
+def _restore(tool: Tool, entry: tuple) -> Tool:
+    _stamp_value, module, error, name, beta = entry
     tool.module = module
-    tool.name = str(getattr(module, "NAME", tool.id))
-    tool.beta = bool(getattr(module, "BETA", False))
+    tool.error = error
+    tool.name = name
+    tool.beta = beta
     return tool
 
 
-def find_tools(folder: str | None = None) -> list[Tool]:
-    explicit = folder is not None
-    found = _find_in(folder or tools_dir())
-
-    if explicit:
-        found.sort(key=lambda t: t.name.lower())
-        return found
-
-    from .settings import Settings
-
+def _load(folder: str) -> Tool:
+    folder = os.path.abspath(folder)
+    ident = tool_id(folder)
+    tool = Tool(folder=folder, name=ident)
     try:
-        cfg = Settings.load()
+        stamp = _stamp(folder)
+    except OSError:
+        # vanished while reading: do not import and do not cache
+        tool.error = i18n.t("error.no_python_module")
+        return tool
+
+    cached = _CACHE.get(folder)
+    if cached is not None and cached[0] == stamp:
+        return _restore(tool, cached)
+
+    init = os.path.join(folder, REQUIRED[0])
+    module_name = f"{PREFIX}{ident}"
+    # drop the previous copy and its submodules first: else a stale
+    # logic/rules would satisfy the fresh import from sys.modules
+    _forget(folder)
+    _drop_bytecode(folder)
+    module = None
+    error = ""
+    try:
+        spec = importlib.util.spec_from_file_location(
+            module_name, init, submodule_search_locations=[folder])
+        if spec is None or spec.loader is None:
+            error = i18n.t("error.no_python_module")
+        else:
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[module_name] = module
+            spec.loader.exec_module(module)
     except Exception:
-        cfg = None
+        _drop_submodules(module_name)
+        module = None
+        error = traceback.format_exc(limit=1).strip().splitlines()[-1]
 
-    if cfg is not None:
-        seen = {os.path.normcase(t.folder) for t in found}
-        for entry in cfg.own_tools:
-            path = entry.get("path") if isinstance(entry, dict) else None
-            if not path or not os.path.isdir(path):
-                continue
-            if os.path.normcase(os.path.abspath(path)) in seen:
-                continue
-            found.append(_load(path))
-            seen.add(os.path.normcase(os.path.abspath(path)))
+    if module is not None:
+        name = str(getattr(module, "NAME", ident))
+        beta = bool(getattr(module, "BETA", False))
+    else:
+        name = _manifest_name(folder, ident)
+        beta = False
 
+    entry = (stamp, module, error, name, beta)
+    _CACHE[folder] = entry
+    return _restore(tool, entry)
+
+
+def _manifest_name(folder: str, ident: str) -> str:
+    label = _manifest(folder).get("name")
+    if isinstance(label, str) and label.strip():
+        return label
+    return ident
+
+
+def _drop_submodules(module_name: str) -> None:
+    """Drop a module and the submodules it imported from its own folder."""
+    for name in [n for n in sys.modules
+                 if n == module_name or n.startswith(module_name + ".")]:
+        sys.modules.pop(name, None)
+
+
+def _forget(folder: str) -> None:
+    folder = os.path.abspath(folder)
+    _CACHE.pop(folder, None)
+    _drop_submodules(f"{PREFIX}{tool_id(folder)}")
+
+
+def _drop_bytecode(folder: str) -> None:
+    """Remove the tool's __pycache__: a same-second edit keeps the old .pyc."""
+    for root, dirs, _files in os.walk(folder):
+        if "__pycache__" not in dirs:
+            continue
+        dirs.remove("__pycache__")
+        cache = os.path.join(root, "__pycache__")
+        for name in os.listdir(cache):
+            if name.endswith((".pyc", ".pyo")):
+                try:
+                    os.remove(os.path.join(cache, name))
+                except OSError:
+                    continue
+
+
+def _setting_enabled(ident: str) -> bool:
+    return _enabled_map().get(ident, True) is not False
+
+
+def find_tools(folder: str | None = None, load_disabled: bool = False) -> list[Tool]:
+    """The installed tools. Switched-off tools are listed but not imported."""
+    explicit = folder is not None
+    base = folder or tools_dir()
+    found = _scan(base, load_disabled)
+    if not explicit:
+        found += _configured(found, load_disabled)
     # one id, one entry: own_tools are appended last, so they win
     by_id: dict[str, Tool] = {}
     for tool in found:
         by_id[tool.id] = tool
     found = list(by_id.values())
-
     found.sort(key=lambda t: t.name.lower())
     return found
 
 
-def _find_in(base: str) -> list[Tool]:
-    found: list[Tool] = []
+def _enabled_map() -> dict:
+    from .settings import Settings
 
+    try:
+        return dict(Settings.load().tools_enabled)
+    except Exception:
+        return {}
+
+
+def _listed(folder: str, ident: str) -> Tool:
+    """A tool somebody switched off: listed from tool.json, never imported."""
+    folder = os.path.abspath(folder)
+    tool = Tool(folder=folder, name=ident)
+    manifest = _manifest(folder)
+    tool.name = _manifest_name(folder, ident)
+    tool.beta = bool(manifest.get("beta", False))
+    # a switched-off tool holds no module: drop a copy loaded before
+    if folder in _CACHE or f"{PREFIX}{ident}" in sys.modules:
+        _forget(folder)
+    return tool
+
+
+def _scan(base: str, load_disabled: bool = False) -> list[Tool]:
+    found: list[Tool] = []
     try:
         entries = sorted(os.listdir(base))
     except OSError:
         return found
 
+    switched = _enabled_map()
     for entry in entries:
         path = os.path.join(base, entry)
         if not os.path.isdir(path):
@@ -188,14 +296,57 @@ def _find_in(base: str) -> list[Tool]:
             continue
         if not os.path.isfile(os.path.join(path, REQUIRED[0])):
             continue
+        ident = entry.lstrip("_")
+        if switched.get(ident) is False:
+            found.append(_wanted(path, ident, load_disabled))
+            continue
         found.append(_load(path))
-
     return found
 
 
+def _wanted(path: str, ident: str, load_disabled: bool) -> Tool:
+    if load_disabled:
+        return _load(path)
+    return _listed(path, ident)
+
+
+def _configured(found: list[Tool], load_disabled: bool = False) -> list[Tool]:
+    """Tools added by hand from somewhere outside the tools folder."""
+    from .settings import Settings
+
+    try:
+        cfg = Settings.load()
+    except Exception:
+        return []
+
+    seen = {os.path.normcase(t.folder) for t in found}
+    extra: list[Tool] = []
+    for entry in cfg.own_tools:
+        path = entry.get("path") if isinstance(entry, dict) else None
+        if not path or not os.path.isdir(path):
+            continue
+        path = os.path.abspath(path)
+        if os.path.normcase(path) in seen:
+            continue
+        seen.add(os.path.normcase(path))
+        ident = tool_id(path)
+        if cfg.tool_is_enabled(ident):
+            extra.append(_load(path))
+        else:
+            extra.append(_wanted(path, ident, load_disabled))
+    return extra
+
+
+def enabled(tool: Tool) -> bool:
+    """The switch as saved right now; a tool found in a folder is on."""
+    return _setting_enabled(tool.id)
+
+
 def reload_tools() -> list[Tool]:
-    for name in [n for n in sys.modules if n.startswith("scrinium_tool_")]:
-        del sys.modules[name]
+    for folder in list(_CACHE):
+        _forget(folder)
+    for name in [n for n in sys.modules if n.startswith(PREFIX)]:
+        sys.modules.pop(name, None)
     return find_tools()
 
 
@@ -205,9 +356,11 @@ def tool_names() -> list[str]:
 
 if __name__ == "__main__":
     print(i18n.t("core.list_head", dir=tools_dir()))
-    for tool in find_tools():
-        state = i18n.t("core.ready") if tool.check()[0] else i18n.t("core.blocked", msg=tool.check()[1])
+    listed = find_tools()
+    for tool in listed:
+        ok, reason = tool.check()
+        state = i18n.t("core.ready") if ok else i18n.t("core.blocked", msg=reason)
         mark = "[beta]" if tool.beta else "      "
         print(f"  {mark} {tool.name:<26} {state}")
-    if not find_tools():
+    if not listed:
         print(i18n.t("core.none"))

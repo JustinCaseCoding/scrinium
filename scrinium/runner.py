@@ -7,11 +7,13 @@ import inspect
 import json
 import os
 
-def load(tool_id: str):
-    from . import core
+from . import core
 
+
+def load(tool_id: str):
+    """Find a tool by id or name for the console, which asks before a run."""
     wanted = str(tool_id or "").strip().lower()
-    for tool in core.find_tools():
+    for tool in core.find_tools(load_disabled=True):
         if tool.id.lower() == wanted or tool.name.lower() == wanted:
             return tool
     return None
@@ -55,8 +57,24 @@ def _takes_dry(fn) -> bool:
                                   for p in params.values())
 
 
+def _module(tool):
+    """The module of a tool, or None for a tool that is off or unloaded."""
+    if tool is None:
+        return None
+    return getattr(tool, "module", None)
+
+
+def _enabled(tool) -> bool:
+    """True when nothing switched the tool off; plain modules count as on."""
+    tool_id = getattr(tool, "id", None)
+    if not isinstance(tool_id, str):
+        return True
+    return core.enabled(tool)
+
+
 def supports(tool, action: str) -> bool:
-    return tool is not None and _fn(tool.module, action) is not None
+    module = _module(tool)
+    return module is not None and _fn(module, action) is not None
 
 
 def takes_kwargs(tool, action: str) -> bool:
@@ -91,8 +109,10 @@ def call(tool, action: str, args: list[str] | None = None,
          kwargs: dict | None = None, dry: bool = False) -> dict:
     if tool is None:
         return {"ok": False, "error": "no such tool"}
-    module = tool.module
+    module = _module(tool)
     if module is None:
+        if not _enabled(tool):
+            return {"ok": False, "error": "disabled"}
         return {"ok": False,
                 "error": f"tool did not load: {getattr(tool, 'error', '') or 'no module'}"}
 
@@ -186,7 +206,8 @@ def actions(result: dict) -> list[tuple[str, str]]:
 
 def commands(tool) -> dict:
     """The commands a tool declares for itself: name -> (fn, help)."""
-    table = getattr(tool.module, "COMMANDS", None) if tool else None
+    module = _module(tool)
+    table = getattr(module, "COMMANDS", None) if module is not None else None
     if not isinstance(table, dict):
         return {}
     rows = {}
@@ -203,7 +224,8 @@ def commands(tool) -> dict:
 
 def declared_settings(tool) -> dict:
     """The tool's own settings: key -> (type, default, help)."""
-    table = getattr(tool.module, "SETTINGS", None) if tool else None
+    module = _module(tool)
+    table = getattr(module, "SETTINGS", None) if module is not None else None
     if not isinstance(table, dict):
         return {}
     rows = {}
