@@ -18,17 +18,21 @@ MAX_TEXT = 4000
 MAX_ROWS = 200
 MAX_COLS = 24
 
-TEXT_TYPES = ("heading", "text", "label", "code", "badge", "divider")
+TEXT_TYPES = ("heading", "text", "label", "code", "badge", "divider", "markdown")
 INPUT_TYPES = ("input", "path", "switch", "checkbox", "select", "slider")
-CONTENT_TYPES = ("button", "table", "chart")
+CONTENT_TYPES = ("button", "table", "chart", "rulelist")
 CONTAINER_TYPES = ("grid", "row", "col", "section")
 ALL_TYPES = set(TEXT_TYPES + INPUT_TYPES + CONTENT_TYPES + CONTAINER_TYPES)
+TYPE_ALIASES = {"rules": "rulelist", "rule_list": "rulelist",
+                "rule-list": "rulelist", "rule": "rulelist",
+                "md": "markdown"}
 CHART_KINDS = ("line", "bar", "sparkline", "pie", "gauge")
 VARIANTS = ("primary", "secondary", "danger", "ghost")
 TONES = ("neutral", "info", "success", "warn", "error")
 SIZES = ("sm", "md", "lg")
 UPDATE_KEYS = ("text", "label", "title", "value", "disabled", "loading",
-               "hidden", "options", "data", "tone", "color", "rows", "columns")
+               "hidden", "options", "data", "tone", "color", "rows", "columns",
+               "items", "threshold")
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 COLOR_RE = re.compile(r"^(#[0-9A-Fa-f]{3,8}|[A-Za-z][A-Za-z0-9_-]{0,31})$")
 
@@ -62,6 +66,11 @@ def _number(value, default: float = 0) -> float:
 def _size(value, default: str = "md") -> str:
     word = str(value or default).lower()
     return word if word in SIZES else default
+
+
+def _text_size(value, default: str = "md") -> str:
+    word = str(value or default).lower()
+    return word if word in SIZES + ("xl",) else default
 
 
 def _color(value) -> str:
@@ -170,6 +179,32 @@ def _chart_data(raw, kind: str) -> dict:
     return out
 
 
+def _rules_items(raw) -> list[dict]:
+    """The rows of a rule list: an extension and the folder it maps to."""
+    items = raw.get("items")
+    if items is None and isinstance(raw.get("data"), dict):
+        items = raw["data"].get("items")
+    if isinstance(items, dict):
+        items = [{"ext": key, "folder": value} for key, value in items.items()]
+    if not isinstance(items, (list, tuple)):
+        return []
+    rows = []
+    for item in list(items)[:MAX_ROWS]:
+        if isinstance(item, (list, tuple)) and len(item) >= 2:
+            ext, folder = item[0], item[1]
+        elif isinstance(item, dict):
+            ext = item.get("ext") or item.get("extension") or ""
+            folder = item.get("folder") or item.get("target") or ""
+        else:
+            continue
+        ident = _ident(item.get("id")) if isinstance(item, dict) else ""
+        row = {"ext": _text(ext, 32), "folder": _text(folder, 400)}
+        if ident:
+            row["id"] = ident
+        rows.append(row)
+    return rows
+
+
 def _node(raw, depth: int, state: dict) -> dict:
     if not isinstance(raw, dict):
         raise UiError("every component must be a dict")
@@ -180,6 +215,7 @@ def _node(raw, depth: int, state: dict) -> dict:
         raise UiError("ui tree has too many components")
 
     kind = str(raw.get("type") or "").lower().strip()
+    kind = TYPE_ALIASES.get(kind, kind)
     if not kind:
         if raw.get("children") is not None:
             kind = "col"
@@ -213,6 +249,14 @@ def _node(raw, depth: int, state: dict) -> dict:
         color = _color(raw.get("color"))
         if color:
             node["color"] = color
+    elif kind == "markdown":
+        node["text"] = _text(raw.get("text", ""))
+    elif kind == "rulelist":
+        node["title"] = _text(raw.get("title", ""), 200)
+        node["items"] = _rules_items(raw)
+        action = _text(raw.get("action", ""), 80)
+        if action:
+            node["action"] = action
     elif kind == "text":
         node["text"] = _text(raw.get("text", ""))
         node["size"] = _size(raw.get("size"))
@@ -328,6 +372,9 @@ def _node(raw, depth: int, state: dict) -> dict:
         height = raw.get("height")
         if height is not None:
             node["height"] = max(80, min(600, int(_number(height, 220))))
+        click = _text(raw.get("click", ""), 80)
+        if click:
+            node["click"] = click
     return node
 
 
@@ -431,6 +478,10 @@ def _updates(raw) -> dict:
                               for item in (list(value)[:MAX_COLS]
                                            if isinstance(value, (list, tuple))
                                            else [])]
+            elif key == "items":
+                clean[key] = _rules_items({"items": value})
+            elif key == "threshold":
+                clean[key] = _number(value)
         if clean:
             out[ident] = clean
     return out
