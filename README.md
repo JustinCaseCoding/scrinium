@@ -195,6 +195,8 @@ and awaits review before activation.
 
 ![Modern UI dropdown menu](docs/screenshots/modern-ui-menu.png)
 
+![Modern UI colour picker dialog](docs/screenshots/modern-ui-color.png)
+
 ---
 
 ## The console

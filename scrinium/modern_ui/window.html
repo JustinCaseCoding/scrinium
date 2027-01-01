@@ -152,8 +152,27 @@ button.theme-pill[aria-pressed="true"] { background-color: var(--md-primary-cont
 button.accent-dot:hover { transform: translateY(-1px) scale(1.05); }
 button.accent-dot:active { transform: scale(.95); }
 .accent-dot[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--md-surface-container-high), 0 0 0 3px var(--md-primary); }
-#accentPicker { width: 56px; height: 48px; padding: 4px; border: 1px solid var(--md-outline); border-radius: 12px; background: transparent; cursor: pointer; }
-#accentHex { width: 120px; height: 48px; padding: 0 12px; border: 1px solid var(--md-outline); border-radius: 12px; background: transparent; color: var(--md-on-surface); font: 14px var(--md-font-mono); }
+.accent-custom-btn { min-height: 48px; padding-inline: 14px; gap: 10px; }
+.accent-custom-swatch { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; background: var(--md-primary); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
+#accentHex, #colorHex { width: 120px; height: 48px; padding: 0 12px; border: 1px solid var(--md-outline); border-radius: 12px; background: transparent; color: var(--md-on-surface); font: 14px var(--md-font-mono); }
+#accentHex:focus-visible, #colorHex:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+.m3-scrim { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .32); }
+.m3-dialog { width: min(420px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding: 24px; border-radius: 28px; background: var(--md-surface-container-high); color: var(--md-on-surface); box-shadow: 0 4px 8px 3px rgba(0, 0, 0, .15), 0 1px 3px rgba(0, 0, 0, .30); animation: dialog-in 180ms cubic-bezier(.2, 0, 0, 1); }
+.color-dialog-title { margin: 0; font-size: 24px; line-height: 32px; font-weight: 400; }
+.color-picker { display: flex; flex-direction: column; gap: 16px; }
+.color-sv { position: relative; width: 100%; height: 180px; border-radius: 16px; overflow: hidden; cursor: crosshair; touch-action: none; background: linear-gradient(to top, #000, rgba(0, 0, 0, 0)), linear-gradient(to right, #fff, hsl(var(--color-hue, 0), 100%, 50%)); box-shadow: inset 0 0 0 1px var(--md-hairline); }
+.color-sv-thumb { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; background: var(--color-current, #6750a4); box-shadow: 0 1px 4px rgba(0, 0, 0, .5); transform: translate(-50%, -50%); pointer-events: none; }
+.color-hue { position: relative; height: 28px; border-radius: 999px; cursor: pointer; touch-action: none; background: linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%); box-shadow: inset 0 0 0 1px var(--md-hairline); }
+.color-hue-thumb { position: absolute; left: 0; top: 50%; width: 24px; height: 24px; border-radius: 50%; border: 3px solid #fff; background: hsl(var(--color-hue, 0), 100%, 50%); box-shadow: 0 1px 4px rgba(0, 0, 0, .5); transform: translate(-50%, -50%); pointer-events: none; }
+.color-sv:focus-visible, .color-hue:focus-visible { outline: 3px solid var(--md-primary); outline-offset: 3px; }
+.color-preview-row { display: flex; align-items: center; gap: 12px; }
+.color-preview { width: 56px; height: 48px; flex-shrink: 0; border-radius: 14px; background: var(--color-current, #6750a4); box-shadow: inset 0 0 0 1px var(--md-hairline); }
+#colorHex { flex: 1; min-width: 0; width: auto; }
+.color-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.btn-text { color: var(--md-primary); padding-inline: 16px; }
+@keyframes dialog-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .m3-dialog { animation: none; } }
+@media (max-width: 759px) { .color-sv { height: 150px; } .m3-dialog { padding: 20px; } }
 .top-bar { justify-content: flex-start; }
 #settingsView .page { width: 100%; }
 .tile-list > div:hover { background: var(--md-surface-container-highest); }
@@ -379,7 +398,10 @@ button.accent-dot:active { transform: scale(.95); }
                 <button type="button" class="accent-dot" data-accent="#4b53bc" data-i18n-aria-label="settings.accent_indigo" style="--dot: #4b53bc"></button>
               </div>
               <div class="accent-row">
-                <input type="color" id="accentPicker" data-i18n-aria-label="settings.accent_custom" value="#6750a4">
+                <button type="button" id="accentCustomBtn" class="btn btn-outlined accent-custom-btn">
+                  <span id="accentCustomSwatch" class="accent-custom-swatch" aria-hidden="true"></span>
+                  <span data-i18n="settings.accent_custom"></span>
+                </button>
                 <input type="text" id="accentHex" data-i18n-aria-label="settings.accent_hex" maxlength="7" spellcheck="false" placeholder="#6750a4">
                 <button type="button" id="accentReset" class="btn btn-outlined"><span data-i18n="settings.accent_reset"></span></button>
               </div>
@@ -432,6 +454,28 @@ button.accent-dot:active { transform: scale(.95); }
     </div>
       </section>
     </main>
+  </div>
+
+  <div id="colorDialog" class="m3-scrim hidden" role="presentation">
+    <div class="m3-dialog color-dialog" role="dialog" aria-modal="true" aria-labelledby="colorDialogTitle">
+      <h2 id="colorDialogTitle" class="color-dialog-title" data-i18n="settings.color_title"></h2>
+      <div class="color-picker">
+        <div id="colorSv" class="color-sv" tabindex="0" role="slider" data-i18n-aria-label="settings.color_area" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <div id="colorSvThumb" class="color-sv-thumb"></div>
+        </div>
+        <div id="colorHue" class="color-hue" tabindex="0" role="slider" data-i18n-aria-label="settings.color_hue" aria-valuemin="0" aria-valuemax="360" aria-valuenow="262">
+          <div id="colorHueThumb" class="color-hue-thumb"></div>
+        </div>
+        <div class="color-preview-row">
+          <div id="colorPreview" class="color-preview" aria-hidden="true"></div>
+          <input type="text" id="colorHex" data-i18n-aria-label="settings.accent_hex" maxlength="7" spellcheck="false" placeholder="#6750a4">
+        </div>
+      </div>
+      <div class="color-dialog-actions">
+        <button type="button" id="colorCancelBtn" class="btn btn-text"><span data-i18n="settings.cancel"></span></button>
+        <button type="button" id="colorApplyBtn" class="btn btn-filled"><span data-i18n="settings.apply"></span></button>
+      </div>
+    </div>
   </div>
 
   <link rel="stylesheet" href="picker.css">
@@ -1092,6 +1136,199 @@ button.accent-dot:active { transform: scale(.95); }
     });
   }
 
+  var COLOR = null;
+  var COLOR_RETURN = null;
+
+  function hexToRgb(hex) {
+    return [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); });
+  }
+
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, h = 0;
+    if (d) {
+      if (max === r) h = ((g - b) / d + 6) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+    }
+    return { h: h * 60, s: max ? d / max : 0, v: max };
+  }
+
+  function hsvToRgb(h, s, v) {
+    h = ((h % 360) + 360) % 360;
+    var c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+    var r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+  }
+
+  function rgbToHex(rgb) {
+    return '#' + rgb.map(function (n) { return ('0' + n.toString(16)).slice(-2); }).join('');
+  }
+
+  function updateColorUi(skipHex) {
+    if (!COLOR) return;
+    var hex = rgbToHex(hsvToRgb(COLOR.h, COLOR.s, COLOR.v));
+    COLOR.hex = hex;
+    var dialog = document.getElementById('colorDialog');
+    dialog.style.setProperty('--color-hue', String(COLOR.h));
+    dialog.style.setProperty('--color-current', hex);
+    var sv = document.getElementById('colorSv');
+    var hue = document.getElementById('colorHue');
+    document.getElementById('colorSvThumb').style.left = 'clamp(11px, ' + (COLOR.s * 100) + '%, calc(100% - 11px))';
+    document.getElementById('colorSvThumb').style.top = 'clamp(11px, ' + ((1 - COLOR.v) * 100) + '%, calc(100% - 11px))';
+    document.getElementById('colorHueThumb').style.left = 'clamp(12px, ' + (COLOR.h / 360 * 100) + '%, calc(100% - 12px))';
+    document.getElementById('colorPreview').style.background = hex;
+    if (!skipHex) document.getElementById('colorHex').value = hex;
+    sv.setAttribute('aria-valuenow', String(Math.round(COLOR.s * 100)));
+    sv.setAttribute('aria-valuetext', hex);
+    hue.setAttribute('aria-valuenow', String(Math.round(COLOR.h)));
+    hue.setAttribute('aria-valuetext', hex);
+  }
+
+  function setColorFromHex(hex) {
+    if (!/^#[0-9a-f]{6}$/.test(hex)) return;
+    var rgb = hexToRgb(hex);
+    var hsv = rgbToHsv(rgb[0], rgb[1], rgb[2]);
+    COLOR = { h: hsv.h, s: hsv.s, v: hsv.v, hex: hex };
+    updateColorUi();
+  }
+
+  function setColorFromHsv(h, s, v) {
+    if (!COLOR) return;
+    COLOR.h = Math.max(0, Math.min(360, h));
+    COLOR.s = Math.max(0, Math.min(1, s));
+    COLOR.v = Math.max(0, Math.min(1, v));
+    updateColorUi();
+  }
+
+  function bindDrag(el, handler) {
+    var active = false;
+    el.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      active = true;
+      if (el.setPointerCapture) {
+        try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+      }
+      handler(ev);
+      el.focus();
+      ev.preventDefault();
+    });
+    el.addEventListener('pointermove', function (ev) { if (active) handler(ev); });
+    function end(ev) {
+      if (!active) return;
+      active = false;
+      if (el.releasePointerCapture) {
+        try { el.releasePointerCapture(ev.pointerId); } catch (e) {}
+      }
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+
+  function openColorDialog() {
+    var current = (STATE.settings && STATE.settings.accent) || '#6750a4';
+    COLOR_RETURN = document.getElementById('accentCustomBtn');
+    document.getElementById('colorDialog').classList.remove('hidden');
+    setColorFromHex(current);
+    document.getElementById('colorSv').focus();
+  }
+
+  function closeColorDialog(focusBack) {
+    document.getElementById('colorDialog').classList.add('hidden');
+    COLOR = null;
+    if (focusBack && COLOR_RETURN && COLOR_RETURN.focus) COLOR_RETURN.focus();
+    COLOR_RETURN = null;
+  }
+
+  function trapColorFocus(ev) {
+    var dialog = document.getElementById('colorDialog');
+    var nodes = Array.prototype.slice.call(dialog.querySelectorAll('button, input, [tabindex="0"]')).filter(function (n) {
+      return !n.disabled && n.offsetParent !== null;
+    });
+    if (!nodes.length) return;
+    var first = nodes[0], last = nodes[nodes.length - 1];
+    if (!dialog.contains(document.activeElement)) {
+      first.focus();
+      ev.preventDefault();
+    } else if (ev.shiftKey && document.activeElement === first) {
+      last.focus();
+      ev.preventDefault();
+    } else if (!ev.shiftKey && document.activeElement === last) {
+      first.focus();
+      ev.preventDefault();
+    }
+  }
+
+  function bindColorDialog() {
+    var sv = document.getElementById('colorSv');
+    var hue = document.getElementById('colorHue');
+    var hex = document.getElementById('colorHex');
+    bindDrag(sv, function (ev) {
+      if (!COLOR) return;
+      var r = sv.getBoundingClientRect();
+      setColorFromHsv(COLOR.h, (ev.clientX - r.left) / r.width, 1 - (ev.clientY - r.top) / r.height);
+    });
+    bindDrag(hue, function (ev) {
+      if (!COLOR) return;
+      var r = hue.getBoundingClientRect();
+      setColorFromHsv((ev.clientX - r.left) / r.width * 360, COLOR.s, COLOR.v);
+    });
+    sv.addEventListener('keydown', function (ev) {
+      if (!COLOR) return;
+      var step = ev.shiftKey ? 0.1 : 0.02;
+      var s = COLOR.s, v = COLOR.v;
+      if (ev.key === 'ArrowLeft') s -= step;
+      else if (ev.key === 'ArrowRight') s += step;
+      else if (ev.key === 'ArrowUp') v += step;
+      else if (ev.key === 'ArrowDown') v -= step;
+      else return;
+      ev.preventDefault();
+      setColorFromHsv(COLOR.h, s, v);
+    });
+    hue.addEventListener('keydown', function (ev) {
+      if (!COLOR) return;
+      var step = ev.shiftKey ? 10 : 2;
+      var h = COLOR.h;
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') h -= step;
+      else if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') h += step;
+      else if (ev.key === 'Home') h = 0;
+      else if (ev.key === 'End') h = 360;
+      else return;
+      ev.preventDefault();
+      setColorFromHsv(h, COLOR.s, COLOR.v);
+    });
+    hex.addEventListener('input', function (ev) {
+      var value = ev.target.value.trim().toLowerCase();
+      if (value.charAt(0) !== '#') value = '#' + value;
+      if (!/^#[0-9a-f]{6}$/.test(value)) return;
+      var rgb = hexToRgb(value);
+      var hsv = rgbToHsv(rgb[0], rgb[1], rgb[2]);
+      COLOR = { h: hsv.h, s: hsv.s, v: hsv.v, hex: value };
+      updateColorUi(true);
+    });
+    hex.addEventListener('change', function () {
+      if (COLOR) hex.value = COLOR.hex;
+    });
+    document.getElementById('colorCancelBtn').onclick = function () { closeColorDialog(true); };
+    document.getElementById('colorApplyBtn').onclick = function () {
+      if (!COLOR) return;
+      var chosen = COLOR.hex;
+      closeColorDialog(false);
+      saveAppearance('accent', chosen);
+      var button = document.getElementById('accentCustomBtn');
+      if (button) button.focus();
+    };
+    document.getElementById('colorDialog').onclick = function (ev) {
+      if (ev.target === this) closeColorDialog(true);
+    };
+  }
+
   function syncAppearance() {
     var mode = STATE.settings.theme || 'system';
     var accent = STATE.settings.accent || '';
@@ -1105,7 +1342,8 @@ button.accent-dot:active { transform: scale(.95); }
       b.setAttribute('aria-pressed', b.getAttribute('data-accent') === accent ? 'true' : 'false');
       b.title = b.getAttribute('aria-label') || '';
     });
-    document.getElementById('accentPicker').value = accent || '#6750a4';
+    var swatch = document.getElementById('accentCustomSwatch');
+    if (swatch) swatch.style.background = accent || '#6750a4';
     document.getElementById('accentHex').value = accent;
   }
 
@@ -1145,9 +1383,7 @@ button.accent-dot:active { transform: scale(.95); }
     document.querySelectorAll('.accent-dot').forEach(function (b) {
       b.onclick = function () { saveAppearance('accent', b.getAttribute('data-accent')); };
     });
-    document.getElementById('accentPicker').onchange = function (ev) {
-      saveAppearance('accent', ev.target.value.toLowerCase());
-    };
+    document.getElementById('accentCustomBtn').onclick = openColorDialog;
     document.getElementById('accentHex').onchange = function (ev) {
       var value = ev.target.value.trim().toLowerCase();
       if (value.charAt(0) !== '#') value = '#' + value;
@@ -1291,6 +1527,7 @@ button.accent-dot:active { transform: scale(.95); }
 
   function bindUi() {
     bindSettings();
+    bindColorDialog();
     var langBtn = document.getElementById('languageBtn');
     if (langBtn) langBtn.onclick = function (ev) {
       ev.stopPropagation();
@@ -1304,6 +1541,17 @@ button.accent-dot:active { transform: scale(.95); }
     };
     document.addEventListener('click', closeMenu);
     document.addEventListener('keydown', function (ev) {
+      if (COLOR) {
+        if (ev.key === 'Escape') {
+          closeColorDialog(true);
+          ev.preventDefault();
+          return;
+        }
+        if (ev.key === 'Tab') {
+          trapColorFocus(ev);
+          return;
+        }
+      }
       if (ev.key === 'Escape' && MENU) {
         closeMenu();
         ev.preventDefault();

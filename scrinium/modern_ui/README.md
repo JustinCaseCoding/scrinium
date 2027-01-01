@@ -14,9 +14,10 @@ Files:
 - `picker.js` / `tool_ui.js` — unchanged runtime assets copied for a complete snapshot
 
 The active UI files in `scrinium/` are the current shipped interface.
-The nine visual review points (#91–#99) and the second visual review (clean rail
-labels, softer button motion, refined dropdown menus, 12 accent presets) are
-implemented in this draft and await review before the draft is activated.
+The nine visual review points (#91–#99) and the follow-up visual reviews (clean
+rail labels, softer button motion, refined dropdown menus, 12 accent presets,
+and an in-window Material 3 colour picker instead of the native colour dialog)
+are implemented in this draft and await review before the draft is activated.
 
 Preview from the repository root:
 
