@@ -6,6 +6,7 @@ future tool can simply arrive as a folder.
 """
 from __future__ import annotations
 import json
+import logging
 import os
 import sys
 import threading
@@ -154,6 +155,50 @@ def test_result_always_complete(tmp_path):
     _tool(str(tmp_path / '_full'), GOOD_TOOL)
     r = core.find_tools(str(tmp_path))[0].start()
     assert set(r) == {'text', 'actions', 'data', 'error'}
+
+
+def test_crash_keeps_the_whole_traceback(tmp_path):
+    _tool(str(tmp_path / '_deepcrash'),
+          'NAME = "deep"\n'
+          'def inner():\n    raise ValueError("deep boom")\n'
+          'def start():\n    return inner()\n')
+    w = core.find_tools(str(tmp_path))[0]
+    result = w.start()
+    assert result['error'] is True
+    assert 'deep boom' in result['text']
+    assert 'Traceback (most recent call last)' in result['trace']
+    assert 'in inner' in result['trace'] and 'in start' in result['trace']
+
+
+def test_crash_is_logged_with_the_traceback(tmp_path, caplog):
+    _tool(str(tmp_path / '_logcrash'),
+          'NAME = "logcrash"\ndef start(): raise RuntimeError("logged boom")\n')
+    w = core.find_tools(str(tmp_path))[0]
+    with caplog.at_level(logging.ERROR, logger='scrinium.core'):
+        w.start()
+    record = next(r for r in caplog.records if 'logcrash' in r.getMessage())
+    assert record.levelno == logging.ERROR
+    assert record.exc_info is not None
+    assert 'logged boom' in caplog.text
+
+
+def test_check_crash_is_logged(tmp_path, caplog):
+    _tool(str(tmp_path / '_logcheck'),
+          'NAME = "logcheck"\ndef check(): raise RuntimeError("check boom")\n'
+          'def start(): return {"text": "x"}\n')
+    w = core.find_tools(str(tmp_path))[0]
+    with caplog.at_level(logging.ERROR, logger='scrinium.core'):
+        ok, _reason = w.check()
+    assert ok is False
+    assert 'check boom' in caplog.text
+
+
+def test_broken_import_is_logged(tmp_path, caplog):
+    _tool(str(tmp_path / '_badimport'), 'NAME = "bad"\nraise ImportError("no dep")\n')
+    with caplog.at_level(logging.ERROR, logger='scrinium.core'):
+        w = core.find_tools(str(tmp_path))[0]
+    assert w.error and 'no dep' in w.error
+    assert 'did not load' in caplog.text
 
 
 @pytest.fixture()

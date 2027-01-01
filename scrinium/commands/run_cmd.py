@@ -154,6 +154,8 @@ def run_main(argv: list[str]) -> int:
                      for label, key in runner.actions(result)]
         results.append({"id": name, "action": action, "ok": good,
                         "text": text, "actions": pairs_out})
+        if isinstance(result.get("trace"), str) and result["trace"]:
+            results[-1]["trace"] = result["trace"]
         if not good and code == 0:
             code = 1
         if not args.as_json:

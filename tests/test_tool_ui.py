@@ -1,3 +1,4 @@
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -118,6 +119,32 @@ def test_read_catches_ui_error_and_returns_trace():
     assert result["ok"] is False
     assert "boom" in result["error"]
     assert "RuntimeError" in result["trace"]
+
+
+def test_read_logs_a_crashing_ui(caplog):
+    def broken():
+        raise RuntimeError("ui boom")
+
+    tool = fake_tool(ui=broken)
+    tool.id = "logui"
+    with caplog.at_level(logging.ERROR, logger="scrinium.tool_ui"):
+        tool_ui.read(tool)
+    assert any(r.exc_info for r in caplog.records)
+    assert "logui" in caplog.text and "ui boom" in caplog.text
+
+
+def test_event_logs_a_crashing_handler(caplog):
+    def ui_event(key, values):
+        raise RuntimeError("event boom")
+
+    tool = fake_tool(ui_event=ui_event)
+    tool.id = "logevent"
+    with caplog.at_level(logging.ERROR, logger="scrinium.tool_ui"):
+        result = tool_ui.event(tool, "run", {})
+    assert result["ok"] is False
+    assert "Traceback" in result["trace"]
+    assert any(r.exc_info for r in caplog.records)
+    assert "logevent" in caplog.text and "event boom" in caplog.text
 
 
 def test_event_returns_text_and_updates():

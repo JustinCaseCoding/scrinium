@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import logging
 import os
 import sys
 import traceback
@@ -13,6 +14,7 @@ from typing import Any
 
 REQUIRED = ("__init__.py",)
 PREFIX = "scrinium_tool_"
+LOG = logging.getLogger(__name__)
 
 # folder -> (stamp, module, error, name, beta); reloadable state only per session
 _CACHE: dict[str, tuple] = {}
@@ -52,6 +54,7 @@ class Tool:
         try:
             result = check_fn()
         except Exception as exc:
+            LOG.exception("tool %s crashed in check()", self.id)
             return False, i18n.t("error.check_crashed", msg=exc)
         if isinstance(result, tuple) and len(result) == 2:
             return bool(result[0]), str(result[1])
@@ -71,9 +74,11 @@ class Tool:
             raw = start()
         except Exception:
             # report only: a crash must not stick to the cached tool
-            crash = traceback.format_exc(limit=2).strip().splitlines()[-1]
+            LOG.exception("tool %s crashed", self.id)
+            trace = traceback.format_exc()
+            crash = trace.strip().splitlines()[-1]
             return _result(i18n.t("error.crashed", name=self.name,
-                                  msg=crash), error=True)
+                                  msg=crash), error=True, trace=trace)
 
         if not isinstance(raw, dict):
             return _result(i18n.t("error.bad_format", name=self.name),
@@ -81,9 +86,13 @@ class Tool:
         return _normalize(raw)
 
 
-def _result(text: str, actions=None, data=None, error: bool = False) -> dict:
-    return {"text": text, "actions": list(actions or []),
-            "data": dict(data or {}), "error": error}
+def _result(text: str, actions=None, data=None, error: bool = False,
+            trace: str = "") -> dict:
+    out = {"text": text, "actions": list(actions or []),
+           "data": dict(data or {}), "error": error}
+    if trace:
+        out["trace"] = trace
+    return out
 
 
 def _normalize(raw: dict) -> dict:
@@ -187,6 +196,7 @@ def _load(folder: str) -> Tool:
             sys.modules[module_name] = module
             spec.loader.exec_module(module)
     except Exception:
+        LOG.exception("tool %s did not load", ident)
         _drop_submodules(module_name)
         module = None
         error = traceback.format_exc(limit=1).strip().splitlines()[-1]

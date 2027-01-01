@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import inspect
+import logging
 import math
 import re
 import traceback
 
 from . import texts
+
+LOG = logging.getLogger(__name__)
 
 MAX_DEPTH = 12
 MAX_NODES = 300
@@ -365,6 +368,7 @@ def read(tool) -> dict:
                 "error": texts.say("ui.invalid", msg=exc),
                 "trace": traceback.format_exc()}
     except Exception as exc:
+        LOG.exception("tool %s crashed in ui()", getattr(tool, "id", tool))
         return {"ok": False, "ui": None,
                 "error": texts.say("ui.error", msg=exc),
                 "trace": traceback.format_exc()}
@@ -471,6 +475,8 @@ def event(tool, key: str, values: dict | None = None) -> dict:
     try:
         raw = _invoke(fn, key, _values(values))
     except Exception as exc:
+        LOG.exception("tool %s crashed in ui_event(%s)",
+                      getattr(tool, "id", tool), key)
         return {"ok": False, "text": "", "ui": None, "updates": {},
                 "error": texts.say("ui.action_failed", msg=exc),
                 "trace": traceback.format_exc()}
@@ -486,6 +492,8 @@ def event(tool, key: str, values: dict | None = None) -> dict:
     try:
         ui = normalize(raw.get("ui")) if raw.get("ui") is not None else None
     except UiError as exc:
+        LOG.exception("tool %s returned an invalid ui tree in %s",
+                      getattr(tool, "id", tool), key)
         return {"ok": False, "text": text, "ui": None, "updates": {},
                 "error": texts.say("ui.invalid", msg=exc),
                 "trace": traceback.format_exc()}

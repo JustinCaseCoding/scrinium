@@ -5,10 +5,14 @@ from __future__ import annotations
 import ast
 import inspect
 import json
+import logging
 import math
 import os
+import traceback
 
 from . import core
+
+LOG = logging.getLogger(__name__)
 
 TRUE_WORDS = ("1", "true", "on", "yes", "y", "t")
 FALSE_WORDS = ("0", "false", "off", "no", "n", "f")
@@ -237,7 +241,10 @@ def call(tool, action: str, args: list[str] | None = None,
         else:
             raw = fn()
     except Exception as exc:
-        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        LOG.exception("tool %s crashed",
+                      getattr(tool, "id", None) or getattr(tool, "name", tool))
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}",
+                "trace": traceback.format_exc()}
     finally:
         os.environ.pop("SCRINIUM_DRY", None)
     result = _result(raw)
@@ -253,6 +260,8 @@ def _result(raw) -> dict:
         failed = raw.get("error")
         if not ok and isinstance(failed, str) and failed.strip():
             result["error"] = failed.strip()
+        if isinstance(raw.get("trace"), str) and raw["trace"]:
+            result["trace"] = raw["trace"]
         return result
     return {"ok": True, "result": raw}
 

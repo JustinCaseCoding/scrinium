@@ -1,6 +1,7 @@
 """The console commands, as an agent would use them."""
 
 import json
+import logging
 import os
 import shutil
 import sys
@@ -38,8 +39,19 @@ def broken():
     return {"text": "no such button: nope", "error": True}
 
 
+def tool_boom(key):
+    raise ValueError(f"deep failure in {key}")
+
+
+def run_action(key, **_settings):
+    if key == "deep":
+        tool_boom(key)
+    return {"text": "ok"}
+
+
 COMMANDS = {"clean": (clean, "drop the cache"),
-            "broken": (broken, "always fails")}
+            "broken": (broken, "always fails"),
+            "deep": (tool_boom, "crashes hard")}
 '''
 
 
@@ -273,6 +285,25 @@ def test_run_exits_one_when_a_tool_raises(capsys, sandbox, monkeypatch):
     data = json.loads(text)
     assert data["tools"][0]["ok"] is False
     assert "downloads_folder" in data["tools"][0]["text"]
+
+
+def test_run_json_keeps_the_traceback_of_a_crash(capsys, sandbox):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    code, text = call(capsys, ["run", "--json", "scr_demo", "action=deep"])
+    data = json.loads(text)
+    assert code == 1
+    assert data["tools"][0]["ok"] is False
+    assert "deep failure" in data["tools"][0]["text"]
+    assert "Traceback (most recent call last)" in data["tools"][0]["trace"]
+    assert "tool_boom" in data["tools"][0]["trace"]
+
+
+def test_tool_run_logs_the_crash(capsys, sandbox, caplog):
+    call(capsys, ["catalog", "install", sandbox["packed"]])
+    with caplog.at_level(logging.ERROR):
+        code, _text = call(capsys, ["run", "scr_demo", "action=deep"])
+    assert code == 1
+    assert "deep failure" in caplog.text
 
 
 def test_run_json_reports_disabled(capsys, sandbox):

@@ -86,7 +86,9 @@ Rules the host enforces:
 - `actions` must be a list of pairs. Anything else - plain strings,
   dicts, triples - is dropped silently.
 - `data` must be a dict, otherwise it is replaced by `{}`.
-- A crash becomes `error.crashed` with the last traceback line.
+- A crash becomes `error.crashed` with the last traceback line; the
+  result also carries the whole traceback in `trace`, and the host logs
+  it with `logging.exception`.
 
 When the user presses an action button the host calls
 `run_action(key)` with the key from that pair and replaces the result
