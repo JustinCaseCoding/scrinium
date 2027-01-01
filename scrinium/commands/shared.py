@@ -11,9 +11,11 @@ from .. import settings as settings_mod
 EDITABLE = {
     "language": str,
     "theme": str,
+    "gui": str,
 }
 
 THEMES = ("system", "dark", "light")
+GUIS = ("modern", "legacy")
 
 LANGUAGE_WORDS = {
     "de": "de", "german": "de", "deutsch": "de",
@@ -51,6 +53,7 @@ def _summary(cfg) -> dict:
     return {
         "language": cfg.language,
         "theme": cfg.theme,
+        "gui": cfg.gui,
         "tools": [
             {
                 "id": _tool_id(entry),

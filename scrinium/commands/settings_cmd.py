@@ -10,7 +10,7 @@ from .. import settings as settings_mod
 
 from ..i18n import t
 from .output import err_out, out, table
-from .shared import (EDITABLE, LANGUAGE_WORDS, OWN_COMMAND, THEMES,
+from .shared import (EDITABLE, GUIS, LANGUAGE_WORDS, OWN_COMMAND, THEMES,
                      _FIELD_ALIAS, _coerce, _summary)
 
 
@@ -28,7 +28,7 @@ def settings_main(argv: list[str]) -> int:
     p = parsers.parser(
         prog="scrinium settings",
         description="Show or change settings without the window.",
-        epilog="short forms: lang, theme",
+        epilog="short forms: lang, theme, gui",
     )
     p.add_argument("words", nargs="*", metavar="FIELD=VALUE")
     p.add_argument("--json", action="store_true", dest="as_json")
@@ -79,6 +79,12 @@ def settings_main(argv: list[str]) -> int:
                 err_out(t("console.theme_choices", choices=" or ".join(THEMES),
                               value=value))
                 return 2
+            if key == "gui" and value.strip().lower() not in GUIS:
+                err_out(t("console.gui_choices", choices=" or ".join(GUIS),
+                              value=value))
+                return 2
+            if key == "gui":
+                value = value.strip().lower()
             if key == "language":
                 code = LANGUAGE_WORDS.get(value.strip().lower())
                 if code is None:

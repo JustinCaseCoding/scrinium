@@ -8,6 +8,7 @@ import tempfile
 from dataclasses import asdict, dataclass, field
 
 CONFIG_NAME = "config.json"
+GUI_MODES = ("modern", "legacy")
 
 
 def config_dir() -> str:
@@ -46,6 +47,8 @@ class Settings:
     theme: str = "system"
 
     accent: str = ""
+
+    gui: str = "modern"
 
     tools_enabled: dict = field(default_factory=dict)
 
@@ -161,4 +164,6 @@ class Settings:
                 elif isinstance(current, str):
                     if isinstance(value, str):
                         setattr(cfg, name, value)
+        if cfg.gui not in GUI_MODES:
+            cfg.gui = "modern"
         return cfg

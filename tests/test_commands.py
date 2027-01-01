@@ -24,6 +24,16 @@ def test_settings_set_and_show(cfg_home):
     assert read_settings(cfg_home)["language"] == "de"
 
 
+def test_settings_gui_switch_and_default(cfg_home, capsys):
+    assert settings.Settings.load().gui == "modern"
+    assert main(["settings", "gui", "legacy"]) == 0
+    assert read_settings(cfg_home)["gui"] == "legacy"
+    assert main(["settings", "gui=modern"]) == 0
+    assert read_settings(cfg_home)["gui"] == "modern"
+    assert main(["settings", "gui", "neon"]) == 2
+    assert read_settings(cfg_home)["gui"] == "modern"
+
+
 def test_settings_rejects_unknown_field(cfg_home):
     assert main(["settings", "nope=1"]) == 2
 
