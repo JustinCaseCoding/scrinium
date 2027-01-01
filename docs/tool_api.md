@@ -14,6 +14,9 @@ the host beyond `scrinium.texts`.
 
 The frame ships no tool. The folder name is the id, case does not matter.
 
+A tool that is switched off is listed from its `tool.json` and never
+imported: `preview()`, `start()`, `run_action()` and the tool UI do not run.
+
 ## The package
 
 `id.tool` is a zip, flat or with one top folder:
@@ -47,8 +50,15 @@ def run_action(key: str) -> dict: ...  # optional, for the buttons of the last r
 ```
 
 Every one of them is optional except `start`. A tool may ship helpers in
-subfolders (`logic/`, `ui/`, ...); the host puts the tool folder on
-`sys.path` before importing, so `from logic.rules import ...` works.
+subfolders (`logic/`, `ui/`, ...) and imports them relatively:
+
+```python
+from .logic.rules import sort_files
+```
+
+The host imports the tool as a package and never puts the folder on
+`sys.path` - two tools may share a folder name like `logic`. An absolute
+`from logic.rules import ...` fails with `ModuleNotFoundError`.
 
 ## check()
 
