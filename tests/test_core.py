@@ -594,3 +594,69 @@ def test_the_busy_lock_is_released_after_a_crashing_tool(
     again = bridge.start_tool("crash")
     assert again["text"] == first["text"]
     assert again["error"] is True
+
+
+SETTINGS_TOOL = (
+    "NAME = 'Settings'\n"
+    "SETTINGS = {\n"
+    "    'label': (str, 'default', 'name'),\n"
+    "    'limit': (int, 3, 'count'),\n"
+    "    'enabled': (bool, True, 'switch'),\n"
+    "}\n"
+    "\n"
+    "def start(label='default', limit=3, enabled=True):\n"
+    "    return {'text': f'{label} {limit} {enabled}'}\n"
+)
+
+
+def test_the_window_start_uses_the_saved_tool_settings(tmp_path, config_home):
+    from scrinium import runner
+
+    root = tools_root(config_home)
+    install_tool(root, "settings", SETTINGS_TOOL,
+                 manifest={"id": "settings", "name": "Settings",
+                           "version": "1.0.0"})
+    tool = runner.load("settings")
+    assert runner.write_settings(tool, "settings",
+                                 {"label": "from-file", "limit": 7})["ok"]
+
+    started = bridge.start_tool("settings")
+    assert started["error"] is False
+    assert started["text"] == "from-file 7 True"
+    called = runner.call(tool, "start", [],
+                         {"label": "from-file", "limit": 7, "enabled": True})
+    assert called["result"]["text"] == started["text"]
+
+
+def test_the_window_start_leaves_out_settings_the_tool_does_not_take(
+        tmp_path, config_home):
+    root = tools_root(config_home)
+    install_tool(root, "plain_start", "NAME = 'Plain'\n"
+                 "SETTINGS = {'label': (str, 'default', 'name')}\n"
+                 "def start():\n"
+                 "    return {'text': 'plain'}\n",
+                 manifest={"id": "plain_start", "name": "Plain",
+                           "version": "1.0.0"})
+
+    started = bridge.start_tool("plain_start")
+    assert started["error"] is False
+    assert started["text"] == "plain"
+
+
+def test_the_window_start_keeps_a_default_when_the_file_holds_a_bad_value(
+        tmp_path, config_home):
+    from scrinium import runner
+
+    root = tools_root(config_home)
+    install_tool(root, "settings_bad", SETTINGS_TOOL,
+                 manifest={"id": "settings_bad", "name": "Settings",
+                           "version": "1.0.0"})
+    folder = os.path.dirname(runner.settings_path("settings_bad"))
+    os.makedirs(folder, exist_ok=True)
+    with open(runner.settings_path("settings_bad"), "w",
+              encoding="utf-8") as fh:
+        json.dump({"limit": "lots", "label": "kept"}, fh)
+
+    started = bridge.start_tool("settings_bad")
+    assert started["error"] is False
+    assert started["text"] == "kept 3 True"

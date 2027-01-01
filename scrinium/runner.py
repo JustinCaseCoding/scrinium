@@ -339,17 +339,40 @@ def settings_path(tool_id: str) -> str:
 
 
 def read_settings(tool, tool_id: str) -> dict:
-    values = {key: spec[1] for key, spec in declared_settings(tool).items()}
+    schema = declared_settings(tool)
+    values = {key: spec[1] for key, spec in schema.items()}
     try:
         with open(settings_path(tool_id), encoding="utf-8") as fh:
             saved = json.load(fh)
         if isinstance(saved, dict):
             for key in values:
                 if key in saved:
-                    values[key] = saved[key]
+                    kind = schema[key][0]
+                    cast, error = _typed(kind, saved[key])
+                    if error is None:
+                        values[key] = cast
     except (OSError, ValueError):
         pass
     return values
+
+
+def _start_kwargs(tool, tool_id: str, values: dict | None = None) -> dict:
+    """The saved settings a tool accepts by keyword, filtered by its schema."""
+    if not takes_kwargs(tool, "start"):
+        return {}
+    schema = declared_settings(tool)
+    kwargs = {k: v for k, v in read_settings(tool, tool_id).items()
+              if k in schema}
+    kwargs.update(values or {})
+    return kwargs
+
+
+def start_tool(tool, tool_id: str | None = None, dry: bool = False,
+               values: dict | None = None) -> dict:
+    """The one runner path both the console and the window use to start a tool."""
+    name = tool_id or getattr(tool, "id", "")
+    kwargs = _start_kwargs(tool, name, values)
+    return call(tool, "start", [], kwargs, dry=dry)
 
 
 def write_settings(tool, tool_id: str, values: dict) -> dict:

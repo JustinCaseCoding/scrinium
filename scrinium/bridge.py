@@ -9,7 +9,7 @@ import sys
 import threading
 from contextlib import contextmanager
 
-from . import core, i18n, texts
+from . import core, i18n, runner, texts
 from . import tool_ui as ui_contract
 from .settings import (Settings, apply_delete, config_dir, tools_dir,
                        uninstall_tool)
@@ -176,7 +176,12 @@ def start_tool(wid: str) -> dict:
                 return {'text': reason, 'actions': [], 'data': {}, 'error': True}
             STATE['running'] = wid
             try:
-                result = _pack(w.start())
+                out = runner.start_tool(w, wid)
+                if out.get('ok'):
+                    result = _pack(out.get('result'))
+                else:
+                    result = _pack({'text': runner.describe(out),
+                                    'error': True})
             finally:
                 STATE['running'] = None
             STATE['result'] = result

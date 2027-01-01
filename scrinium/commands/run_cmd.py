@@ -114,7 +114,11 @@ def run_main(argv: list[str]) -> int:
             continue
         pending = typed
         kwargs = {}
-        if runner.takes_kwargs(tool, action):
+        if action == "start":
+            kwargs = runner._start_kwargs(
+                tool, name, {k: pending.pop(k) for k in list(pending)
+                             if k in schema})
+        elif runner.takes_kwargs(tool, action):
             kwargs = {k: v for k, v in runner.read_settings(tool, name).items()
                       if k in schema}
             kwargs.update({k: pending.pop(k) for k in list(pending)
