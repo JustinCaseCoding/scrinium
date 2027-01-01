@@ -76,6 +76,7 @@ def test_bridge_update_check_and_install(cfg_home, monkeypatch):
     info = {"available": True, "current": "1.0", "version": "v1.1", "error": ""}
     monkeypatch.setattr(updater, "check_for_update", lambda *a, **k: dict(info))
     monkeypatch.setattr(updater, "source_root", lambda: "")
+    monkeypatch.setattr(bridge.os, "name", "posix")
     check = bridge.update_check()
     assert check["ok"] is True and check["available"] is True
     assert "1.1" in check["message"]
@@ -85,6 +86,13 @@ def test_bridge_update_check_and_install(cfg_home, monkeypatch):
     monkeypatch.setattr(updater, "pull_source", lambda root: (True, "Fast-forward"))
     install = bridge.update_install()
     assert install["ok"] is True and install["status"] == "pulled"
+    assert install["restart"] is True
+    monkeypatch.setattr(updater, "source_root", lambda: "")
+    monkeypatch.setattr(bridge.os, "name", "nt")
+    monkeypatch.setattr(updater, "apply_update",
+                        lambda info, cfg: {"ok": True, "path": "scrinium.exe"})
+    install = bridge.update_install()
+    assert install["ok"] is True and install["status"] == "installed"
     assert install["restart"] is True
 
 
