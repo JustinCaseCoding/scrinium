@@ -32,6 +32,8 @@ def test_pages_paint_the_corner_on_windows():
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     for name in ("window.html", "settings.html"):
-        page = open(os.path.join(root, "scrinium", name), encoding="utf-8").read()
-        assert 'classList.add("win32")' in page
-        assert "html.win32.dark" in page
+        html = open(os.path.join(root, "scrinium", name), encoding="utf-8").read()
+        script = open(os.path.join(root, "scrinium", "win32.js"), encoding="utf-8").read()
+        assert 'src="win32.js"' in html
+        assert 'classList.add("win32")' in script
+        assert "html.win32.dark" in html

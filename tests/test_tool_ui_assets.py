@@ -35,8 +35,9 @@ def test_tool_ui_js_and_css_are_linked_in_order():
     assert 'href="tool_ui.css"' in html
     assert 'src="tool_ui.js"' in html
     assert html.index("tool_ui.css") < html.index('src="tool_ui.js"')
-    assert "ScriniumToolUI.render" in html
-    assert "function loadToolUi()" in html
+    js = read("scrinium/window.js")
+    assert "ScriniumToolUI.render" in js
+    assert "function loadToolUi()" in js
 
 
 def test_tool_ui_path_picker_uses_a_language_key():
@@ -48,11 +49,11 @@ def test_tool_ui_path_picker_uses_a_language_key():
 
 
 def test_both_windows_wire_reload_and_update():
-    for name in ("scrinium/window.html", "scrinium/modern_ui/window.html"):
-        html = read(name)
-        assert "onReload: function (key) { return reloadToolUi(key); }" in html
-        assert "function reloadToolUi(key)" in html
-        assert "window.ScriniumToolUI.update(area, tree)" in html
+    for name in ("scrinium/window.js", "scrinium/modern_ui/window.js"):
+        js = read(name)
+        assert "onReload: function (key) { return reloadToolUi(key); }" in js
+        assert "function reloadToolUi(key)" in js
+        assert "window.ScriniumToolUI.update(area, tree)" in js
 
 
 def test_reload_language_key_exists_in_both_tables():

@@ -20,13 +20,18 @@ def read(*parts: str) -> str:
     return open(os.path.join(ROOT, *parts), encoding="utf-8").read()
 
 
+def page_script(name: str) -> str:
+    """The script file that belongs to a page - it runs with the page's rights."""
+    return read("scrinium", os.path.splitext(name)[0] + ".js")
+
+
 def test_action_labels_are_not_parsed_as_markup():
     """The undo button of the result card: label via textContent only."""
     for name in ("window.html", "modern_ui/window.html"):
-        html = read("scrinium", name)
-        assert "'<span>' + (a[0]" not in html, (
+        js = page_script(name)
+        assert "'<span>' + (a[0]" not in js, (
             f"{name} still builds the action label into innerHTML")
-        block = html[html.find("(STATE.result.actions || []).forEach"):]
+        block = js[js.find("(STATE.result.actions || []).forEach"):]
         block = block[:block.find("resCard.appendChild(btn);")]
         assert block, f"{name} has no result action button"
         assert "btnLabel.textContent = a[0] || txt('undo');" in block, (
@@ -38,7 +43,7 @@ def test_no_page_writes_data_into_innerhtml():
     """Only the fixed icon markup and clearing an element may use innerHTML."""
     for name in PAGES:
         html = read("scrinium", name)
-        for m in re.finditer(r"\.innerHTML\s*=\s*([^;]+);", html):
+        for m in re.finditer(r"\.innerHTML\s*=\s*([^;]+);", html + page_script(name)):
             value = m.group(1).strip()
             if value == "''":
                 continue

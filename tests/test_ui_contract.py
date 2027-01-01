@@ -37,10 +37,17 @@ def read(*parts: str) -> str:
 
 
 def js_part(name: str) -> str:
-    """Only the <script> block - statements about the behaviour of the page."""
-    s = read("scrinium", name)
-    i = s.rfind("<script>")
-    return s[i:] if i >= 0 else ""
+    """Only the page script - statements about the behaviour of the page.
+
+    The scripts live in files next to the page (window.js, settings.js);
+    a page without one gets the empty string and the checks stay quiet.
+    """
+    folder, base = os.path.split(name)
+    script = os.path.splitext(base)[0] + ".js"
+    path = os.path.join(SCRINIUM, folder, script) if folder else os.path.join(SCRINIUM, script)
+    if os.path.isfile(path):
+        return open(path, encoding="utf-8").read()
+    return ""
 
 
 # --------------------------------------------------------------------------
@@ -462,10 +469,10 @@ def test_result_card_reads_the_documented_action_key():
     Result: the undo button was never rendered because the list was
     always undefined.
     """
-    html = read("scrinium", "window.html")
-    assert "result.actions" in html, "window.html does not read result.actions"
-    assert "result.aktionen" not in html
-    assert "API.action(" in html, "undo does not call API.action()"
+    js = js_part("window.html")
+    assert "result.actions" in js, "window.html does not read result.actions"
+    assert "result.aktionen" not in js
+    assert "API.action(" in js, "undo does not call API.action()"
 
 
 def test_window_tools_label_is_localized():
