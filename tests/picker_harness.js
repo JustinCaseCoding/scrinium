@@ -190,7 +190,40 @@ function catalogFlow(picker, doc, root, win, calls, out) {
   return settle().then(function () {
     out.catalogClosed = !confirm.classList.contains('open');
     out.catalogCalls = calls.join(',');
-    return menuFlow(doc, root, win, out);
+    return replaceFlow(picker, doc, root, win, calls, out);
+  });
+}
+
+function replaceFlow(picker, doc, root, win, calls, out) {
+  // A tool that is already on disk: the first call is refused with
+  // replace=true, the dialog re-opens with the replace wording.
+  let tries = 0;
+  const api = {
+    settings_catalog_install: function (id, confirm) {
+      calls.push('replace:' + id + ':' + !!confirm);
+      tries += 1;
+      if (tries === 1) {
+        return Promise.resolve({ ok: false, message: 'already_installed',
+                                 replace: true, id: id, name: 'Demo',
+                                 version: '1.0.0' });
+      }
+      return Promise.resolve({ ok: true });
+    }
+  };
+  picker.configure({ api: api });
+  picker.catalog({ id: 'demo', name: 'Demo', version: '1.0.0', repo: 'u/r' });
+  const confirm = doc.getElementById('confirmOverlay');
+  doc.getElementById('confirmGoBtn').click();
+  return settle().then(function () {
+    out.replaceTitle = doc.getElementById('confirmTitle').textContent;
+    out.replaceButton = doc.getElementById('confirmGoBtn').textContent;
+    out.replaceReShown = confirm.classList.contains('open');
+    doc.getElementById('confirmGoBtn').click();
+    return settle().then(function () {
+      out.replaceClosed = !confirm.classList.contains('open');
+      out.replaceCalls = calls.filter(function (c) { return c.startsWith('replace:'); }).join(',');
+      return menuFlow(doc, root, win, out);
+    });
   });
 }
 

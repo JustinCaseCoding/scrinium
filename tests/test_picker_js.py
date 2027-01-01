@@ -79,6 +79,14 @@ def test_a_catalogue_row_shows_details_before_it_installs(picker):
     assert picker["catalogCalls"].endswith("catalog:demo:confirmed")
 
 
+def test_a_refused_replace_asks_again_with_replace_wording(picker):
+    assert picker["replaceReShown"] is True
+    assert picker["replaceTitle"] == "RQ"
+    assert picker["replaceButton"] == "RG"
+    assert picker["replaceClosed"] is True
+    assert picker["replaceCalls"] == "replace:demo:true,replace:demo:true"
+
+
 def test_the_menu_has_roles_and_marks_the_current_choice(picker):
     assert picker["menuRole"] == "menu"
     assert picker["menuLabel"] == "Options"
