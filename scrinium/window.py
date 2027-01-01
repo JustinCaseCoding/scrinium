@@ -81,11 +81,22 @@ def _icon_path() -> str:
 
 
 def webview2_present():
+    """True when WebView2 is installed machine-wide or only for this user.
+
+    Some installers put the runtime under %LOCALAPPDATA% instead of Program
+    Files; the machine-wide check alone said "missing" on those machines.
+    """
     import glob
+
+    local = os.environ.get("LOCALAPPDATA", "")
     patterns = [
         r"C:\Program Files (x86)\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe",
         r"C:\Program Files\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe",
     ]
+    if local:
+        patterns.append(os.path.join(
+            local, "Microsoft", "EdgeWebView", "Application", "*",
+            "msedgewebview2.exe"))
     for pat in patterns:
         if glob.glob(pat):
             return True
@@ -106,6 +117,19 @@ def _center(width: int, height: int) -> tuple:
         return (100, 100)
 
 
+def _error_page_path() -> str:
+    """Where the fallback page is written. Never into the package dir: an
+    installed package is read-only and a frozen exe may live in Program Files."""
+    try:
+        from .settings import config_dir
+
+        return os.path.join(config_dir(), "error-page.html")
+    except Exception:
+        import tempfile
+
+        return os.path.join(tempfile.gettempdir(), "scrinium-error-page.html")
+
+
 def start(x: int | None = None, y: int | None = None,
           width: int = 1280, height: int = 820,
           focus: bool = True) -> int:
@@ -123,11 +147,22 @@ def start(x: int | None = None, y: int | None = None,
 
     html = _html_path()
     if not os.path.isfile(html):
-        missing = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                               "_missing.html")
-        with open(missing, "w", encoding="utf-8") as fh:
-            fh.write(errorpage.build(i18n.get_lang()))
-        html = missing
+        missing = _error_page_path()
+        try:
+            os.makedirs(os.path.dirname(missing), exist_ok=True)
+            with open(missing, "w", encoding="utf-8") as fh:
+                fh.write(errorpage.build(i18n.get_lang()))
+            html = os.path.abspath(missing)
+        except OSError:
+            import tempfile
+
+            fallback = os.path.join(tempfile.gettempdir(), "scrinium-error-page.html")
+            try:
+                with open(fallback, "w", encoding="utf-8") as fh:
+                    fh.write(errorpage.build(i18n.get_lang()))
+                html = os.path.abspath(fallback)
+            except OSError:
+                return 5
 
     api = bridge_api()
 
