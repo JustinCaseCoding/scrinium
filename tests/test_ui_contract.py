@@ -337,7 +337,10 @@ def test_toggle_and_language_refresh_the_main_window(monkeypatch, tmp_path):
     bridge.toggle_tool("demo", False)
     bridge.settings_set_language("de")
     bridge.set_language("en")
-    assert len(seen) == 3, seen
+    bridge.settings_set_theme("light")
+    bridge.settings_set_accent("#0B57D0")
+    bridge.settings_set_gui("legacy")
+    assert len(seen) == 6, seen
 
 
 def test_open_settings_reuses_one_window_and_closes_by_identity(monkeypatch, tmp_path):

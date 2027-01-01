@@ -296,7 +296,9 @@ def settings_set_gui(gui: str) -> dict:
     value = str(gui or '').strip().lower()
     cfg.gui = value if value in GUI_MODES else 'modern'
     cfg.save()
-    return _read_state()
+    state = _read_state()
+    refresh()
+    return state
 
 
 def update_check(force: bool = True) -> dict:
@@ -352,7 +354,9 @@ def settings_set_theme(theme: str) -> dict:
     value = str(theme or '').strip().lower()
     cfg.theme = value if value in THEMES else 'system'
     cfg.save()
-    return _read_state()
+    state = _read_state()
+    refresh()
+    return state
 
 
 def settings_set_accent(accent: str) -> dict:
@@ -361,7 +365,9 @@ def settings_set_accent(accent: str) -> dict:
     value = str(accent or '').lower()
     cfg.accent = value if re.fullmatch(r'#[0-9a-f]{6}', value) else ''
     cfg.save()
-    return _read_state()
+    state = _read_state()
+    refresh()
+    return state
 
 
 def settings_tool_add(path: str) -> dict:
