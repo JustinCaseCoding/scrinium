@@ -676,6 +676,7 @@ if (!cases[caseName]) {
 }
 Promise.resolve(cases[caseName]()).then(function (out) {
   process.stdout.write(JSON.stringify(out));
+  process.exit(0);
 }).catch(function (err) {
   process.stderr.write(String(err && err.stack || err));
   process.exit(1);

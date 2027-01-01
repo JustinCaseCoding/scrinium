@@ -684,6 +684,7 @@
     applyTheme(STATE.settings.theme || 'system');
     syncConsoleTool();
     syncDry();
+    syncConsolePrefs();
     if (window.ScriniumConsole) window.ScriniumConsole.refresh();
     renderSidebar();
     loadPreview();
@@ -836,12 +837,36 @@
     });
   }
 
+  function consoleOpts() {
+    var st = STATE.settings || {};
+    return { onStart: st.console_on_start || 'last',
+             width: st.console_width || 0,
+             lastCollapsed: !!st.console_collapsed };
+  }
+
+  function syncConsolePrefs() {
+    if (!window.ScriniumConsole) return;
+    var opts = consoleOpts();
+    if (typeof window.ScriniumConsole.applyStart === 'function') {
+      window.ScriniumConsole.applyStart(opts);
+    }
+    if (typeof window.ScriniumConsole.width === 'function') {
+      window.ScriniumConsole.width(opts.width || 0);
+    }
+    if (typeof window.ScriniumConsole.sync === 'function') {
+      window.ScriniumConsole.sync();
+    }
+  }
+
   function mountConsole() {
     if (!window.ScriniumConsole) return;
     window.ScriniumConsole.mount({
       api: API,
       txt: txt,
       activeTool: SELECTED || '',
+      onStart: (STATE.settings || {}).console_on_start || 'last',
+      width: (STATE.settings || {}).console_width || 0,
+      lastCollapsed: !!(STATE.settings || {}).console_collapsed,
       onEvent: function (res, wid, name) {
         if (res && res.preview) {
           STATE.preview = res.preview;

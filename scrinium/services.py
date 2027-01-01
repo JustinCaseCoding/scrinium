@@ -291,7 +291,11 @@ def settings_read() -> dict:
                str(entry.get("path") or "") or ".")) not in listed]
     return {"language": cfg.language, "theme": cfg.theme, "accent": cfg.accent,
             "gui": cfg.gui, "version": VERSION, "tools": found,
-            "own_tools": own, "texts": ui_texts(cfg.language)}
+            "own_tools": own,
+            "console_on_start": cfg.console_on_start,
+            "console_width": int(cfg.console_width or 0),
+            "simple_view": bool(cfg.simple_view),
+            "texts": ui_texts(cfg.language)}
 
 
 def _reload() -> dict:

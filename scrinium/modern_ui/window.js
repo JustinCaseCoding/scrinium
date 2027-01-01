@@ -832,6 +832,8 @@
     syncAppearance();
     syncConsoleTool();
     syncDry();
+    syncSimpleView();
+    syncConsolePrefs();
     if (window.ScriniumConsole) window.ScriniumConsole.refresh();
     renderSidebar();
     loadPreview();
@@ -1216,6 +1218,72 @@
     call(value).catch(function (err) { renderLog('error', String(err)); });
   }
 
+  function syncConsoleStart(mode) {
+    var current = mode === 'on' || mode === 'off' ? mode : 'last';
+    document.querySelectorAll('[data-console-start]').forEach(function (b) {
+      var on = b.getAttribute('data-console-start') === current;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+
+  function saveConsoleStart(value) {
+    if (!API) return renderLog('error', txt('notConnected'));
+    STATE.settings.console_on_start = value;
+    syncConsoleStart(value);
+    var call = API.console_set ? API.console_set(value) : Promise.resolve(null);
+    call.catch(function (err) { renderLog('error', String(err)); });
+  }
+
+  function syncSimpleView() {
+    var on = !!(STATE.settings && STATE.settings.simple_view);
+    document.body.classList.toggle('simple-view', on);
+    var btn = document.getElementById('simpleViewBtn');
+    if (btn) {
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    var off = document.getElementById('simpleOffBtn');
+    if (off) off.classList.toggle('hidden', !on);
+  }
+
+  function saveSimpleView(value) {
+    if (!API) return renderLog('error', txt('notConnected'));
+    STATE.settings.simple_view = !!value;
+    syncSimpleView();
+    var call = API.simple_view ? API.simple_view(!!value) : Promise.resolve(null);
+    call.then(function () {
+      renderLog('info', txt(value ? 'window.simple_view_on' : 'window.simple_view_off'));
+    }).catch(function (err) { renderLog('error', String(err)); });
+  }
+
+  function exportSettings() {
+    if (!API || !API.export_toolcfg) return renderLog('error', txt('notConnected'));
+    return API.export_toolcfg('').then(function (res) {
+      if (res && res.ok) {
+        snackbar(fillText('settings.export_done', { path: res.path || '' }));
+      } else if (res && res.message && res.message !== 'cancelled') {
+        snackbar(fillText('settings.export_failed', { reason: res.message }));
+      }
+    }).catch(function (err) {
+      snackbar(fillText('settings.export_failed', { reason: String((err && err.message) || err) }));
+    });
+  }
+
+  function importSettings() {
+    if (!API || !API.import_toolcfg) return renderLog('error', txt('notConnected'));
+    return API.import_toolcfg('').then(function (res) {
+      if (res && res.ok) {
+        snackbar(fillText('settings.import_done', { path: res.path || '' }));
+        settingsChanged();
+      } else if (res && res.message && res.message !== 'cancelled') {
+        snackbar(fillText('settings.import_failed', { reason: res.message }));
+      }
+    }).catch(function (err) {
+      snackbar(fillText('settings.import_failed', { reason: String((err && err.message) || err) }));
+    });
+  }
+
   function syncGui(gui) {
     var current = gui === 'legacy' ? 'legacy' : 'modern';
     document.querySelectorAll('.gui-pill').forEach(function (b) {
@@ -1367,9 +1435,20 @@
     document.querySelectorAll('.accent-dot').forEach(function (b) {
       b.onclick = function () { saveAppearance('accent', b.getAttribute('data-accent')); };
     });
-    document.querySelectorAll('.gui-pill').forEach(function (b) {
+    document.querySelectorAll('.gui-pill[data-gui-choice]').forEach(function (b) {
       b.onclick = function () { saveGui(b.getAttribute('data-gui-choice')); };
     });
+    document.querySelectorAll('[data-console-start]').forEach(function (b) {
+      b.onclick = function () { saveConsoleStart(b.getAttribute('data-console-start')); };
+    });
+    var simpleBtn = document.getElementById('simpleViewBtn');
+    if (simpleBtn) simpleBtn.onclick = function () { saveSimpleView(!(STATE.settings && STATE.settings.simple_view)); };
+    var simpleOff = document.getElementById('simpleOffBtn');
+    if (simpleOff) simpleOff.onclick = function () { saveSimpleView(false); };
+    var exportBtn = document.getElementById('exportSettingsBtn');
+    if (exportBtn) exportBtn.onclick = exportSettings;
+    var importBtn = document.getElementById('importSettingsBtn');
+    if (importBtn) importBtn.onclick = importSettings;
     document.getElementById('updateCheckBtn').onclick = checkForUpdate;
     document.getElementById('updateInstallBtn').onclick = installUpdate;
     document.getElementById('accentCustomBtn').onclick = openColorDialog;
@@ -1420,6 +1499,8 @@
     STATE.version = dat.version || STATE.version || '';
     STATE.settings.gui = dat.gui || STATE.settings.gui || 'modern';
     syncGui(STATE.settings.gui);
+    syncConsoleStart(STATE.settings.console_on_start);
+    syncSimpleView();
     renderUpdate();
 
     var langTxt = document.getElementById('settingsLanguageLabel');
@@ -1620,12 +1701,36 @@
     });
   }
 
+  function consoleOpts() {
+    var st = STATE.settings || {};
+    return { onStart: st.console_on_start || 'last',
+             width: st.console_width || 0,
+             lastCollapsed: !!st.console_collapsed };
+  }
+
+  function syncConsolePrefs() {
+    if (!window.ScriniumConsole) return;
+    var opts = consoleOpts();
+    if (typeof window.ScriniumConsole.applyStart === 'function') {
+      window.ScriniumConsole.applyStart(opts);
+    }
+    if (typeof window.ScriniumConsole.width === 'function') {
+      window.ScriniumConsole.width(opts.width || 0);
+    }
+    if (typeof window.ScriniumConsole.sync === 'function') {
+      window.ScriniumConsole.sync();
+    }
+  }
+
   function mountConsole() {
     if (!window.ScriniumConsole) return;
     window.ScriniumConsole.mount({
       api: API,
       txt: txt,
       activeTool: SELECTED || '',
+      onStart: (STATE.settings || {}).console_on_start || 'last',
+      width: (STATE.settings || {}).console_width || 0,
+      lastCollapsed: !!(STATE.settings || {}).console_collapsed,
       onEvent: function (res, wid, name) {
         if (res && res.preview) {
           STATE.preview = res.preview;
